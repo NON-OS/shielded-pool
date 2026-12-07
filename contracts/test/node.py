@@ -65,12 +65,13 @@ class Node:
         self.rpc("anvil_setCode", K.POSEIDON_AT, "0x" + K.POSEIDON_CODE.hex())
         return K.POSEIDON_AT
 
-    def pool(self, verifier, receiver):
-        """The pool with `verifier`, the Poseidon2 and the EntryPoint installed."""
+    def pool(self, entry, receiver):
+        """The pool taking `entry` (the thin entry, or harness/pin.vy for a
+        test verifier), with the Poseidon2 and the EntryPoint installed."""
         import kit as K
-        codehash = keccak(bytes.fromhex(self.rpc("eth_getCode", verifier, "latest")[2:]))
+        codehash = keccak(bytes.fromhex(self.rpc("eth_getCode", entry, "latest")[2:]))
         return self.deploy(os.path.join(K.SRC, "ShieldedPool.vy"), K.POOL_TYPES,
-                           K.node_pool_args(verifier, codehash, self.poseidon(), receiver, self.entry_point()))
+                           K.node_pool_args(entry, codehash, self.poseidon(), receiver, self.entry_point()))
 
     def deploy(self, path, types, args):
         c = boa.load_partial(path)

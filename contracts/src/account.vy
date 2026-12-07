@@ -11,8 +11,14 @@
 import record as sr
 
 PROOF_MAX: constant(uint256) = 70000
-# abi_encode(record, proof, k): two offsets, k, two lengths, both padded to 32 bytes.
-SIGNATURE_MAX: constant(uint256) = 160 + 1536 + PROOF_MAX + 16
+# The calldata of the verifier call (check.vy): the selector, the offset, the
+# 80 words, the proof length, and a proof of at most PROOF_MAX bytes padded to 32.
+CALL_MAX: constant(uint256) = 4 + 32 + 2560 + 32 + (PROOF_MAX + 31) // 32 * 32
+# abi_encode(record, call, k): two offsets, k, two lengths, both padded to 32 bytes.
+SIGNATURE_MAX: constant(uint256) = 160 + 1536 + (CALL_MAX + 31) // 32 * 32
+# Its one layout: the length word of the record at 96, of the call at 1664.
+SIG_RECORD: constant(uint256) = 96
+SIG_CALL: constant(uint256) = SIG_RECORD + 32 + 1536
 CLAIM_CALL: constant(uint256) = 68
 MASK_128: constant(uint256) = 2**128 - 1
 MASK_192: constant(uint256) = 2**192 - 1
@@ -36,6 +42,7 @@ struct PackedUserOperation:
     signature: Bytes[SIGNATURE_MAX]
 
 
+
 @internal
 @pure
 def nonce(nf0: bytes32, nf1: bytes32) -> uint256:
@@ -45,11 +52,13 @@ def nonce(nf0: bytes32, nf1: bytes32) -> uint256:
 
 @internal
 @pure
-def max_cost(op: PackedUserOperation) -> uint256:
-    """The most the operation can be charged, with no paymaster."""
-    limits: uint256 = convert(op.accountGasLimits, uint256)
-    gas: uint256 = (limits >> 128) + (limits & MASK_128) + op.preVerificationGas
-    return gas * (convert(op.gasFees, uint256) & MASK_128)
+def max_cost(account_gas_limits: bytes32, pre_verification_gas: uint256, gas_fees: bytes32) -> uint256:
+    """The most an operation with these gas fields can be charged, with no
+    paymaster. The fields are passed alone: an internal argument is copied,
+    and the operation carries the whole signature."""
+    limits: uint256 = convert(account_gas_limits, uint256)
+    gas: uint256 = (limits >> 128) + (limits & MASK_128) + pre_verification_gas
+    return gas * (convert(gas_fees, uint256) & MASK_128)
 
 
 @internal
@@ -57,3 +66,21 @@ def max_cost(op: PackedUserOperation) -> uint256:
 def claim_call(who: address, asset: address) -> Bytes[CLAIM_CALL]:
     """The one call an operation may make: the payout of its own credit."""
     return abi_encode(who, asset, method_id=method_id("claim(address,address)"))
+
+
+@internal
+@pure
+def call_length(record_at: bytes32, call_at: bytes32, record_length: bytes32, call_length: bytes32,
+                size: uint256) -> uint256:
+    """
+    The length of the call in a signature of `size` bytes whose first two
+    words are `record_at` and `call_at` and whose length words are
+    `record_length` and `call_length`. Refused unless the signature is
+    abi_encode(record, call, k) in its one layout, nothing after the call.
+    The pool reads the parts in place: decoding would copy the call twice.
+    """
+    n: uint256 = convert(call_length, uint256)
+    assert convert(record_at, uint256) == SIG_RECORD and convert(call_at, uint256) == SIG_CALL, "signature"
+    assert convert(record_length, uint256) == sr.RECORD, "signature"
+    assert n <= CALL_MAX and size == SIG_CALL + 32 + (n + 31) // 32 * 32, "signature"
+    return n

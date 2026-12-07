@@ -10,7 +10,8 @@
 //! - `callData`: `claim(counterparty, asset)`;
 //! - `accountGasLimits`: `verification << 128 | call`; `gasFees`:
 //!   `max priority fee << 128 | max fee`;
-//! - `signature`: `abi.encode(record, proof, k)`.
+//! - `signature`: `abi.encode(record, call, k)`, `call` the verifier calldata
+//!   that carries the proof ([`Proved::call`]).
 
 use stark8::keccak::keccak256;
 
@@ -33,7 +34,7 @@ pub struct UserOperation {
     pub call_data: Vec<u8>,
     /// The gas limits and fee caps.
     pub gas: Gas,
-    /// The signature field: the record, the proof and k.
+    /// The signature field: the record, the verifier calldata and k.
     pub signature: Vec<u8>,
 }
 
@@ -85,6 +86,6 @@ pub fn withdrawal(pool: &[u8; 20], proved: &Proved, gas: Gas) -> Result<UserOper
         nonce: nonce(&rec.nf[0], &rec.nf[1]),
         call_data: claim_call(&rec.counterparty, &rec.asset),
         gas,
-        signature: signature(&proved.record, &proved.proof, proved.k),
+        signature: signature(&proved.record, &proved.call(), proved.k),
     })
 }

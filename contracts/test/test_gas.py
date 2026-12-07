@@ -13,7 +13,11 @@ With real proofs, a settle (vectors/settle) and a withdrawal by handleOps
 behind its entry, and with the Vyper reference beside it: the settle and
 validateUserOp execution, the own execution of the pool without the verifier
 call, held to TRANSFER_CAP, and the whole transaction. The whole Yul settle
-is held to PIN_TRANSFER_GAS. Run with -s to print."""
+is held to PIN_TRANSFER_GAS, a regression bound just above its measured
+cost, not a target. The real settle is also measured in steady state: the
+root ring slot and the queue head already written and the payee an existing
+account, beside the first writes of the fixture as it is. Run with -s to
+print."""
 
 import os
 import shutil
@@ -25,6 +29,7 @@ from eth_abi import encode
 from eth_hash.auto import keccak
 
 import kit as K
+import ref_record as sr
 import verifiers
 from conftest import load
 
@@ -41,17 +46,24 @@ PARTS = {
     "nullifier writes": ([("spend.vy", "    self.spent[nf] = True", "    pass")], 41_000),
     "root ring write and count": ([("ring.vy", "    self.ring[(n + 1) % RING] = new_root\n    self.count = n + 1",
                                     "    pass")], 3_000),
-    "public words": ([("ShieldedPool.vy",
+    "public words and their check against the call": ([("ShieldedPool.vy",
                        "    pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(k))",
-                       "    q: bytes32[4] = queue.take(k)\n    pub: uint256[st.PUB] = empty(uint256[st.PUB])")], 19_000),
+                       "    q: bytes32[4] = queue.take(k)\n    pub: uint256[st.PUB] = empty(uint256[st.PUB])"),
+                      ("check.vy", '    assert keccak256(slice(head, WORDS_AT, 32 * st.PUB)) == keccak256(abi_encode(pub)), "words"',
+                       "    pass")], 22_000),
     "queue read": ([("ShieldedPool.vy", "queue.take(k))", "empty(bytes32[4]))")], 4_000),
-    "verifier call": ([("ShieldedPool.vy", '    assert staticcall check.Verifier(check.VERIFIER).verify(proof, pub), "proof"',
-                        "    pass")], 45_000),
+    "verifier call": ([("ShieldedPool.vy", """    assert len(call) >= check.HEAD, "shape"
+    last: uint256 = len(call) - 32
+    check.shape(slice(call, 0, check.HEAD), len(call), extract32(call, last), pub)
+    assert check.accepted(raw_call(check.VERIFIER, call, max_outsize=check.ANSWER, gas=check.VERIFY_GAS,
+                                   is_static_call=True)), "proof"
+""", "")], 12_000),
     "event": ([("ShieldedPool.vy", "    log Transfer(index=o.n, record=keccak256(record))\n", "")], 2_000),
 }
-E_TRANSFER, E_WITHDRAWAL = 140_000, 175_000
+E_TRANSFER, E_WITHDRAWAL = 110_500, 147_500
 TRANSFER_CAP = 1_000_000
-PIN_TRANSFER_GAS = 2_865_000
+# A regression bound just above the measured whole real Yul settle, not a target.
+PIN_TRANSFER_GAS = 2_772_000
 
 
 def build(patches):
@@ -65,9 +77,12 @@ def build(patches):
     return os.path.join(d, "src", "ShieldedPool.vy")
 
 
-def steady_execution(path, verifier, withdraw=False):
+def steady_execution(path, withdraw=False):
+    """The settle on a pool built from `path`, with a stand-in verifier of
+    its own: the local EVM keeps an account warm from one top-level call to
+    the next, and on chain the verifier is cold in every transaction."""
     nox = load("token.vy", 0)
-    pool = boa.load(path, *K.pool_args(verifier))
+    pool = boa.load(path, *K.pool_args(boa.loads(ANY)))
     boa.env.set_balance(boa.env.eoa, 10**24)
     boa.env.set_balance(pool.address, 10**24)
     boa.env.set_storage(pool.address, 1, C0)
@@ -86,14 +101,14 @@ def test_pool_execution_in_total_and_by_part():
     v = boa.loads(ANY)
     v.verify(b"\0" * 32, [0] * 80)
     stand_in = v._computation.get_gas_used()
-    full = steady_execution(build([]), v)
+    full = steady_execution(build([]))
     e = full - stand_in
-    w = steady_execution(build([]), v, withdraw=True) - stand_in
+    w = steady_execution(build([]), withdraw=True) - stand_in
     print(f"\nE transfer {e:,}, withdrawal to a new account {w:,}")
     assert e <= E_TRANSFER and w <= E_WITHDRAWAL
     for name, (patches, cap) in PARTS.items():
-        part = full - steady_execution(build(patches), v)
-        print(f"  {name:28s} {part:>7,}")
+        part = full - steady_execution(build(patches))
+        print(f"  {name:46s} {part:>7,}")
         assert 0 < part <= cap, f"{name}: {part:,} over {cap:,}"
 
 
@@ -112,9 +127,10 @@ def test_whole_transaction(size, burn):
     K.settle(pool, K.record(pool))
     K.new_tx()
     rec = K.record(pool)
-    proof = K.proof(pool, rec, boa.env.eoa) + os.urandom(size - 32)
-    data = pool.settle.prepare_calldata(rec, proof, boa.env.eoa, 0)
-    pool.settle(rec, proof, boa.env.eoa, 0)
+    w = K.words(pool, rec, boa.env.eoa)
+    call = K.call(sr.stand_in_proof(w) + os.urandom(size - 32), w)
+    data = pool.settle.prepare_calldata(rec, call, boa.env.eoa, 0)
+    pool.settle(rec, call, boa.env.eoa, 0)
     total = tx_gas(data, pool._computation.get_gas_used())
     print(f"\nproof {size:,} B, verifier {burn:,}: {total:,}")
     if size == 8192 and burn == 250_000:
@@ -135,16 +151,20 @@ def own(c, verifier):
     return c.get_gas_used() - sum(x.get_gas_used() for x in calls)
 
 
-def real(make):
+def real(make, steady=False):
     """(execution, the pool alone, whole transaction) for the real settle and
-    the real withdrawal by handleOps, with the verifier `make` builds."""
+    the real withdrawal by handleOps, with the verifier `make` builds. With
+    `steady`, the settle only, on a pool past its first writes: the root ring
+    slot it writes and the queue head already non-zero, the payee an existing
+    account."""
     from test_account import OP, handle, operation
     from test_account_real import REAL, REAL_CGL, REAL_FEE, REAL_PVG, REAL_VGL
     from test_verifier import FIX, load_fixture, place, record
     out, saved = {}, boa.env.evm.patch.chain_id
     try:
-        for path in (FIX, REAL):
+        for path in (FIX,) if steady else (FIX, REAL):
             fx, proof = load_fixture(path)
+            call = K.call(proof, fx["words"])
             with boa.env.anchor():
                 boa.env.evm.patch.chain_id = fx["chain_id"]
                 v = make()
@@ -152,18 +172,25 @@ def real(make):
                 place(pool, fx)
                 boa.env.set_balance(boa.env.eoa, 10**24)
                 boa.env.set_balance(pool.address, 10**18)
+                if steady:
+                    for slot in (6, 7):  # queue head and tail: earlier payments already inserted
+                        boa.env.set_storage(pool.address, slot, 1000)
+                    at = (fx["count"] + 1) % 8192
+                    ring = int.from_bytes(keccak((0).to_bytes(32, "big") + at.to_bytes(32, "big")), "big")
+                    boa.env.set_storage(pool.address, ring, 1)
+                    boa.env.set_balance("0x" + fx["payee"], 1)
                 for p in fx["pays"]:
                     pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
                 K.new_tx()
                 raw = record(fx)
                 if path == FIX:
                     payee = "0x" + fx["payee"]
-                    data = pool.settle.prepare_calldata(raw, proof, payee, len(fx["pays"]))
-                    pool.settle(raw, proof, payee, len(fx["pays"]))
+                    data = pool.settle.prepare_calldata(raw, call, payee, len(fx["pays"]))
+                    pool.settle(raw, call, payee, len(fx["pays"]))
                     c = pool._computation
-                    out["settle", "settle"] = (c.get_gas_used(), own(c, v.address), tx_gas(data, c.get_gas_used()))
+                    out["settle", "settle"] = (c.get_gas_used(), own(c, pool.VERIFIER()), tx_gas(data, c.get_gas_used()))
                     continue
-                op = operation(pool.address, raw, proof, 0, vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
+                op = operation(pool.address, raw, call, 0, vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
                 c = handle([op])
                 assert not c.is_error
                 at = pool.address.lower()
@@ -171,7 +198,7 @@ def real(make):
                            and bytes(x.msg.data[:4]) == bytes.fromhex("19822f7c"))
                 data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode(
                     [f"{OP}[]", "address"], [[op], boa.env.generate_address("beneficiary")])
-                out["handleOps", "validateUserOp"] = (val.get_gas_used(), own(val, v.address), tx_gas(data, c.get_gas_used()))
+                out["handleOps", "validateUserOp"] = (val.get_gas_used(), own(val, pool.VERIFIER()), tx_gas(data, c.get_gas_used()))
     finally:
         boa.env.evm.patch.chain_id = saved
     return out
@@ -179,8 +206,8 @@ def real(make):
 
 def test_the_pools_own_execution_is_within_the_transfer_cap():
     """The own execution of the pool, the verifier call excluded, within
-    TRANSFER_CAP for both verifiers; the whole Yul settle within
-    PIN_TRANSFER_GAS."""
+    TRANSFER_CAP for both verifiers; the whole Yul settle within the
+    regression bound PIN_TRANSFER_GAS."""
     got = {"Yul": real(verifiers.yul), "Vyper": real(verifiers.vyper)}
     print()
     for name, m in got.items():
@@ -188,3 +215,17 @@ def test_the_pools_own_execution_is_within_the_transfer_cap():
             print(f"{name:5s} {tx:9s} {call} E {e:,}, the pool alone {mine:,}, whole transaction (EIP-7623) {total:,}")
             assert 0 < mine <= TRANSFER_CAP
     assert got["Yul"]["settle", "settle"][2] <= PIN_TRANSFER_GAS
+
+
+def test_a_real_transfer_first_and_in_steady_state():
+    """The real settle with the Yul verifier, twice: as the fixture is, its
+    root ring slot, queue head and payee written for the first time, and in
+    steady state, where each of those is already non-zero. The steady state
+    costs less and both stay within the regression bound."""
+    first = real(verifiers.yul)["settle", "settle"]
+    steady = real(verifiers.yul, steady=True)["settle", "settle"]
+    print()
+    for name, (e, mine, total) in (("steady state", steady), ("first writes", first)):
+        print(f"real transfer, {name:12s}: E {e:,}, the pool alone {mine:,}, whole transaction (EIP-7623) {total:,}")
+    assert steady[0] < first[0] and steady[2] < first[2] <= PIN_TRANSFER_GAS
+    assert 0 < steady[1] < first[1] <= TRANSFER_CAP

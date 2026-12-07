@@ -46,7 +46,8 @@ def node():
 
 def test_lone_transfer_end_to_end(node):
     me = node.acct.address
-    v = node.deploy(os.path.join(HERE, "harness", "verifier_stub.vy"), [], [])
+    stub = node.deploy(os.path.join(HERE, "harness", "verifier_stub.vy"), [], [])
+    v = node.deploy(os.path.join(HERE, "harness", "pin.vy"), ["address"], [stub])
     nox = node.deploy(os.path.join(HERE, "harness", "NoxToken.vy"), ["string", "string", "uint8", "uint256", "address"],
                       ["NOX", "NOX", 18, SUPPLY, me])
     pool = node.pool(v, K.RECEIVER)
@@ -66,7 +67,7 @@ def test_lone_transfer_end_to_end(node):
              for j in range(4)]
         words = sr.public_words(rec, node.chain_id, pool_b, me_b, roots[n], roots[i], q)
         receipt = node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
-                          [rec, sr.stand_in_proof(words), me, k], value)
+                          [rec, K.call(sr.stand_in_proof(words), words), me, k], value)
         roots.append(rec[sr.span("new_root")])
         return int(receipt["gasUsed"], 16)
 
@@ -92,7 +93,7 @@ def test_lone_transfer_end_to_end(node):
     assert int(node.rpc("eth_getBalance", "0x" + empty_eth.hex(), "latest"), 16) == K.net(10**9)
     assert node.call(nox, "balanceOf(address)", ["address"], ["0x" + empty_nox.hex()], ["uint256"])[0] == K.net(4 * 10**8)
     assert node.call(pool, "fees(address)", ["address"], [nox], ["uint256"])[0] == (10**9 + 10**8 + 4 * 10**8) * K.FEE_PER_UNIT
-    print("\nlocal anvil, whole transactions (stand-in verifier, 32-byte proof):")
+    print("\nlocal anvil, whole transactions (stand-in verifier, 32-byte proof in the verifier calldata):")
     for k, g in table.items():
         print(f"  {k:36s} {g:>9,}")
 
@@ -104,7 +105,8 @@ def test_fresh_sync_from_chain_data_alone(node):
     carries, and every root it computes equal to the pool's; and the sender,
     holding only its spending secret, finds every change note it made."""
     me = node.acct.address
-    v = node.deploy(os.path.join(HERE, "harness", "verifier_stub.vy"), [], [])
+    stub = node.deploy(os.path.join(HERE, "harness", "verifier_stub.vy"), [], [])
+    v = node.deploy(os.path.join(HERE, "harness", "pin.vy"), ["address"], [stub])
     pool = node.pool(v, K.RECEIVER)
     pool_b, me_b, roots, sent = bytes.fromhex(pool[2:]), bytes.fromhex(me[2:]), [K.EMPTY_ROOT], []
     honest, sk = pos.Tree(), [int.from_bytes(os.urandom(8), "big") % sr.P for _ in range(4)]
@@ -122,7 +124,7 @@ def test_fresh_sync_from_chain_data_alone(node):
         rec = rec[: sr.HEADER] + os.urandom(sr.PAYMENT) + ch.sealed(nk, rec[: sr.HEADER], [k, 100 + k, 200 + k])
         words = sr.public_words(rec, node.chain_id, pool_b, me_b, roots[n], roots[max(0, n - 2)])
         node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
-                [rec, sr.stand_in_proof(words), me, 0], K.gross(10**9) if k == 0 else 0)
+                [rec, K.call(sr.stand_in_proof(words), words), me, 0], K.gross(10**9) if k == 0 else 0)
         roots.append(rec[sr.span("new_root")])
         sent.append(rec)
 
@@ -174,7 +176,7 @@ def test_a_real_settlement_through_the_yul_verifier():
             node.tx(pool, "pay(address,uint256,uint256[4],bytes)", ["address", "uint256", "uint256[4]", "bytes"],
                     [K.EMPTY, p["units"], p["t"], os.urandom(1186)], K.gross(p["units"]))
         r = node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
-                    [record(fx), proof, "0x" + fx["payee"], 2])
+                    [record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], 2])
         assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
         assert int(node.rpc("eth_getBalance", "0x" + fx["payee"], "latest"), 16) == 15 * sr.UNIT
         print(f"\nlocal anvil, real settle through the Yul verifier: {int(r['gasUsed'], 16):,} gas")

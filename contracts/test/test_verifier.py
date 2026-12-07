@@ -13,10 +13,14 @@ ETH transfer for a pool at a fixed address on chain 1 that spends two notes of a
 two queued payments with its three outputs. The pool's ring is set to the
 tree's root at count 2; the two payments are made with `pay`, so the pool's
 own Poseidon2 commitments are the queued leaves the proof binds. The
-reference model's 80 words for the record are the proof's."""
+80 words of the reference model for the record are the words of the proof.
+The pool takes each proof inside the calldata of its verifier call
+(K.call: proof.bin and the 80 words of the fixture) and forwards it as it
+is, with VERIFY_GAS, above the cost of either verifier."""
 
 import json
 import os
+import re
 
 import boa
 import pytest
@@ -30,6 +34,10 @@ import verifiers
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIN = os.path.join(HERE, "vectors", "t1_pin")
 FIX = os.path.join(HERE, "vectors", "settle")
+WITHDRAW = os.path.join(HERE, "vectors", "withdraw")
+# The gas the pool forwards to the verifier (contracts/src/check.vy).
+VERIFY_GAS = int(re.search(r"VERIFY_GAS: constant\(uint256\) = (\d+)",
+                           open(os.path.join(K.SRC, "check.vy")).read()).group(1))
 
 
 def verifier():
@@ -97,6 +105,12 @@ def test_the_pinned_proof_verifies_and_a_changed_word_does_not(make):
     v = make()
     assert v.verify(proof, words)
     print(f"\nT1 verify ({make.__name__}), {len(proof):,}-byte proof: E {v._computation.get_gas_used():,}")
+    # The call the pool makes: the verifier itself, the calldata as is, VERIFY_GAS.
+    at = v.VERIFIER() if make is verifiers.yul else v.address
+    c = boa.env.raw_call(at, data=K.call(proof, words), gas=VERIFY_GAS)
+    assert not c.is_error and c.output == (1).to_bytes(32, "big")
+    print(f"the call the pool forwards ({make.__name__}): {c.get_gas_used():,} gas of VERIFY_GAS {VERIFY_GAS:,}")
+    assert c.get_gas_used() < VERIFY_GAS
     words[46] += 1
     with boa.reverts():
         assert not v.verify(proof, words)
@@ -126,27 +140,38 @@ def test_a_changed_input_is_refused(world, change):
     else:
         k = 1
     with boa.env.anchor(), boa.reverts():
-        pool.settle(bytes(raw), bytes(proof), payee, k)
+        pool.settle(bytes(raw), K.call(bytes(proof), fx["words"]), payee, k)
 
 
 def test_a_real_proof_settles(world):
     fx, proof, pool, _ = world
-    raw, payee = record(fx), "0x" + fx["payee"]
+    raw, payee, call = record(fx), "0x" + fx["payee"], K.call(proof, fx["words"])
     with boa.env.anchor():
-        pool.settle(raw, proof, payee, 2)
+        pool.settle(raw, call, payee, 2)
         e = pool._computation.get_gas_used()
         assert pool.count() == fx["count"] + 1 and pool.root(fx["count"] + 1) == word(fx["words"], 19)
         assert pool.head() == 2
         assert pool.spent(word(fx["words"], 24)) and pool.spent(word(fx["words"], 28))
         assert boa.env.get_balance(payee) == 15 * sr.UNIT
         data = keccak(b"settle(bytes,bytes,address,uint256)")[:4] + encode(
-            ["bytes", "bytes", "address", "uint256"], [raw, proof, payee, 2])
+            ["bytes", "bytes", "address", "uint256"], [raw, call, payee, 2])
         z = data.count(0)
         total = 21000 + max(4 * z + 16 * (len(data) - z) + e, 10 * z + 40 * (len(data) - z))
         print(f"\nsettle with the Yul verifier: E {e:,}, calldata {len(data):,} B, EIP-7623 total {total:,}")
         K.new_tx()
         with boa.reverts("stale"):
-            pool.settle(raw, proof, payee, 0)
+            pool.settle(raw, call, payee, 0)
+
+
+def test_a_valid_proof_of_another_record_is_refused(world):
+    """The call of the real withdrawal (a valid proof with its own words)
+    sent with the record of the settlement: the words are not the ones the
+    pool computes, so it is refused before the verifier runs."""
+    fx, _, pool, _ = world
+    other, proof = load_fixture(WITHDRAW)
+    assert other["words"] != fx["words"]
+    with boa.env.anchor(), boa.reverts("words"):
+        pool.settle(record(fx), K.call(proof, other["words"]), "0x" + fx["payee"], 2)
 
 
 @pytest.mark.parametrize("name,inputs,outputs", [
@@ -171,3 +196,24 @@ def test_the_tree_model_gives_the_proofs_roots(name, inputs, outputs):
     outs = [K.word(K.commit([s, s + 1, s + 2, s + 3], v, bytes(20))) for s, v in zip((20, 40, 60), outputs)]
     assert outs == [word(w, 32 + 4 * j) for j in range(3)]
     assert tree.insert(*outs, q=[word(w, 64 + 4 * j) for j in range(4)]) == word(w, 19)
+
+
+def test_no_pool_takes_another_entry_or_verifier_code():
+    """The pool checks the code hash of the entry, and the entry refuses any
+    part or verifier but the pinned build, so no pool runs other code."""
+    parts, v = verifiers.yul_parts()
+    entry = boa.load(verifiers.ENTRY, v, parts)
+    args = list(K.pool_args(entry))
+    args[1] = b"\x01" * 32
+    with boa.reverts("entry code"):
+        boa.load(os.path.join(K.SRC, "ShieldedPool.vy"), *args)
+    swapped = list(parts)
+    swapped[0], swapped[1] = swapped[1], swapped[0]
+    with boa.reverts("part code"):
+        boa.load(verifiers.ENTRY, v, swapped)
+    other = verifiers.yul_parts()[1]
+    boa.env.set_code(other, boa.env.get_code(other) + b"\x00")
+    with boa.reverts():
+        boa.load(verifiers.ENTRY, other, parts)
+    pool, _ = K.deploy(verifier=entry)
+    assert pool.VERIFIER() == v == entry.VERIFIER()

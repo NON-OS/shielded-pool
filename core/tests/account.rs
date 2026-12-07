@@ -3,7 +3,8 @@
 //! The ERC-4337 operation of the pinned real withdrawal (`withdraw_t1`), field by
 //! field as the pool's `validateUserOp` checks it, with the gas its relay was
 //! sized for (5,000,000 validation, 100,000 call and 2,500,000 pre-verification
-//! gas at 8 gwei); the calls' ABI encodings; and the bundler requests.
+//! gas at 8 gwei); the verifier calldata the pool forwards; the ABI encodings
+//! of the calls; and the bundler requests.
 
 // A test indexes, unwraps and does plain arithmetic on its own constants.
 #![allow(
@@ -18,7 +19,7 @@
 mod common;
 
 use common::{arr, bytes, hex, keys, nums, unhex, vector, ALICE};
-use shielded_pool_core::account::abi::{pay_call, selector, settle_call};
+use shielded_pool_core::account::abi::{pay_call, selector, settle_call, verify_call};
 use shielded_pool_core::account::{nonce, withdrawal, Bundler, Gas, ENTRY_POINT};
 use shielded_pool_core::note::ETH;
 use shielded_pool_core::payment::pay;
@@ -83,17 +84,22 @@ fn the_real_withdrawals_operation_is_what_the_pool_validates() {
     assert_eq!(hex(&op.call_data), claim);
     assert_eq!(op.call_data.len(), 68);
 
-    // signature = abi.encode(record, proof, k).
+    // signature = abi.encode(record, call, k), call = verify(proof, words).
     let s = &op.signature;
-    let (rl, pl) = (proved.record.len(), proved.proof.len());
+    let call = proved.call();
+    let (rl, cl) = (proved.record.len(), call.len());
     assert_eq!(hex(&s[..96]), format!("{}{}{}", word(96), word(96 + 32 + 1536), word(0)));
     assert_eq!(hex(&s[96..128]), word(rl as u128));
     assert_eq!(&s[128..128 + rl], proved.record.as_slice());
     assert_eq!(&s[128 + rl..128 + 1536], &[0u8; 30]);
-    assert_eq!(hex(&s[1664..1696]), word(pl as u128));
-    assert_eq!(&s[1696..1696 + pl], proved.proof.as_slice());
-    assert_eq!(s.len(), 1696 + pl.next_multiple_of(32));
-    assert!(s.len() <= 160 + 1536 + 70_000 + 16, "within the pool's SIGNATURE_MAX");
+    assert_eq!(hex(&s[1664..1696]), word(cl as u128));
+    assert_eq!(&s[1696..1696 + cl], call.as_slice());
+    assert_eq!(s.len(), 1696 + cl.next_multiple_of(32));
+    let call_max = 4 + 32 + 2560 + 32 + 70_000usize.next_multiple_of(32);
+    assert!(
+        s.len() <= 160 + 1536 + call_max.next_multiple_of(32),
+        "within the SIGNATURE_MAX of the pool"
+    );
 
     // Gas words: verification << 128 | call, and priority << 128 | max fee.
     let pair = |hi: u128, lo: u128| format!("{hi:032x}{lo:032x}");
@@ -158,8 +164,9 @@ fn the_pay_and_settle_calls_are_abi_encoded() {
     assert_eq!(hex(&call[228..260]), word(1186));
     assert_eq!(&call[260..260 + 1186], p.payment.as_slice());
     assert_eq!(call.len(), 4 + 256 + 1216);
-    let s = fixture("settle_t1", [0x70; 20]);
-    let call = settle_call(&s.record, &s.proof, &[0x70; 20], 2);
+    let s = Proved { k: 2, ..fixture("settle_t1", [0x70; 20]) };
+    let call = settle_call(&s.record, &s.call(), &[0x70; 20], 2);
+    assert_eq!(call, s.settle_call());
     assert_eq!(call[..4], selector("settle(bytes,bytes,address,uint256)"));
     assert_eq!(
         hex(&call[4..132]),
@@ -171,4 +178,31 @@ fn the_pay_and_settle_calls_are_abi_encoded() {
             word(2)
         )
     );
+    assert_eq!(hex(&call[132..164]), word(1506));
+    assert_eq!(hex(&call[1700..1732]), word(s.call().len() as u128));
+    assert_eq!(&call[1732..1732 + s.call().len()], s.call().as_slice());
+}
+
+#[test]
+fn the_verifier_calldata_is_verify_proof_words() {
+    for dir in ["settle_t1", "withdraw_t1"] {
+        let p = fixture(dir, ENTRY_POINT);
+        let (call, n) = (p.call(), p.proof.len());
+        assert_eq!(hex(&call[..4]), "e23272e3");
+        assert_eq!(call[..4], selector("verify(bytes,uint256[80])"));
+        assert_eq!(hex(&call[4..36]), word(2592));
+        for (i, &w) in p.words.iter().enumerate() {
+            assert_eq!(hex(&call[36 + 32 * i..68 + 32 * i]), word(u128::from(w)));
+        }
+        assert_eq!(hex(&call[2596..2628]), word(n as u128));
+        assert_eq!(&call[2628..2628 + n], p.proof.as_slice());
+        assert!(call[2628 + n..].iter().all(|&b| b == 0));
+        assert_eq!(call.len(), 2628 + n.next_multiple_of(32));
+        assert_eq!(call, verify_call(&p.proof, &p.words));
+    }
+    for n in [0usize, 1, 31, 32, 33] {
+        let call = verify_call(&vec![0xab; n], &[7; 80]);
+        assert_eq!(call.len(), 2628 + n.next_multiple_of(32));
+        assert_eq!(hex(&call[2596..2628]), word(n as u128));
+    }
 }

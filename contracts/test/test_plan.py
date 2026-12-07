@@ -51,9 +51,11 @@ def test_the_plan_deploys_what_it_predicts(planned):
             assert not c.is_error and str(addr).lower() == p["contracts"][tx["name"]]["address"].lower()
         assert plan.self_check(p, boa.env.get_code)
         pool = boa.load_partial(os.path.join(K.SRC, "ShieldedPool.vy")).at(p["pool"])
-        assert pool.VERIFIER() == p["verifier"] == p["contracts"]["entry"]["address"] and pool.POSEIDON() == p["poseidon"]
-        entry = boa.load_partial(os.path.join(K.ROOT, "verifier", "entry.vy")).at(p["verifier"])
-        assert entry.VERIFIER() == p["yul_verifier"] and len(set(p["yul_parts"])) == 14
+        assert pool.VERIFIER() == p["verifier"] == p["contracts"]["T1VerifierYul"]["address"]
+        assert pool.POSEIDON() == p["poseidon"]
+        entry = boa.load_partial(os.path.join(K.ROOT, "verifier", "entry.vy")).at(p["entry"])
+        assert entry.VERIFIER() == p["verifier"]
+        assert len(set(p["yul_parts"])) == 14
         from test_verifier import pinned
         assert entry.verify(*reversed(pinned()))
         assert keccak(boa.env.get_code(p["poseidon"])) == K.POSEIDON_CODEHASH

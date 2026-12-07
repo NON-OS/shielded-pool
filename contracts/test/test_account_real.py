@@ -39,7 +39,7 @@ def test_a_real_withdrawal_settles_through_the_entry_point():
             to = "0x" + sr.decode(raw)["counterparty"].hex()
             assert fx["payee"] == K.ENTRY_POINT[2:].lower() and fx["pays"] == [] and boa.env.get_balance(to) == 0
             assert w[44] * sr.UNIT >= (REAL_VGL + REAL_CGL + REAL_PVG) * REAL_FEE
-            op = operation(pool.address, raw, proof, 0, vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
+            op = operation(pool.address, raw, K.call(proof, w), 0, vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
             before = deposit(pool)
             c = handle([op])
             assert not c.is_error

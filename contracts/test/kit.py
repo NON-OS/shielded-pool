@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""Shared set-up for the pool's tests: the pool with the stand-in
-verifier and the Yul Poseidon2, records, their 80 public words and the
-stand-in proofs the pool accepts, the owner tag and the note commitment."""
+"""Shared set-up for the tests of the pool: the pool with the stand-in
+verifier and the Yul Poseidon2, records, their 80 public words, the
+stand-in proofs the pool accepts and the verifier calldata that carries a
+proof, the owner tag and the note commitment."""
 
 import os
 
@@ -53,15 +54,24 @@ def poseidon():
     return addr
 
 
+def entry(verifier):
+    """The entry the pool takes for `verifier`: the thin entry itself, or
+    harness/pin.vy naming a test verifier."""
+    if any(f.get("name") == "VERIFIER" for f in getattr(verifier, "abi", [])):
+        return verifier
+    return load("pin.vy", verifier.address)
+
+
 def pool_args(verifier, receiver=None):
-    """The pool's constructor arguments for a verifier."""
-    return (verifier.address, keccak(boa.env.get_code(verifier.address)), poseidon(), POSEIDON_CODEHASH,
+    """The constructor arguments of the pool for a verifier."""
+    e = entry(verifier)
+    return (e.address, keccak(boa.env.get_code(e.address)), poseidon(), POSEIDON_CODEHASH,
             receiver or RECEIVER, entry_point(), ENTRY_POINT_CODEHASH)
 
 
-def node_pool_args(verifier, verifier_codehash, poseidon, receiver, entry_point):
+def node_pool_args(entry, entry_codehash, poseidon, receiver, entry_point):
     """The constructor arguments for a pool a node deploys, by POOL_TYPES."""
-    return [verifier, verifier_codehash, poseidon, POSEIDON_CODEHASH, receiver, entry_point, ENTRY_POINT_CODEHASH]
+    return [entry, entry_codehash, poseidon, POSEIDON_CODEHASH, receiver, entry_point, ENTRY_POINT_CODEHASH]
 
 
 def deploy(receiver=None, verifier=None, **kw):
@@ -112,20 +122,42 @@ def queued(pool, k):
     return [pool.queued(h + i) if i < k else sr.EMPTY_LEAF for i in range(4)]
 
 
-def proof(pool, raw, payee, k=0, r_mem=None, r_old=None, chain_id=None):
-    """The stand-in proof for `raw` settled by this pool now with `k` queued
+# The selector of verify(bytes,uint256[80]) and the offset of its proof.
+VERIFY = keccak(b"verify(bytes,uint256[80])")[:4]
+OFFSET = 32 * (1 + sr.PUB)
+
+
+def call(proof, words):
+    """The calldata of the verifier call that the pool forwards
+    (contracts/src/check.vy): the selector, the offset 2592, the 80 words,
+    the proof length and the proof padded with zeros to 32 bytes."""
+    pad = -len(proof) % 32
+    return (VERIFY + OFFSET.to_bytes(32, "big") + b"".join(w.to_bytes(32, "big") for w in words)
+            + len(proof).to_bytes(32, "big") + proof + bytes(pad))
+
+
+def words(pool, raw, payee, k=0, r_mem=None, r_old=None, chain_id=None):
+    """The 80 words of `raw` settled by this pool now with `k` queued
     leaves, relay and tip to `payee`. The roots are read from the pool unless
-    given: R_mem is the transfer's own R' when its root index is n + 1."""
+    given: R_mem is the own R' of the transfer when its root index is n + 1."""
     rec = sr.decode(raw)
     r_old = pool.root(pool.count()) if r_old is None else r_old
     if r_mem is None:
         r_mem = rec["new_root"] if rec["root_index"] == pool.count() + 1 else pool.root(rec["root_index"])
-    words = public_words(raw, chain_id or boa.env.evm.patch.chain_id, bytes.fromhex(pool.address[2:]),
-                         bytes.fromhex(str(payee)[2:]), r_old, r_mem, queued(pool, k))
-    return sr.stand_in_proof(words)
+    return public_words(raw, chain_id or boa.env.evm.patch.chain_id, bytes.fromhex(pool.address[2:]),
+                        bytes.fromhex(str(payee)[2:]), r_old, r_mem, queued(pool, k))
+
+
+def proof(pool, raw, payee, k=0, **kw):
+    """The verifier calldata that carries the stand-in proof of `raw`, its
+    words as `words` gives them."""
+    w = words(pool, raw, payee, k, **kw)
+    return call(sr.stand_in_proof(w), w)
 
 
 def settle(pool, raw, k=0, payee=None, value=0, sender=None, proof_bytes=None):
+    """A settle of `raw`; `proof_bytes`, when given, is the whole verifier
+    calldata in place of the stand-in one."""
     payee = payee or boa.env.eoa
     p = proof(pool, raw, payee, k) if proof_bytes is None else proof_bytes
     pool.settle(raw, p, payee, k, value=value, sender=sender or boa.env.eoa)

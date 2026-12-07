@@ -144,10 +144,10 @@ def plan(cfg):
     add("ShieldedPool", compiled(pool, "bytecode") + encode(
         ["address", "bytes32", "address", "bytes32", "address", "address", "bytes32"],
         [entry, ehash, poseidon, POSEIDON_CODEHASH, receiver, ENTRY_POINT, ENTRY_POINT_CODEHASH]),
-        compiled(pool, "bytecode_runtime") + word(receiver) + word(entry) + word(poseidon) + word(ENTRY_POINT))
+        compiled(pool, "bytecode_runtime") + word(receiver) + word(verifier) + word(poseidon) + word(ENTRY_POINT))
     out = {"chain_id": cfg["chain_id"], "transactions": txs, "contracts": contracts,
-           "pool": contracts["ShieldedPool"]["address"], "verifier": entry, "verifier_codehash": "0x" + ehash.hex(),
-           "yul_verifier": verifier, "yul_parts": parts, "poseidon": poseidon,
+           "pool": contracts["ShieldedPool"]["address"], "entry": entry, "entry_codehash": "0x" + ehash.hex(),
+           "verifier": verifier, "yul_parts": parts, "poseidon": poseidon,
            "poseidon_codehash": "0x" + POSEIDON_CODEHASH.hex(), "fee_receiver": receiver,
            "entry_point": ENTRY_POINT, "entry_point_codehash": "0x" + ENTRY_POINT_CODEHASH.hex()}
     out["after"] = [{"name": "stake", "from": "any account, once", "to": out["pool"], "value": STAKE_WEI,

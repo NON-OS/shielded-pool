@@ -53,7 +53,7 @@ event Pay:
     cm: bytes32
     payment: bytes32
 
-PROOF_MAX: constant(uint256) = aa.PROOF_MAX
+CALL_MAX: constant(uint256) = aa.CALL_MAX
 # An X-Wing payment ciphertext: one shape for every payment.
 PAYMENT: constant(uint256) = 1186
 
@@ -63,9 +63,9 @@ FEE_BPS: public(constant(uint256)) = fee_mod.FEE_BPS
 
 
 @deploy
-def __init__(verifier: address, verifier_codehash: bytes32, poseidon: address, poseidon_codehash: bytes32,
+def __init__(entry: address, entry_codehash: bytes32, poseidon: address, poseidon_codehash: bytes32,
              fee_receiver: address, entry_point: address, entry_point_codehash: bytes32):
-    check.__init__(verifier, verifier_codehash)
+    check.__init__(entry, entry_codehash)
     assert poseidon.codehash == poseidon_codehash, "poseidon code"
     assert entry_point.codehash == entry_point_codehash, "entry point code"
     POSEIDON = poseidon
@@ -76,7 +76,7 @@ def __init__(verifier: address, verifier_codehash: bytes32, poseidon: address, p
 @external
 @payable
 @nonreentrant
-def settle(record: Bytes[sr.RECORD], proof: Bytes[PROOF_MAX], payee: address, k: uint256,
+def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, k: uint256,
            permit: intake.Permit = empty(intake.Permit)):
     """
     @notice Settles one proven transfer.
@@ -84,7 +84,9 @@ def settle(record: Bytes[sr.RECORD], proof: Bytes[PROOF_MAX], payee: address, k:
          0.3% on top; the pool must receive exactly that. A payout, less 0.3%,
          goes to the counterparty or is credited to it if refused.
     @param record The 1,506-byte transfer record.
-    @param proof The format 8 proof of the record's 80 public words.
+    @param call The calldata of the verifier call, verify(proof, words): its
+           selector, the offset 2592, the 80 public words of the record, the
+           length of the format 8 proof and the proof padded to 32 bytes.
     @param payee Receives relay and tip; bound in the proof.
     @param k The queued notes this transfer inserts, at most four.
     @param permit An optional EIP-2612 permit for a token deposit.
@@ -93,7 +95,11 @@ def settle(record: Bytes[sr.RECORD], proof: Bytes[PROOF_MAX], payee: address, k:
     assert msg.value == (o.a_in + o.cut_in if o.asset == empty(address) else 0), "value"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
     pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(k))
-    assert staticcall check.Verifier(check.VERIFIER).verify(proof, pub), "proof"
+    assert len(call) >= check.HEAD, "shape"
+    last: uint256 = len(call) - 32
+    check.shape(slice(call, 0, check.HEAD), len(call), extract32(call, last), pub)
+    assert check.accepted(raw_call(check.VERIFIER, call, max_outsize=check.ANSWER, gas=check.VERIFY_GAS,
+                                   is_static_call=True)), "proof"
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=keccak256(record))
     if o.a_in > 0 and o.asset != empty(address):
@@ -115,26 +121,32 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
          by the operation's call, `claim(who, asset)`. The relay and tip go to
          the EntryPoint as the prefund; relay alone must cover the operation's
          maximum cost, so `missing` never exceeds what the notes paid in.
-    @param op The operation; `op.signature` is abi_encode(record, proof, k).
+    @param op The operation; `op.signature` is abi_encode(record, call, k),
+           with `call` the verifier calldata, as in `settle`.
     @param op_hash Unused: every field the pool acts on is bound in the proof.
     @param missing The prefund the EntryPoint asks for.
     @return 0, valid with no time range; any failure reverts.
     """
     assert msg.sender == ENTRY_POINT, "entry point"
     assert len(op.initCode) == 0 and len(op.paymasterAndData) == 0, "account only"
-    record: Bytes[sr.RECORD] = empty(Bytes[sr.RECORD])
-    proof: Bytes[PROOF_MAX] = empty(Bytes[PROOF_MAX])
-    k: uint256 = 0
-    record, proof, k = abi_decode(op.signature, (Bytes[sr.RECORD], Bytes[PROOF_MAX], uint256))
+    # op.signature is read in place, its call sliced out once, for the verifier.
+    n: uint256 = aa.call_length(extract32(op.signature, 0), extract32(op.signature, 32),
+                                extract32(op.signature, aa.SIG_RECORD), extract32(op.signature, aa.SIG_CALL),
+                                len(op.signature))
+    k: uint256 = convert(extract32(op.signature, 64), uint256)
+    record: Bytes[sr.RECORD] = slice(op.signature, aa.SIG_RECORD + 32, sr.RECORD)
     o: op_mod.Opened = op_mod.open(record, ENTRY_POINT)
     assert o.a_in == 0 and o.a_out > 0, "withdrawals only"
     # A replay fails at the EntryPoint's nonce and again at the spent nullifiers.
     assert op.nonce == aa.nonce(o.w[sr.NF0], o.w[sr.NF1]), "nonce"
     assert op.callData == aa.claim_call(o.who, o.asset), "call"
-    assert o.relay * sr.UNIT >= aa.max_cost(op), "relay below cost"
+    assert o.relay * sr.UNIT >= aa.max_cost(op.accountGasLimits, op.preVerificationGas, op.gasFees), "relay below cost"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
     pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.take(k))
-    assert staticcall check.Verifier(check.VERIFIER).verify(proof, pub), "proof"
+    assert n >= check.HEAD, "shape"
+    check.shape(slice(op.signature, aa.SIG_CALL + 32, check.HEAD), n, extract32(op.signature, aa.SIG_CALL + n), pub)
+    assert check.accepted(raw_call(check.VERIFIER, slice(op.signature, aa.SIG_CALL + 32, n), max_outsize=check.ANSWER,
+                                   gas=check.VERIFY_GAS, is_static_call=True)), "proof"
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=keccak256(record))
     fee_mod.accrue(o.asset, o.cut_out)

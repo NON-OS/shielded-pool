@@ -3,7 +3,7 @@
 //! Submitting a withdrawal with no ETH anywhere: the pool as an ERC-4337 account.
 //!
 //! The pool validates an EntryPoint v0.7 operation whose signature is the
-//! record and its proof. Validation verifies the proof and settles the
+//! record and the verifier calldata that carries its proof. Validation verifies the proof and settles the
 //! withdrawal, crediting the payout; the operation's one call, `claim(who,
 //! asset)`, pays it out. The relay and tip go to the EntryPoint as the prefund,
 //! and the relay alone must cover the operation's maximum cost, so the proof is

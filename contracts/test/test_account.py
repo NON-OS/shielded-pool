@@ -4,7 +4,8 @@
 """The pool as an ERC-4337 account, run through the EntryPoint v0.7's own
 mainnet code: a withdrawal to an address with no ETH, in ETH or any token,
 submitted by any bundler, settles in validation and pays out in execution.
-The proof is the authorisation, carried as abi(record, proof, k); one nonce
+The proof is the authorisation, carried as abi(record, call, k), `call` the
+calldata of the verifier call that holds the proof; one nonce
 key per nullifier pair; relay alone covers the operation's maximum cost, so
 no operation that passes validation lowers the pool's EntryPoint deposit.
 test_account_real.py settles a real withdrawal the same way."""
@@ -48,14 +49,14 @@ def withdrawal(p, units=10, relay=None, to=None, **kw):
     return K.record(p, amount_out=units, relay=relay, to=to or os.urandom(20), **kw)
 
 
-def operation(pool, raw, proof, k, nonce=None, call=None, vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE):
+def operation(pool, raw, vcall, k, nonce=None, call=None, vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE):
     """The PackedUserOperation that settles `raw`; its signature is
-    abi(record, proof, k)."""
+    abi(record, vcall, k), `vcall` the verifier calldata (K.call)."""
     rec = sr.decode(raw)
     key = int.from_bytes(keccak(rec["nf0"] + rec["nf1"]), "big") & (2**192 - 1)
     who, asset = "0x" + rec["counterparty"].hex(), "0x" + rec["asset"].hex()
     call = keccak(b"claim(address,address)")[:4] + encode(["address", "address"], [who, asset]) if call is None else call
-    sig = encode(["bytes", "bytes", "uint256"], [raw, proof, k])
+    sig = encode(["bytes", "bytes", "uint256"], [raw, vcall, k])
     return (pool, key << 64 if nonce is None else nonce, b"", call, ((vgl << 128) | cgl).to_bytes(32, "big"), pvg,
             ((fee << 128) | fee).to_bytes(32, "big"), b"", sig)
 
@@ -137,7 +138,7 @@ def refusal(ops):
 @pytest.mark.parametrize("bad,reason", [
     ("replay", b"stale"), ("reuse", b"spent"), ("nonce", b"nonce"), ("sequence", b"nonce"), ("call", b"call"),
     ("deposit", b"withdrawals only"), ("transfer", b"withdrawals only"), ("cost", b"relay below cost"),
-    ("payee", b"proof"), ("gas", b"relay below cost"), ("k", b"proof"), ("queue", b"queue"),
+    ("payee", b"words"), ("gas", b"relay below cost"), ("k", b"words"), ("queue", b"queue"),
 ])
 def test_every_operation_the_pool_does_not_settle_is_refused(pool, bad, reason):
     raw = withdrawal(pool, units=5)

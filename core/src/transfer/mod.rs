@@ -12,8 +12,9 @@
 //!
 //! [`plan`] chooses the notes and values, [`build`] makes the record and the
 //! witness and checks that the record's 80 public words are the witness's, and
-//! [`prove`] proves at T1, verifies its own proof and returns the bytes the pool
-//! takes. Proving reports its stages to a callback, and [`spawn`] runs it on its
+//! [`prove`] proves at T1, verifies its own proof and returns it with its
+//! words; [`Proved::call`] is the verifier calldata the pool takes, the proof
+//! and its 80 words as `verify(proof, words)`. Proving reports its stages to a callback, and [`spawn`] runs it on its
 //! own thread so a user interface never waits on it.
 
 mod build;

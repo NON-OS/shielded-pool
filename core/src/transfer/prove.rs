@@ -20,6 +20,7 @@ use stark8::wire::{decode_compact, encode_compact};
 use zeroize::Zeroizing;
 
 use super::{Built, T1};
+use crate::account::abi::{settle_call, verify_call};
 use crate::field::random_bytes;
 use crate::Error;
 
@@ -51,6 +52,20 @@ pub struct Proved {
     pub payee: [u8; 20],
     /// The 80 public words the proof is for.
     pub words: Vec<u64>,
+}
+
+impl Proved {
+    /// The complete calldata of the verifier call, `verify(proof, words)`:
+    /// what the pool takes in place of a bare proof and forwards to its
+    /// verifier as it is.
+    pub fn call(&self) -> Vec<u8> {
+        verify_call(&self.proof, &self.words)
+    }
+
+    /// The `settle` call that settles this transfer directly.
+    pub fn settle_call(&self) -> Vec<u8> {
+        settle_call(&self.record, &self.call(), &self.payee, self.k)
+    }
 }
 
 /// The proof of a witness, under `entropy`, verified before it is returned.

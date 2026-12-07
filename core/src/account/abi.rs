@@ -69,17 +69,33 @@ pub fn claim_call(who: &[u8; 20], asset: &[u8; 20]) -> Vec<u8> {
     call("claim(address,address)", encode(&[Some(address(who)), Some(address(asset))], &[]))
 }
 
-/// `abi.encode(record, proof, k)`: an ERC-4337 withdrawal's signature field.
-pub fn signature(record: &[u8], proof: &[u8], k: usize) -> Vec<u8> {
-    encode(&[None, None, Some(uint(k as u128))], &[record, proof])
+/// The offset of the proof in the verifier calldata: the offset word and the
+/// 80 public words come first.
+pub const VERIFY_OFFSET: usize = 32 * (1 + 80);
+
+/// `verify(proof, words)`, the complete calldata of the verifier call: the
+/// selector, the offset 2592, the 80 public words, the proof length and the
+/// proof zero padded to 32 bytes. The pool checks that the words are the ones
+/// it computes and forwards these bytes to its verifier as they are.
+pub fn verify_call(proof: &[u8], words: &[u64]) -> Vec<u8> {
+    let mut head = vec![None];
+    head.extend(words.iter().map(|&w| Some(uint(u128::from(w)))));
+    call("verify(bytes,uint256[80])", encode(&head, &[proof]))
 }
 
-/// `settle(record, proof, payee, k)`: a settlement sent directly. A deposit is
-/// sent by its counterparty, with `pool::gross(amount_in)` as the value for ETH
-/// or that much approved for a token.
-pub fn settle_call(record: &[u8], proof: &[u8], payee: &[u8; 20], k: usize) -> Vec<u8> {
+/// `abi.encode(record, call, k)`: the signature field of an ERC-4337
+/// withdrawal, `call` the verifier calldata of [`verify_call`].
+pub fn signature(record: &[u8], call: &[u8], k: usize) -> Vec<u8> {
+    encode(&[None, None, Some(uint(k as u128))], &[record, call])
+}
+
+/// `settle(record, call, payee, k)`: a settlement sent directly, `call` the
+/// verifier calldata of [`verify_call`]. A deposit is sent by its
+/// counterparty, with `pool::gross(amount_in)` as the value for ETH or that
+/// much approved for a token.
+pub fn settle_call(record: &[u8], call_data: &[u8], payee: &[u8; 20], k: usize) -> Vec<u8> {
     let head = [None, None, Some(address(payee)), Some(uint(k as u128))];
-    call("settle(bytes,bytes,address,uint256)", encode(&head, &[record, proof]))
+    call("settle(bytes,bytes,address,uint256)", encode(&head, &[record, call_data]))
 }
 
 /// `pay(asset, units, t, payment)`: a public payment to a private address. For

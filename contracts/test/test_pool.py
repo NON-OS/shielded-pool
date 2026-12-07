@@ -46,7 +46,7 @@ def test_deployment(env):
     assert "TOKEN" not in names, "no single pool token: every asset is a 20-byte address in the record"
 
 
-@pytest.mark.parametrize("at,reason", [(1, "verifier code"), (3, "poseidon code"), (6, "entry point code")])
+@pytest.mark.parametrize("at,reason", [(1, "entry code"), (3, "poseidon code"), (6, "entry point code")])
 def test_deployment_refuses_other_pinned_code(at, reason):
     args = list(K.pool_args(load("verifier_stub.vy")))
     args[at] = b"\x01" * 32
@@ -141,14 +141,14 @@ def test_refusals(env):
     bad(pool, K.record(pool, amount_in=1, asset=tok, to=me()), "value", value=K.gross(1))
     bad(pool, K.record(pool, asset=tok), "value", value=1)
     good = K.record(pool)
-    bad(pool, good, "proof", payee=boa.env.generate_address("other"), proof_bytes=K.proof(pool, good, boa.env.eoa))
+    bad(pool, good, "words", payee=boa.env.generate_address("other"), proof_bytes=K.proof(pool, good, boa.env.eoa))
     tampered = good[:-1] + bytes([good[-1] ^ 1])
-    bad(pool, tampered, "proof", proof_bytes=K.proof(pool, good, boa.env.eoa))
+    bad(pool, tampered, "words", proof_bytes=K.proof(pool, good, boa.env.eoa))
     for name in ("new_root", "nf0", "relay", "counterparty"):
         t = bytearray(good)
         t[sr.span(name).stop - 1] ^= 1
-        bad(pool, bytes(t), "proof", proof_bytes=K.proof(pool, good, boa.env.eoa))
-    bad(pool, good, "proof", k=0, proof_bytes=K.proof(pool, good, boa.env.eoa, r_mem=K.word()))
+        bad(pool, bytes(t), "words", proof_bytes=K.proof(pool, good, boa.env.eoa))
+    bad(pool, good, "words", k=0, proof_bytes=K.proof(pool, good, boa.env.eoa, r_mem=K.word()))
     with boa.reverts("record shape"):
         pool.settle(good[:-1], K.proof(pool, good, boa.env.eoa), boa.env.eoa, 0)
     assert pool.count() == 1

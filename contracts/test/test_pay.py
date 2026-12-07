@@ -104,7 +104,7 @@ def test_the_proof_binds_the_queued_leaves(world):
         pool.pay(K.EMPTY, 1, tag(), os.urandom(PAYMENT), value=K.gross(1))
     raw = K.record(pool)
     p = K.proof(pool, raw, boa.env.eoa, 1)
-    with boa.reverts("proof"):
+    with boa.reverts("words"):
         pool.settle(raw, p, boa.env.eoa, 2)
     with boa.reverts("queue"):
         pool.settle(raw, p, boa.env.eoa, 5)

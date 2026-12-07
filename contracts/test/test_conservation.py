@@ -122,8 +122,9 @@ class Conservation(Ledger):
     @rule()
     def wrong_proof(self):
         raw, _ = self._record([], [], ETH)
+        words = K.words(self.pool, raw, self.me)
         with boa.reverts("proof"):
-            self.pool.settle(raw, os.urandom(32), self.me, 0)
+            self.pool.settle(raw, K.call(os.urandom(32), words), self.me, 0)
         K.new_tx()
 
     # ---- invariants -------------------------------------------------------

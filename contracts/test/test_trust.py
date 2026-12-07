@@ -32,7 +32,7 @@ def test_only_the_open_entries_change_state():
     assert changing == {"settle", "pay", "claim", "send_fees", "validateUserOp", "stake"}
     assert not any(e["type"] in ("fallback", "receive") for e in entries), "nothing receives ETH outside an entry"
     ctor = next(e for e in entries if e["type"] == "constructor")
-    assert [i["name"] for i in ctor["inputs"]] == ["verifier", "verifier_codehash", "poseidon", "poseidon_codehash",
+    assert [i["name"] for i in ctor["inputs"]] == ["entry", "entry_codehash", "poseidon", "poseidon_codehash",
                                                    "fee_receiver", "entry_point", "entry_point_codehash"]
 
 

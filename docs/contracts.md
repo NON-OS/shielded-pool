@@ -7,7 +7,7 @@ from any account.
 
 | Function | Effect |
 |---|---|
-| `settle(record, proof, payee, k[, permit])` | verifies the proof for the 80 words, marks both nullifiers, records the new root, inserts `k` queued leaves, takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee` |
+| `settle(record, call, payee, k[, permit])` | checks that `call` is exactly `verify(proof, words)` with the 80 words the pool computes and forwards it to the verifier, marks both nullifiers, records the new root, inserts `k` queued leaves, takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee` |
 | `pay(asset, units, t, payment[, permit])` | takes `units` of `asset` plus 0.3%, computes the note's commitment and queues it |
 | `validateUserOp(op, op_hash, missing)` | ERC-4337 validation of a withdrawal: the same checks as `settle`, the payout credited, relay and tip paid to the EntryPoint as the prefund |
 | `claim(to, asset)` | pays a credited payout to `to` |
@@ -29,7 +29,7 @@ Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`, `fees(a
 
 | Name | Value |
 |---|---|
-| `VERIFIER` | the transfer verifier, its code hash checked at construction |
+| `VERIFIER` | the Yul transfer verifier, read at construction from the thin entry, whose code hash the pool checks |
 | `POSEIDON` | the Yul Poseidon2 (`contracts/src/poseidon2`), its code hash checked at construction |
 | `ENTRY_POINT` | the ERC-4337 EntryPoint v0.7, its code hash checked at construction |
 | `FEE_RECEIVER` | the account `send_fees` pays; not the zero address |
@@ -43,14 +43,16 @@ recipient and paid by `claim`, so no recipient can make a transfer revert.
 
 ## ERC-4337
 
-The pool is the account. A withdrawal's operation carries `abi.encode(record, proof, k)` as its
-signature and `claim(who, asset)` as its call; its nonce key is the low 192 bits of
-`keccak256(nf0 || nf1)`. Validation refuses a deposit, any init code or paymaster, and a relay
-below the operation's maximum cost, so the prefund never exceeds what the operation paid in.
-Validation uses no environment opcode, reads GAS only directly before a call and touches only the
-pool's own storage, as ERC-7562 requires: `contracts/test/test_erc7562.py` scans every contract's
-opcodes, and `contracts/test/test_erc7562_trace.py` traces a real withdrawal's validation
-through the EntryPoint's own code.
+The pool is the account. The operation of a withdrawal carries `abi.encode(record, call, k)`, in
+that one layout, as its signature, `call` the verifier calldata as in `settle`, and
+`claim(who, asset)` as its call; its nonce key is the low 192 bits of `keccak256(nf0 || nf1)`.
+Validation refuses a deposit, any init code or paymaster, and a relay below the maximum cost of
+the operation, so the prefund never exceeds what the operation paid in. Validation uses no
+environment opcode, calls the verifier and the EntryPoint each with a fixed gas, reads GAS only
+directly before a call, and touches only the storage of the pool, as ERC-7562 requires:
+`contracts/test/test_erc7562.py` scans the opcodes of every contract, and
+`contracts/test/test_erc7562_trace.py` traces the validation of a real withdrawal through the
+code of the EntryPoint itself.
 
 ## The verifier
 
