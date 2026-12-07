@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Fixtures for the Vyper pool's suite: titanoboa's local EVM, with
+contracts/src and the test harnesses on the search path."""
+
+import os
+
+import boa
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "..", "src")
+boa.interpret.set_search_paths([SRC, os.path.join(HERE, "harness")])
+
+
+def load(name, *args):
+    return boa.load(os.path.join(HERE, "harness", name), *args)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_traces():
+    """titanoboa keeps every storage write and keccak preimage of the test run,
+    keyed by address; each test starts with empty traces so a contract at a
+    reused address never inherits another's."""
+    boa.env.sha3_trace = {}
+    boa.env.sstore_trace = {}

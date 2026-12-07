@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The Solidity ABI encodings of the pool's calls, written out by hand: every
+//! argument is a static word, an address or a `bytes`, so a few lines cover
+//! them.
+
+use stark8::keccak::keccak256;
+
+use crate::field::Word;
+use crate::payment::Pay;
+
+/// A function's selector: the first four bytes of keccak256 of its signature.
+pub fn selector(signature: &str) -> [u8; 4] {
+    let h = keccak256(signature.as_bytes());
+    [h[0], h[1], h[2], h[3]]
+}
+
+/// An unsigned integer as a word.
+pub(crate) fn uint(x: u128) -> Word {
+    let mut out = [0u8; 32];
+    out.iter_mut().skip(16).zip(x.to_be_bytes()).for_each(|(d, s)| *d = s);
+    out
+}
+
+/// An address as a word, left padded.
+pub(crate) fn address(a: &[u8; 20]) -> Word {
+    let mut out = [0u8; 32];
+    out.iter_mut().skip(12).zip(a).for_each(|(d, s)| *d = *s);
+    out
+}
+
+/// A dynamic `bytes` tail: its length, then its data zero padded to a word.
+fn tail(b: &[u8]) -> Vec<u8> {
+    let mut out = uint(b.len() as u128).to_vec();
+    out.extend_from_slice(b);
+    out.resize(out.len().next_multiple_of(32), 0);
+    out
+}
+
+/// Head words then tails, each `None` head slot the offset of the next tail.
+fn encode(head: &[Option<Word>], tails: &[&[u8]]) -> Vec<u8> {
+    let mut offset = head.len().saturating_mul(32);
+    let mut tails = tails.iter().map(|t| tail(t));
+    let mut out = Vec::new();
+    let mut rest = Vec::new();
+    for slot in head {
+        match slot {
+            Some(w) => out.extend_from_slice(w),
+            None => {
+                let t = tails.next().unwrap_or_default();
+                out.extend_from_slice(&uint(offset as u128));
+                offset = offset.saturating_add(t.len());
+                rest.extend(t);
+            }
+        }
+    }
+    out.extend(rest);
+    out
+}
+
+fn call(signature: &str, args: Vec<u8>) -> Vec<u8> {
+    let mut out = selector(signature).to_vec();
+    out.extend(args);
+    out
+}
+
+/// `claim(who, asset)`: the one call an ERC-4337 withdrawal makes.
+pub fn claim_call(who: &[u8; 20], asset: &[u8; 20]) -> Vec<u8> {
+    call("claim(address,address)", encode(&[Some(address(who)), Some(address(asset))], &[]))
+}
+
+/// `abi.encode(record, proof, k)`: an ERC-4337 withdrawal's signature field.
+pub fn signature(record: &[u8], proof: &[u8], k: usize) -> Vec<u8> {
+    encode(&[None, None, Some(uint(k as u128))], &[record, proof])
+}
+
+/// `settle(record, proof, payee, k)`: a settlement sent directly. A deposit is
+/// sent by its counterparty, with `pool::gross(amount_in)` as the value for ETH
+/// or that much approved for a token.
+pub fn settle_call(record: &[u8], proof: &[u8], payee: &[u8; 20], k: usize) -> Vec<u8> {
+    let head = [None, None, Some(address(payee)), Some(uint(k as u128))];
+    call("settle(bytes,bytes,address,uint256)", encode(&head, &[record, proof]))
+}
+
+/// `pay(asset, units, t, payment)`: a public payment to a private address. For
+/// ETH the call's value is `pool::gross(units)`; a token is taken by
+/// `transferFrom` after an approval.
+pub fn pay_call(pay: &Pay) -> Vec<u8> {
+    let mut head = vec![Some(address(&pay.asset)), Some(uint(u128::from(pay.units)))];
+    head.extend(pay.t.iter().map(|&l| Some(uint(u128::from(l)))));
+    head.push(None);
+    call("pay(address,uint256,uint256[4],bytes)", encode(&head, &[&pay.payment]))
+}

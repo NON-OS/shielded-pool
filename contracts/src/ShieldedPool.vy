@@ -1,0 +1,184 @@
+# pragma version 0.4.3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# NONOS Operating System
+# Copyright (C) 2026 NONOS Contributors
+"""
+@title The NØNOS Shielded Pool
+@notice Private balances in ETH and any ERC-20, in one pool. Anyone pays a
+        private address with `pay`, from any wallet, with no proof: the pool
+        computes the note's commitment and queues it. A transfer is one
+        record, one transparent proof and one transaction, sent by anyone who
+        holds the proof; it inserts up to four queued notes with its own
+        three outputs. The pool is also an ERC-4337 account, so a withdrawal
+        can be submitted by any bundler with no ETH anywhere. No owner,
+        pause, upgrade or setter; the verifier, the Poseidon2 contract and
+        the EntryPoint (each pinned by code hash) and the fee receiver are
+        fixed at deployment, the empty tree's root and the 0.3% fee rate in
+        the source.
+"""
+
+import record as sr
+import statement as st
+import ring as ring
+import spend as spend
+import payout as payout
+import fee as fee_mod
+import transfer as op_mod
+import account as aa
+import queue as queue
+import pay as pay_mod
+import intake as intake
+import exits as exits
+import check as check
+
+initializes: ring
+initializes: spend
+initializes: payout
+initializes: fee_mod
+initializes: op_mod[ring := ring, spend := spend]
+initializes: queue
+initializes: exits[payout := payout, fee_mod := fee_mod]
+initializes: check
+
+exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, fee_mod.fees, queue.queued,
+          queue.head, queue.tail, exits.claim, exits.send_fees, exits.FEE_RECEIVER,
+          check.VERIFIER)
+
+event Transfer:
+    index: indexed(uint256)
+    record: bytes32
+
+event Pay:
+    index: indexed(uint256)
+    cm: bytes32
+    payment: bytes32
+
+PROOF_MAX: constant(uint256) = aa.PROOF_MAX
+# An X-Wing payment ciphertext: one shape for every payment.
+PAYMENT: constant(uint256) = 1186
+
+POSEIDON: public(immutable(address))
+ENTRY_POINT: public(immutable(address))  # paired: the ERC-4337 EntryPoint, pinned by code hash, not an account
+FEE_BPS: public(constant(uint256)) = fee_mod.FEE_BPS
+
+
+@deploy
+def __init__(verifier: address, verifier_codehash: bytes32, poseidon: address, poseidon_codehash: bytes32,
+             fee_receiver: address, entry_point: address, entry_point_codehash: bytes32):
+    check.__init__(verifier, verifier_codehash)
+    assert poseidon.codehash == poseidon_codehash, "poseidon code"
+    assert entry_point.codehash == entry_point_codehash, "entry point code"
+    POSEIDON = poseidon
+    exits.__init__(fee_receiver)
+    ENTRY_POINT = entry_point
+
+
+@external
+@payable
+@nonreentrant
+def settle(record: Bytes[sr.RECORD], proof: Bytes[PROOF_MAX], payee: address, k: uint256,
+           permit: intake.Permit = empty(intake.Permit)):
+    """
+    @notice Settles one proven transfer.
+    @dev A deposit is taken from the sender, who must be its counterparty, with
+         0.3% on top; the pool must receive exactly that. A payout, less 0.3%,
+         goes to the counterparty or is credited to it if refused.
+    @param record The 1,506-byte transfer record.
+    @param proof The format 8 proof of the record's 80 public words.
+    @param payee Receives relay and tip; bound in the proof.
+    @param k The queued notes this transfer inserts, at most four.
+    @param permit An optional EIP-2612 permit for a token deposit.
+    """
+    o: op_mod.Opened = op_mod.open(record, msg.sender)
+    assert msg.value == (o.a_in + o.cut_in if o.asset == empty(address) else 0), "value"
+    c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
+    pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(k))
+    assert staticcall check.Verifier(check.VERIFIER).verify(proof, pub), "proof"
+    ring.push(o.n, o.w[sr.NEW_ROOT])
+    log Transfer(index=o.n, record=keccak256(record))
+    if o.a_in > 0 and o.asset != empty(address):
+        intake.take(o.asset, msg.sender, o.a_in + o.cut_in, permit)
+    fee_mod.accrue(o.asset, o.cut_in + o.cut_out)
+    payout.pay(o.asset, o.who, o.a_out - o.cut_out)
+    if o.relay + o.tip > 0:
+        send(payee, (o.relay + o.tip) * sr.UNIT)
+
+
+@external
+@nonreentrant
+def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint256) -> uint256:
+    """
+    @notice ERC-4337 validation of a withdrawal. The proof is the authorisation,
+            carried in `op.signature`, and the whole settlement happens here, so
+            an operation whose execution later fails has still paid for itself.
+    @dev Only instant settlements: no deposit, a payout credited here and sent
+         by the operation's call, `claim(who, asset)`. The relay and tip go to
+         the EntryPoint as the prefund; relay alone must cover the operation's
+         maximum cost, so `missing` never exceeds what the notes paid in.
+    @param op The operation; `op.signature` is abi_encode(record, proof, k).
+    @param op_hash Unused: every field the pool acts on is bound in the proof.
+    @param missing The prefund the EntryPoint asks for.
+    @return 0, valid with no time range; any failure reverts.
+    """
+    assert msg.sender == ENTRY_POINT, "entry point"
+    assert len(op.initCode) == 0 and len(op.paymasterAndData) == 0, "account only"
+    record: Bytes[sr.RECORD] = empty(Bytes[sr.RECORD])
+    proof: Bytes[PROOF_MAX] = empty(Bytes[PROOF_MAX])
+    k: uint256 = 0
+    record, proof, k = abi_decode(op.signature, (Bytes[sr.RECORD], Bytes[PROOF_MAX], uint256))
+    o: op_mod.Opened = op_mod.open(record, ENTRY_POINT)
+    assert o.a_in == 0 and o.a_out > 0, "withdrawals only"
+    # A replay fails at the EntryPoint's nonce and again at the spent nullifiers.
+    assert op.nonce == aa.nonce(o.w[sr.NF0], o.w[sr.NF1]), "nonce"
+    assert op.callData == aa.claim_call(o.who, o.asset), "call"
+    assert o.relay * sr.UNIT >= aa.max_cost(op), "relay below cost"
+    c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
+    pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.take(k))
+    assert staticcall check.Verifier(check.VERIFIER).verify(proof, pub), "proof"
+    ring.push(o.n, o.w[sr.NEW_ROOT])
+    log Transfer(index=o.n, record=keccak256(record))
+    fee_mod.accrue(o.asset, o.cut_out)
+    payout.credit(o.asset, o.who, o.a_out - o.cut_out)
+    raw_call(ENTRY_POINT, b"", value=(o.relay + o.tip) * sr.UNIT, gas=aa.DEPOSIT_GAS)
+    return 0
+
+
+@external
+@payable
+@nonreentrant
+def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], permit: intake.Permit = empty(intake.Permit)):
+    """
+    @notice Pays `units` of `asset` into a private note, from any account,
+            with no proof. The pool takes the amount and 0.3% on top,
+            computes the note's commitment and queues it; a later transfer
+            or flush inserts it into the tree.
+    @param asset ETH (the zero address) or a token.
+    @param units The note's value, in units of 10**9 base units.
+    @param t The recipient's owner tag H_T(pk, r), four limbs below p.
+    @param payment The X-Wing ciphertext that carries r to the recipient.
+    @param permit An optional EIP-2612 permit for a token payment.
+    """
+    assert len(payment) == PAYMENT, "payment shape"
+    cm: bytes32 = pay_mod.commit(POSEIDON, t, units, asset)
+    a: uint256 = units * sr.UNIT
+    cut: uint256 = fee_mod.of(a)
+    if asset == empty(address):
+        assert msg.value == a + cut, "value"
+    else:
+        assert msg.value == 0, "value"
+        intake.take(asset, msg.sender, a + cut, permit)
+    fee_mod.accrue(asset, cut)
+    log Pay(index=queue.push(cm), cm=cm, payment=keccak256(payment))
+
+
+@external
+@payable
+@nonreentrant
+def stake():
+    """
+    @notice Adds the value sent to the pool's EntryPoint stake. Anyone may call
+            it. The pool can never unlock the stake.
+    """
+    raw_call(ENTRY_POINT, abi_encode(aa.UNSTAKE_DELAY, method_id=method_id("addStake(uint32)")), value=msg.value,
+             gas=aa.STAKE_GAS)
+

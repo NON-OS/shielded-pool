@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Submitting a withdrawal with no ETH anywhere: the pool as an ERC-4337 account.
+//!
+//! The pool validates an EntryPoint v0.7 operation whose signature is the
+//! record and its proof. Validation verifies the proof and settles the
+//! withdrawal, crediting the payout; the operation's one call, `claim(who,
+//! asset)`, pays it out. The relay and tip go to the EntryPoint as the prefund,
+//! and the relay alone must cover the operation's maximum cost, so the proof is
+//! bound to the EntryPoint as its payee. Any bundler of the public mempool can
+//! carry it; the user names the bundler, and the core holds no endpoint.
+//! A withdrawal can also be settled directly with [`abi::settle_call`].
+
+pub mod abi;
+mod op;
+mod rpc;
+
+pub use op::{nonce, withdrawal, UserOperation};
+pub use rpc::{Bundler, Request};
+
+use crate::pool::UNIT;
+
+/// The canonical ERC-4337 EntryPoint v0.7, the pool's pinned EntryPoint.
+pub const ENTRY_POINT: [u8; 20] = [
+    0x00, 0x00, 0x00, 0x00, 0x71, 0x72, 0x7d, 0xe2, 0x2e, 0x5e, 0x9d, 0x8b, 0xaf, 0x0e, 0xda, 0xc6,
+    0xf3, 0x7d, 0xa0, 0x32,
+];
+
+/// An operation's gas limits and fee caps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Gas {
+    /// The verification gas limit: the proof is verified in validation.
+    pub verification: u64,
+    /// The call gas limit: the `claim` call.
+    pub call: u64,
+    /// The pre-verification gas: the bundler's calldata and overhead.
+    pub pre_verification: u64,
+    /// The most wei a unit of gas may cost.
+    pub max_fee: u128,
+    /// The most wei a unit of gas may tip the block's proposer.
+    pub max_priority_fee: u128,
+}
+
+impl Gas {
+    /// The limits of a T1 withdrawal at the given fee caps: 5,000,000 gas to
+    /// verify and settle, 100,000 for the claim, and 2,500,000 before
+    /// verification, which covers the 63 kB of calldata at the EIP-7623 floor.
+    pub fn withdrawal(max_fee: u128, max_priority_fee: u128) -> Gas {
+        Gas {
+            verification: 5_000_000,
+            call: 100_000,
+            pre_verification: 2_500_000,
+            max_fee,
+            max_priority_fee,
+        }
+    }
+
+    /// The most the operation can be charged with no paymaster, in wei: every
+    /// gas limit at the fee cap, as the pool computes it.
+    pub fn max_cost(&self) -> Option<u128> {
+        let gas = u128::from(self.verification)
+            .checked_add(u128::from(self.call))?
+            .checked_add(u128::from(self.pre_verification))?;
+        gas.checked_mul(self.max_fee)
+    }
+
+    /// The smallest relay, in units, that covers the maximum cost.
+    pub fn relay(&self) -> Option<u64> {
+        let cost = self.max_cost()?;
+        let units = cost.checked_div(UNIT)?;
+        let units = if cost.checked_rem(UNIT)? == 0 { units } else { units.checked_add(1)? };
+        u64::try_from(units).ok()
+    }
+}

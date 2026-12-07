@@ -1,0 +1,45 @@
+[graph]
+targets = [
+    { triple = "x86_64-unknown-linux-gnu" },
+    { triple = "aarch64-linux-android" },
+    { triple = "aarch64-apple-ios" },
+]
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# The core is AGPL. Everything it links is distributable inside an AGPL binary.
+allow = [
+    "AGPL-3.0",
+    "AGPL-3.0-or-later",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "MIT",
+    "Unicode-3.0",
+]
+
+[bans]
+multiple-versions = "warn"
+# The only wildcards are the vendored crates' path dependencies on each other.
+wildcards = "warn"
+allow-wildcard-paths = true
+# The core opens no connection: it builds request bodies and the shell sends
+# them. No HTTP stack, async runtime, TLS library or telemetry client belongs in
+# its graph.
+deny = [
+    { crate = "reqwest" },
+    { crate = "hyper" },
+    { crate = "tokio" },
+    { crate = "openssl" },
+    { crate = "native-tls" },
+    { crate = "sentry" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

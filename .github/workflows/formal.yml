@@ -1,0 +1,57 @@
+# The Lean model in formal/, built from clean against Lean 4.34 with no
+# library. The job refuses any sorry or admit, and the main theorems may use
+# only Lean's propext and Quot.sound.
+name: formal
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # elan-init.sh at elan v4.2.4, checked by hash before it runs.
+  ELAN_COMMIT: 227caca133724d5516bee25c2aeb3e609478f2d8
+  ELAN_INIT_SHA256: a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53
+
+jobs:
+  formal:
+    name: The Lean model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" \
+            "https://raw.githubusercontent.com/leanprover/elan/$ELAN_COMMIT/elan-init.sh"
+          echo "$ELAN_INIT_SHA256  $RUNNER_TEMP/elan-init.sh" | sha256sum -c -
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: No sorry or admit
+        run: "! grep -rnwE 'sorry|admit' --include=*.lean ."
+      - name: Build
+        run: |
+          set -euo pipefail
+          mkdir -p olean/ShieldedPool
+          for f in Queue Ring Pool PoolRun; do
+            LEAN_PATH=olean lean -DautoImplicit=false -o "olean/ShieldedPool/$f.olean" "ShieldedPool/$f.lean"
+          done
+      - name: Axioms
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'import ShieldedPool.PoolRun' 'import ShieldedPool.Ring' > axioms.lean
+          for t in Pool.money Pool.queue_in_order Pool.no_double_spend Pool.subtrees_in_range \
+                   Pool.at_most_four Ring.push_refines Ring.take_refines Ring.push_full; do
+            echo "#print axioms ShieldedPool.$t" >> axioms.lean
+          done
+          LEAN_PATH=olean lean axioms.lean | tee axioms.out
+          ! grep -E 'depends on axioms' axioms.out | grep -vE '\[(propext, Quot\.sound|propext|Quot\.sound)\]$'

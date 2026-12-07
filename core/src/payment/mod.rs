@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! What carries a note to its holder.
+//!
+//! A public `pay` carries one payment ciphertext ([`xwing`], 1,186 bytes) with
+//! the recipient's blinding and value. A transfer's record carries the notes
+//! block, 1,234 bytes: the payment ciphertext of output 0 to its recipient,
+//! then the outgoing seal ([`seal`], 48 bytes) of all three output values to the
+//! sender. Outputs 1 and 2 are the sender's change; their blindings derive from
+//! the sender's outgoing key and the record, so they need no ciphertext. The
+//! pool hashes the notes block into the public words and never reads it.
+
+mod pay;
+pub mod seal;
+pub mod xwing;
+
+pub use pay::{pay, Pay};
+pub use seal::SEAL;
+pub use xwing::{Opening, Refusal, PAYMENT};
+
+use crate::field::Word;
+use crate::keys::Keys;
+use crate::note::{Asset, Note};
+
+/// Bytes in a record's notes block.
+pub const NOTES: usize = PAYMENT + SEAL;
+
+/// The note in a payment ciphertext, if it is one to these keys: it opens, and
+/// its blinding and value recompute, under this wallet's public key, to the
+/// commitment `cm` of `asset`. Anything else is another wallet's or no note.
+pub fn find(blob: &[u8], keys: &Keys, cm: &Word, asset: &Asset) -> Option<Note> {
+    let opening = xwing::open(blob, keys.receive(), cm).ok()?;
+    let note = Note { asset: *asset, value: opening.value, r: opening.r };
+    (note.commitment(keys.pk()) == *cm).then_some(note)
+}
+
+/// The payment ciphertext and the outgoing seal of a notes block.
+pub fn split(notes: &[u8]) -> Option<(&[u8], &[u8])> {
+    (notes.len() == NOTES).then(|| notes.split_at(PAYMENT))
+}
