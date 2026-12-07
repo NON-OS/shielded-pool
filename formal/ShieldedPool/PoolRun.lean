@@ -88,11 +88,6 @@ theorem step_inv {s s' : St} {k : Call} (V : Inv s) (h : step s k = some s') : I
       by_cases e : a = asset
       · subst e; simp; omega
       · simp [e, Ne.symm e]
-  | flush n =>
-    obtain ⟨⟨-, -, hn⟩, rfl⟩ := ite_ok h
-    refine ⟨?_, V.nodup, V.money, by show s.next + 1 ≤ SUBTREES; omega⟩
-    show s.ins ++ s.pending.take n ++ s.pending.drop n = s.paid
-    rw [List.append_assoc, List.take_append_drop, V.queue]
   | transfer t =>
     obtain ⟨⟨⟨hnd, hfr, hsub, hin, hout, hbal⟩, -, -, hn⟩, rfl⟩ := ite_ok h
     refine ⟨?_, ?_, fun a => ?_, by show s.next + 1 ≤ SUBTREES; omega⟩
@@ -142,9 +137,6 @@ theorem at_most_four {s s' : St} {k : Call} (h : step s k = some s') :
     s'.ins.length ≤ s.ins.length + 4 := by
   cases k with
   | pay cm asset v => simp only [step, Option.some.injEq] at h; subst h; simp
-  | flush n =>
-    obtain ⟨⟨hk, -, -⟩, rfl⟩ := ite_ok h
-    simp only [List.length_append, List.length_take]; omega
   | transfer t =>
     obtain ⟨⟨-, hk, -, -⟩, rfl⟩ := ite_ok h
     simp only [List.length_append, List.length_take]; omega

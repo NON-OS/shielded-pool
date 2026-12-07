@@ -8,7 +8,7 @@ theorem below depends only on `propext` and `Quot.sound` (`#print axioms`).
 |---|---|
 | `ShieldedPool/Queue.lean` | the queue of paid commitments: `push_refines`, `take_refines` |
 | `ShieldedPool/Ring.lean` | the queue in a ring of 4,096 slots: `push_refines`, `push_full`, `take_refines` |
-| `ShieldedPool/Pool.lean` | the pool: `pay`, `flush`, `transfer`, and `Reach` |
+| `ShieldedPool/Pool.lean` | the pool: `pay`, `transfer`, and `Reach` |
 | `ShieldedPool/PoolRun.lean` | over every reachable state: `queue_in_order`, `no_double_spend`, `money`, `subtrees_in_range`, `at_most_four`, `no_privilege` |
 | `ShieldedPool/Contract.lean` | `contracts/src/ShieldedPool.vy` call by call, and `Reach` |
 | `ShieldedPool/ContractRun.lean` | over every reachable state of the contract: `money`, `queue_in_order`, `no_double_spend`, `count_in_range`, `same_nullifier_refused`, `take_at_most_four` |

@@ -20,8 +20,10 @@ withdrawal and a fee, and inserts one subtree: up to four queued leaves and
 its own outputs. Its proof establishes the balance equation of one asset,
 `Σ inputs + deposit = Σ outputs + withdrawal + fee`, and that its inputs
 are notes of the tree; the model takes both as the transfer's precondition.
-`flush` inserts a subtree of up to four queued leaves alone. No call takes a
-caller: no state is an owner, a parameter or a pause.
+Queued leaves enter the tree only through a transfer; one that inserts
+them alone spends dummies and creates zero-value notes, a transfer with no
+inputs. No call takes a caller: no state is an owner, a parameter or a
+pause.
 -/
 
 namespace ShieldedPool.Pool
@@ -90,17 +92,12 @@ def setA (f : Nat → Nat) (a v : Nat) : Nat → Nat := fun x => if x = a then v
 
 inductive Call
   | pay (cm asset v : Nat)
-  | flush (k : Nat)
   | transfer (t : Transfer)
 
 def step (s : St) : Call → Option St
   | .pay cm asset v =>
     some { s with pending := s.pending ++ [cm], bal := bumpA s.bal asset v,
                   notes := (cm, asset, v) :: s.notes, paid := s.paid ++ [cm] }
-  | .flush k =>
-    if k ≤ 4 ∧ k ≤ s.pending.length ∧ s.next < SUBTREES then
-      some { s with ins := s.ins ++ s.pending.take k, pending := s.pending.drop k, next := s.next + 1 }
-    else none
   | .transfer t =>
     if t.ok s ∧ t.k ≤ 4 ∧ t.k ≤ s.pending.length ∧ s.next < SUBTREES then
       some { s with ins := s.ins ++ s.pending.take t.k, pending := s.pending.drop t.k,
