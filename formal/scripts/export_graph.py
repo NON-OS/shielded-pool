@@ -120,16 +120,16 @@ private def skipName (env : Environment) (n : Name) : Bool :=
 CORE_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 # Each kernel-full tree: the directory it builds in, the modules it exports,
-# the roots to import, and where a module's source sits.
+# the roots to import, and where the source of a module sits.
 TREES = {
     'formal': {
         'cwd': 'formal', 'run': ['lake', 'env', 'lean'],
         'prefixes': ['Formal', 'Nonos'], 'imports': ['Formal', 'Nonos'],
-        'src': {'Formal': 'formal', 'Nonos': 'verification/lean'},
+        "src": {'Formal': 'formal', 'Nonos': 'verification/lean'},
     },
     'extraction': {
-        'cwd': 'verification/extraction/lean', 'run': ['lake', 'env', 'lean'],
-        'discover': True, 'src_dir': 'verification/extraction/lean',
+        'cwd': 'verification/extraction/lean', 'run': ['lean'], 'lake_path': True,
+        'discover': True, "src_dir": 'verification/extraction/lean',
     },
 }
 
@@ -151,14 +151,14 @@ def discover(cwd, src_dir):
 
 
 def status(row, tree_axioms):
-    if 'sorryAx' in row['axioms']:
-        return 'sorry'
+    if "sorryAx" in row['axioms']:
+        return "sorry"
     if row['kind'] == 'axiom' or any(a in tree_axioms for a in row['axioms']):
         return 'trusted hole'
     return 'proved'
 
 
-def export(cwd, run, prefixes, imports, src, env=None):
+def run_lean(cwd, run, prefixes, imports, env):
     with tempfile.TemporaryDirectory() as tmp:
         lean_file = Path(tmp) / 'Export.lean'
         out = Path(tmp) / 'graph.json'
@@ -167,32 +167,118 @@ def export(cwd, run, prefixes, imports, src, env=None):
         e['EXPORT_PREFIXES'] = ','.join(prefixes)
         e['EXPORT_OUT'] = str(out)
         r = subprocess.run(run + [str(lean_file)], cwd=cwd, env=e, capture_output=True, text=True)
+        print(f'export_graph: {len(imports)} modules, exit {r.returncode}', file=sys.stderr)
         if r.returncode != 0 or not out.exists():
             sys.exit(f'export_graph: Lean failed in {cwd}:\n{r.stdout}{r.stderr}')
-        rows = json.loads(out.read_text())
+        return json.loads(out.read_text())
+
+
+READER = r"""
+import Lean
+open Lean in
+#eval show IO Unit from do
+  let mods := (← IO.FS.readFile ((← IO.getEnv "EXPORT_MODULES").getD "")).splitOn "\n"
+    |>.filter (· ≠ "")
+  let mut out : Array Json := #[]
+  for m in mods do
+    let (md, _) ← readModuleData (← findOLean m.toName)
+    out := out.push (Json.mkObj [("module", toJson m),
+      ("imports", toJson (md.imports.map (·.module.toString))),
+      ("names", toJson (md.constNames.map (·.toString)))])
+  IO.FS.writeFile ((← IO.getEnv "EXPORT_OUT").getD "") (Json.compress (Json.arr out))
+"""
+
+
+def plan(cwd, run, imports, env):
+    """Batches of modules that share an environment. Separately extracted
+    crates can declare the same name, and two such modules cannot be imported
+    together. The declared names and imports of every module are read from
+    its .olean, without building an environment, and the modules are packed
+    first fit into batches whose import closures declare no name twice."""
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "mods.txt").write_text("\n".join(imports))
+        (Path(tmp) / "Read.lean").write_text(READER)
+        e = dict(os.environ, **(env or {}))
+        e["EXPORT_MODULES"] = str(Path(tmp) / "mods.txt")
+        e["EXPORT_OUT"] = str(Path(tmp) / "mods.json")
+        r = subprocess.run(run + [str(Path(tmp) / "Read.lean")], cwd=cwd, env=e,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.exit(f"export_graph: reading modules failed:\n{r.stdout}{r.stderr}")
+        info = {m["module"]: m for m in json.loads((Path(tmp) / "mods.json").read_text())}
+    closure = {}
+
+    def clo(m):
+        if m not in closure:
+            closure[m] = {m}
+            for i in info[m]["imports"]:
+                if i in info:
+                    closure[m] |= clo(i)
+        return closure[m]
+    owners = {}
+    for m, r in info.items():
+        for n in r["names"]:
+            owners.setdefault(n, set()).add(m)
+    rivals = {}
+    for ms in owners.values():
+        if len(ms) > 1:
+            for m in ms:
+                rivals.setdefault(m, set()).update(ms - {m})
+    batches = []
+    for m in imports:
+        c = clo(m)
+        ban = set().union(*(rivals.get(x, set()) for x in c))
+        for b in batches:
+            if not (c & b["ban"]) and not (ban & b["clo"]):
+                b["mods"].append(m)
+                b["clo"] |= c
+                b["ban"] |= ban
+                break
+        else:
+            batches.append({"mods": [m], "clo": set(c), "ban": ban})
+    return [b["mods"] for b in batches]
+
+
+def run_batched(cwd, run, prefixes, imports, env):
+    """Every module once, in batches that share an environment."""
+    rows = []
+    for mods in plan(cwd, run, imports, env):
+        rows += run_lean(cwd, run, prefixes, mods, env)
+    return rows
+
+
+def export(cwd, run, prefixes, imports, src, env=None):
+    raw = run_batched(cwd, run, prefixes, imports, env)
+    seen = set()
+    rows = []
+    for r in raw:
+        key = (r['name'], r['module'])
+        if key not in seen:
+            seen.add(key)
+            rows.append(r)
     # Declarations Lean generates (constructor indices and the like) carry no
     # source position; they are not part of the graph.
     rows = [r for r in rows if r['line'] > 0]
     names = {r['name'] for r in rows}
     tree_axioms = {r['name'] for r in rows if r['kind'] == 'axiom'} | \
-        {a for r in rows for a in r['axioms'] if a not in CORE_AXIOMS and a != 'sorryAx'}
+        {a for r in rows for a in r['axioms'] if a not in CORE_AXIOMS and a != "sorryAx"}
     for r in rows:
         top = r['module'].split('.')[0]
         base = src.get(top, '')
         r['file'] = str(Path(base) / (r['module'].replace('.', '/') + '.lean'))
         r['uses'] = sorted(u for u in r['uses'] if u in names)
         r['axioms'] = sorted(r['axioms'])
-        r['status'] = status(r, tree_axioms)
+        r["status"] = status(r, tree_axioms)
         del r['module']
-    rows.sort(key=lambda r: r['name'])
+    rows.sort(key=lambda r: (r['name'], r['file']))
     return rows
 
 
 def write(rows, tree, out):
     counts = {}
     for r in rows:
-        counts[r['status']] = counts.get(r['status'], 0) + 1
-    doc = {'tree': tree, 'declarations': len(rows), 'status': counts}
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    doc = {'tree': tree, 'declarations': len(rows), "status": counts}
     with open(out, 'w') as f:
         head = json.dumps(doc, sort_keys=True)[:-1]
         f.write(head + ', "graph": [\n')
@@ -204,7 +290,7 @@ def write(rows, tree, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
     ap.add_argument('--tree', choices=sorted(TREES), help='a kernel-full tree')
-    ap.add_argument('--custom', action='store_true',
+    ap.add_argument('--custom', action="store_true",
                     help='another tree: give --cwd, --run, --prefixes, --imports')
     ap.add_argument('--cwd')
     ap.add_argument('--run', help='the Lean command, space-separated')
@@ -219,10 +305,15 @@ def main():
     if a.tree:
         t = TREES[a.tree]
         if t.get('discover'):
-            prefixes, imports, src = discover(repo / t['cwd'], t['src_dir'])
+            prefixes, imports, src = discover(repo / t['cwd'], t["src_dir"])
         else:
-            prefixes, imports, src = t['prefixes'], t['imports'], t['src']
-        rows = export(repo / t['cwd'], t['run'], prefixes, imports, src)
+            prefixes, imports, src = t['prefixes'], t['imports'], t["src"]
+        env = None
+        if t.get('lake_path'):
+            lp = subprocess.run(['lake', 'env', 'printenv', 'LEAN_PATH'], cwd=repo / t['cwd'],
+                                capture_output=True, text=True, check=True).stdout.strip()
+            env = {'LEAN_PATH': lp}
+        rows = export(repo / t['cwd'], t['run'], prefixes, imports, src, env)
         name = a.tree
     elif a.custom:
         prefixes = a.prefixes.split(',')
