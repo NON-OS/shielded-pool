@@ -61,6 +61,19 @@ never overwrites a pending commitment, and a push to a full ring is refused.
 * In `Contract.lean`, whether a payout is accepted is the choice of the recipient, an argument of
   `settle`; the commitment `pay` computes is an argument of the call, as `H_CM` is not modelled.
 
+## The theorem graph
+
+`graph.json` lists every declaration of the tree: its name, kind, pretty-printed statement,
+file and line, the declarations it uses, its axiom closure and its status (`proved`, `trusted
+hole` or `sorry`). `scripts/export_graph.py` writes it by running Lean inside the built tree,
+and the formal job regenerates it and fails when the committed file differs. After a build:
+
+```
+python3 scripts/export_graph.py --custom --cwd . --run lean --lean-path olean \
+  --prefixes ShieldedPool --imports ShieldedPool.PoolRun,ShieldedPool.Ring,ShieldedPool.ContractRun \
+  --src formal --out graph.json
+```
+
 ## Build
 
 ```

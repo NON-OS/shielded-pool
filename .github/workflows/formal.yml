@@ -57,3 +57,10 @@ jobs:
           done
           LEAN_PATH=olean lean axioms.lean | tee axioms.out
           ! grep -E 'depends on axioms' axioms.out | grep -vE '\[(propext, Quot\.sound|propext|Quot\.sound)\]$'
+      - name: The theorem graph is current
+        run: |
+          set -euo pipefail
+          python3 scripts/export_graph.py --custom --cwd . --run lean --lean-path olean \
+            --prefixes ShieldedPool --imports ShieldedPool.PoolRun,ShieldedPool.Ring,ShieldedPool.ContractRun \
+            --src formal --out graph.json
+          git diff --exit-code graph.json
