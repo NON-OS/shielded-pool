@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""What a deposit without a proof would cost (docs/v3/gas.md, "Deposits").
+"""What a deposit without a proof would cost.
 
-A v3 deposit is a settle with two dummy inputs and a proof, because every
+A proven deposit is a settle with two dummy inputs and a proof, because every
 insert into the note tree is proved, not hashed by the pool. The
 alternative is for the pool to hash a deposit's commitment into the tree
 itself. That costs Poseidon2 permutations in the EVM: this test measures one,

@@ -151,7 +151,7 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
     @notice Pays `units` of `asset` into a private note, from any account,
             with no proof. The pool takes the amount and 0.3% on top,
             computes the note's commitment and queues it; a later transfer
-            or flush inserts it into the tree.
+            inserts it into the tree.
     @param asset ETH (the zero address) or a token.
     @param units The note's value, in units of 10**9 base units.
     @param t The recipient's owner tag H_T(pk, r), four limbs below p.

@@ -74,8 +74,32 @@ class Node:
 
     def deploy(self, path, types, args):
         c = boa.load_partial(path)
-        code = c.compiler_data.bytecode + encode(types, args)
-        return self.send(None, "0x" + code.hex())["contractAddress"]
+        return self.create(c.compiler_data.bytecode + encode(types, args))
+
+    def create(self, initcode):
+        """Deploys raw creation code (constructor arguments appended); its address."""
+        return self.send(None, "0x" + initcode.hex())["contractAddress"]
+
+    def yul_verifier(self):
+        """The pool verifier, as verifiers.yul() builds it: the 14 Yul parts
+        and the Yul verifier from their solc creation code, then the entry
+        pinning them. The entry address, and every contract it runs."""
+        import verifiers
+        b = verifiers.yul_build()
+        made = {n: self.create(bytes.fromhex(c)) for n, c in b["parts"].items()}
+        parts = [made[n] for n in b["order"]]
+        v = self.create(bytes.fromhex(b["verifier"]) + encode(["address[15]"], [parts]))
+        return self.deploy(verifiers.ENTRY, ["address", "address[15]"], [v, parts]), list(made.values()) + [v]
+
+    def pool_at(self, verifier, fx, receiver):
+        """The pool pinning `verifier`, its code placed at a proof fixture
+        address with the fixture storage (fixture_storage) and 1 ETH."""
+        at = "0x" + fx["pool"]
+        self.rpc("anvil_setCode", at, self.rpc("eth_getCode", self.pool(verifier, receiver), "latest"))
+        for slot, value in fixture_storage(fx).items():
+            self.rpc("anvil_setStorageAt", at, slot, value)
+        self.rpc("anvil_setBalance", at, hex(10**18))
+        return at
 
     def call(self, to, sig, types, args, out):
         data = "0x" + keccak(sig.encode())[:4].hex() + encode(types, args).hex()
@@ -83,6 +107,15 @@ class Node:
 
     def tx(self, to, sig, types, args, value=0):
         return self.send(to, "0x" + keccak(sig.encode())[:4].hex() + encode(types, args).hex(), value)
+
+
+def fixture_storage(fx):
+    """The pool storage of a proof fixture: its count (slot 1) and R_old (words
+    11..14) in the slot of the root ring keccak(0 . count)."""
+    from test_verifier import word
+    slot = "0x" + keccak((0).to_bytes(32, "big") + fx["count"].to_bytes(32, "big")).hex()
+    return {"0x" + "00" * 31 + "01": "0x" + fx["count"].to_bytes(32, "big").hex(),
+            slot: "0x" + word(fx["words"], 11).hex()}
 
 
 def spawn(*extra):

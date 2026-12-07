@@ -47,4 +47,9 @@ def push(n: uint256, new_root: bytes32):
 @external
 @view
 def root(i: uint256) -> bytes32:
+    """
+    @notice The root of the note tree after `i` transfers.
+    @param i A transfer count within the last 8,192 roots.
+    @return root_i; refused outside the window.
+    """
     return self.root_at(i)

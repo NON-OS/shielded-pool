@@ -6,14 +6,17 @@ mainnet: the token as deployed (an upgradeable proxy with
 an EIP-2612 permit), not a model of it. A public balance is shielded in one
 transaction with a permit, by a proven deposit and by a `pay` with no proof;
 the pool measures exactly the amount and its 0.3% arriving, and a
-withdrawal to an empty address arrives less 0.3%. Nothing is
-sent to mainnet: the fork is local and only read from the node given by
-NOX_FORK_RPC; without it, or without anvil, the test is skipped."""
+withdrawal to an empty address arrives less 0.3%; those use the stand-in
+verifier. Then the pool verifier, the Yul verifier behind its entry,
+deployed by raw creation code, settles the real withdrawal of
+vectors/withdraw through the EntryPoint the fork holds. Nothing is sent to
+mainnet: the fork is local and only read from the node given by
+NOX_FORK_RPC; without it, or without anvil, the tests are skipped."""
 
 import os
 
 import pytest
-from eth_abi import decode
+from eth_abi import decode, encode
 from eth_account import Account
 from eth_account.messages import encode_typed_data
 from eth_hash.auto import keccak
@@ -22,6 +25,9 @@ import kit as K
 import ref_record as sr
 from conftest import HERE
 from node import ANVIL, DEV_KEY, spawn
+from test_account import OP, operation
+from test_account_real import REAL_CGL, REAL_FEE, REAL_PVG, REAL_VGL
+from test_verifier import load_fixture, record as fixture_record
 
 NOX = "0x0a26c80Be4E060e688d7C23aDdB92cBb5D2C9eCA"
 # The block to fork at: NOX_FORK_BLOCK, which needs an archive node, or the latest.
@@ -108,3 +114,20 @@ def test_the_live_token_shields_in_one_transaction_and_arrives_exactly(node):
             [rec, proof, me.address, 0])
     got = node.call(NOX, "balanceOf(address)", ["address"], ["0x" + out.hex()], ["uint256"])[0]
     assert got == K.net(units // 2)
+
+
+def test_a_real_withdrawal_through_the_live_entry_point(node):
+    """The operation of the real withdrawal, sent by handleOps in one signed
+    transaction: validated with the Yul verifier, paid out in execution."""
+    fx, proof = load_fixture(os.path.join(HERE, "vectors", "withdraw"))
+    entry, _ = node.yul_verifier()
+    pool = node.pool_at(entry, fx, K.RECEIVER)
+    raw = fixture_record(fx)
+    to = "0x" + sr.decode(raw)["counterparty"].hex()
+    before = int(node.rpc("eth_getBalance", to, "latest"), 16)
+    op = operation(pool, raw, proof, 0, vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
+    data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode([f"{OP}[]", "address"], [[op], node.acct.address])
+    r = node.send(K.ENTRY_POINT, "0x" + data.hex())
+    assert int(node.rpc("eth_getBalance", to, "latest"), 16) - before == K.net(fx["words"][47])
+    assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
+    print(f"\nmainnet fork, real withdrawal by handleOps with the Yul verifier: {int(r['gasUsed'], 16):,} gas")

@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# NONOS Operating System
+# Copyright (C) 2026 NONOS Contributors
+"""Compiles the Yul transfer verifier (src/) with solc 0.8.28 at the
+settings each part is pinned at and writes the creation code of every contract
+to t1_yul.json, or with --check fails if the file differs from a fresh
+build. contracts/verifier/entry.vy holds the runtime code hash of each part and
+that of the verifier, so a build that differs in one byte is refused at
+deployment.
+
+    python3 build.py [--check]
+"""
+
+import json
+import os
+import sys
+
+import solcx
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "t1_yul.json")
+SOLC = "0.8.28"
+# Each part in the order of the verifier: (contract, via-IR, optimizer). T1Replay
+# is carried by T1Deep, which holds both.
+PARTS = ([("T1Replay", False, True), ("T1Merkle", True, True), ("T1Deep", False, True), ("T1Fri", False, True),
+          ("T1Periodic", False, False), ("T1Lane0", False, False), ("T1Lane1", False, False),
+          ("T1Transitions", False, False)] + [(f"T1Rules{k}", False, False) for k in range(1, 5)]
+         + [("T1Inverses1", False, False), ("T1Inverses2", False, False), ("T1Rest", False, False)])
+SHARED = {"T1Replay": "T1Deep"}
+
+
+def creation(name, via_ir, optimize):
+    solcx.install_solc(SOLC)
+    extra = {"optimize": True, "optimize_runs": 200} if optimize else {}
+    out = solcx.compile_files([os.path.join(HERE, "src", f"{name}.sol")], output_values=["bin"], solc_version=SOLC,
+                              via_ir=via_ir, base_path=HERE, allow_paths=[HERE], **extra)
+    return out[next(k for k in out if k.endswith(":" + name))]["bin"]
+
+
+def build():
+    parts = {n: creation(n, ir, opt) for n, ir, opt in PARTS if n not in SHARED}
+    return {"solc": SOLC, "order": [SHARED.get(n, n) for n, _, _ in PARTS], "parts": parts,
+            "verifier": creation("T1VerifierYul", True, True)}
+
+
+if __name__ == "__main__":
+    text = json.dumps(build(), indent=1) + "\n"
+    if "--check" in sys.argv[1:]:
+        with open(OUT) as f:
+            sys.exit(0 if f.read() == text else 1)
+    with open(OUT, "w") as f:
+        f.write(text)

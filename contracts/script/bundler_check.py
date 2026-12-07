@@ -6,8 +6,9 @@
 local fork. Nothing is sent to any real network.
 
 It spawns anvil forking mainnet at its latest block (the EntryPoint v0.7 is
-there), places the Poseidon2 runtime at a fixed address, deploys the real T1
-verifier and the pool at the fixture's address
+there), places the Poseidon2 runtime at a fixed address, deploys the T1
+verifier of the pool (the 14 Yul parts and the Yul verifier from their solc creation
+code, behind the entry that pins them) and the pool at the fixture address
 (contracts/test/vectors/withdraw), and starts the bundler against that
 local node with anvil's development keys. It then submits the fixture's
 operation through the bundler's own RPC: eth_estimateUserOperationGas, then
@@ -41,9 +42,9 @@ from eth_utils import keccak  # noqa: E402
 
 import kit as K  # noqa: E402
 import ref_record as sr  # noqa: E402
-from node import DEV_KEY, spawn  # noqa: E402
+from node import DEV_KEY, fixture_storage, spawn  # noqa: E402
 from geth import geth_node  # noqa: E402
-from test_verifier import PARTS, VER, load_fixture, record, word  # noqa: E402
+from test_verifier import load_fixture, record  # noqa: E402
 
 FIX = os.path.join(TEST, "vectors", "withdraw")
 UTILITY_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"
@@ -61,26 +62,11 @@ def rpc(url, method, *params):
         return json.loads(e.read() or b"{}")
 
 
-def ring(fx):
-    """The pool's storage at the fixture: count (slot 1) and its root R_old
-    (words 11..14) in the ring slot keccak(0 . count)."""
-    slot = "0x" + keccak((0).to_bytes(32, "big") + fx["count"].to_bytes(32, "big")).hex()
-    return {"0x" + "00" * 31 + "01": "0x" + fx["count"].to_bytes(32, "big").hex(),
-            slot: "0x" + word(fx["words"], 11).hex()}
-
-
 def deploy_pool(node, fx):
-    """The real verifier, the Poseidon2 and the pool, the pool's code placed at
-    the fixture's address."""
-    parts = [node.deploy(os.path.join(VER, f"{n}.vy"), [], []) for n in PARTS]
-    v = node.deploy(os.path.join(VER, "t1_verifier.vy"), ["address[17]"], [parts])
-    pool = node.pool(v, node.acct.address)
-    at = "0x" + fx["pool"]
-    node.rpc("anvil_setCode", at, node.rpc("eth_getCode", pool, "latest"))
-    for slot, value in ring(fx).items():
-        node.rpc("anvil_setStorageAt", at, slot, value)
-    node.rpc("anvil_setBalance", at, hex(10**18))
-    return at, parts + [v]
+    """The pool verifier, the Poseidon2 and the pool, the pool code placed
+    at the fixture address with the fixture storage."""
+    entry, contracts = node.yul_verifier()
+    return node.pool_at(entry, fx, node.acct.address), contracts + [entry]
 
 
 def user_op(fx, proof, pool):
@@ -120,7 +106,7 @@ def main():
     which, binary = sys.argv[1], sys.argv[2]
     fx, proof = load_fixture(FIX)
     if os.environ.get("NOX_GETH"):
-        proc, node, pool = geth_node(fx, os.environ["NOX_GETH"], deploy_pool, ring, (DEV_KEY, UTILITY_KEY))
+        proc, node, pool = geth_node(fx, os.environ["NOX_GETH"], deploy_pool, fixture_storage, (DEV_KEY, UTILITY_KEY))
     else:
         proc, node = spawn("--fork-url", os.environ["NOX_FORK_RPC"], "--chain-id", "1")
     bundler = None

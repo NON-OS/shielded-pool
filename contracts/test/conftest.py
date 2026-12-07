@@ -9,6 +9,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "src")
+ROOT = os.path.join(HERE, "..")
 boa.interpret.set_search_paths([SRC, os.path.join(HERE, "harness")])
 
 
@@ -18,7 +19,7 @@ def load(name, *args):
 
 @pytest.fixture(autouse=True)
 def _fresh_traces():
-    """titanoboa keeps every storage write and keccak preimage of the test run,
+    """titanoboa keeps every storage write and keccak preimage of the run,
     keyed by address; each test starts with empty traces so a contract at a
     reused address never inherits another's."""
     boa.env.sha3_trace = {}

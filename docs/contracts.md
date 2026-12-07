@@ -54,5 +54,10 @@ through the EntryPoint's own code.
 
 ## The verifier
 
-`contracts/src/verifier/` holds the transfer verifier at NON-OS/STARKs `1923604`: 17 parts behind
-`t1_verifier.vy`, whose code hash fixes every part's address ([reproducibility.md](reproducibility.md)).
+The pool verifier is the Yul transfer verifier of NON-OS/STARKs `1923604` behind the thin entry
+`contracts/verifier/entry.vy`. The 14 Yul parts and the verifier are the creation code that solc
+0.8.28 builds from `contracts/verifier/yul/src` (`contracts/verifier/yul/build.py`). The entry
+holds the runtime code hash of every part and of the verifier, so its constructor refuses any
+code that is not that build, and the pool pins the code hash of the entry. The entry answers true
+only when the verifier returns the word 1. `contracts/verifier/vyper` is the Vyper verifier of the
+same commit, a reference the tests compare against ([reproducibility.md](reproducibility.md)).

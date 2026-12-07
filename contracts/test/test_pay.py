@@ -5,7 +5,8 @@
 `pay` from any account with no proof, the commitment the pool computes with
 the Yul Poseidon2 checked against the Python reference, the 0.3% fee on top,
 the queue a transfer drains in order, and a transfer spending a note it
-inserts (its membership root its own R')."""
+inserts (its membership root its own R'), and what a payment saves when
+its ring slot was used before (test_queue.py holds the rules of the ring)."""
 
 import os
 import random
@@ -132,3 +133,25 @@ def test_the_fees_of_a_payment_reach_the_fixed_receiver(world):
     pool.send_fees(nox.address)
     assert nox.balanceOf(pool.FEE_RECEIVER()) == 40 * K.FEE_PER_UNIT - 1
     assert pool.fees(nox.address) == 1
+
+
+def test_a_payment_into_a_used_ring_slot_costs_less():
+    """Steady state, tail and fees already nonzero, each payment its own
+    transaction (the state committed before it, so every write is priced
+    against the value it starts from): a payment into a ring slot a consumed
+    commitment left nonzero against one into a fresh slot. Committing state
+    drops the checkpoints of the suite, so this runs in an environment of its own."""
+    gas = {}
+    with boa.swap_env(boa.Env()):
+        pool, _ = K.deploy()
+        boa.env.set_balance(boa.env.eoa, 10**24)
+        pool.pay(K.EMPTY, 1, tag(), os.urandom(PAYMENT), value=K.gross(1))
+        for name, i in (("fresh", 100), ("used", 100 + 4096)):
+            boa.env.set_storage(pool.address, 6, i)
+            boa.env.set_storage(pool.address, 7, i)
+            boa.env.evm.vm.state.clear_transient_storage()
+            boa.env.evm.vm.state.lock_changes()
+            pool.pay(K.EMPTY, 1, tag(), os.urandom(PAYMENT), value=K.gross(1))
+            gas[name] = pool._computation.get_gas_used()
+    print(f"\nsteady ETH pay: fresh ring slot {gas['fresh']:,}, used ring slot {gas['used']:,} execution")
+    assert gas["fresh"] - gas["used"] >= 15_000

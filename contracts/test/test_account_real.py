@@ -2,8 +2,9 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """A real withdrawal through the EntryPoint v0.7's own mainnet code
-(vectors/withdraw, reproduced by `core/tests/fixtures.rs`): settled in validation with the real
-T1 verifier, paid out in execution, the deposit never lowered."""
+(vectors/withdraw, built and proved by the wallet core): settled in
+validation with the T1 verifier of the pool, the Yul verifier behind its entry,
+paid out in execution, the deposit never lowered."""
 
 import os
 
@@ -25,7 +26,7 @@ REAL_VGL, REAL_CGL, REAL_PVG, REAL_FEE = 5_000_000, 100_000, 2_500_000, 8 * 10**
 def test_a_real_withdrawal_settles_through_the_entry_point():
     """The real fixture: an ETH withdrawal of 37,000,000 units to an address
     with no ETH, its relay sized for the operation it is sent in, settled by
-    the EntryPoint with the real T1 verifier in validation."""
+    the EntryPoint with the Yul verifier in validation."""
     fx, proof = load_fixture(REAL)
     saved = boa.env.evm.patch.chain_id
     with boa.env.anchor():

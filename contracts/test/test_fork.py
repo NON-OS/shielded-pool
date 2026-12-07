@@ -8,9 +8,11 @@ to addresses that hold nothing. Every step is a real
 signed transaction sent over JSON-RPC to the node, and each receipt's gas
 is recorded. Nothing leaves the machine: the node is spawned here, on
 localhost, with anvil's published development accounts. Skipped unless
-anvil is found (NOX_ANVIL, or anvil on PATH). The verifier is the stand-in
-that accepts keccak256 of the 80 public words. Run with -s to print the
-gas table."""
+anvil is found (NOX_ANVIL, or anvil on PATH). These flows use the stand-in
+verifier that accepts keccak256 of the 80 public words; the pool verifier,
+the Yul verifier behind its entry, is deployed by raw creation
+code and settles the real proof of vectors/settle on a second node with
+chain id 1. Run with -s to print the gas."""
 
 import os
 
@@ -24,6 +26,7 @@ import ref_poseidon as pos
 import ref_record as sr
 from conftest import HERE
 from node import ANVIL, spawn
+from test_verifier import load_fixture, pinned, record
 
 SUPPLY = 795_461_437_198_953_677_663_408_004  # the old token's supply at the snapshot block
 U = sr.UNIT
@@ -149,3 +152,32 @@ def test_fresh_sync_from_chain_data_alone(node):
     found = ch.scan(sk, rebuilt)
     assert [f["value"] for f in found] == [v for k in range(6) for v in (100 + k, 200 + k)]
     assert [f["position"] for f in found] == [8 * k + 4 + j for k in range(6) for j in (1, 2)]
+
+
+def test_a_real_settlement_through_the_yul_verifier():
+    """The 14 Yul parts and the Yul verifier sent as raw creation code, the
+    entry pinning them and the pool pinning the code hash of the entry: the
+    pinned proof verifies by eth_call and a changed word reverts, and the
+    real settlement, its two payments made with `pay`, settles in one signed
+    transaction."""
+    fx, proof = load_fixture(os.path.join(HERE, "vectors", "settle"))
+    proc, node = spawn("--chain-id", str(fx["chain_id"]))
+    try:
+        entry, _ = node.yul_verifier()
+        words, pin = pinned()
+        assert node.call(entry, "verify(bytes,uint256[80])", ["bytes", "uint256[80]"], [pin, words], ["bool"])[0]
+        words[46] += 1
+        with pytest.raises(RuntimeError):
+            node.call(entry, "verify(bytes,uint256[80])", ["bytes", "uint256[80]"], [pin, words], ["bool"])
+        pool = node.pool_at(entry, fx, K.RECEIVER)
+        for p in fx["pays"]:
+            node.tx(pool, "pay(address,uint256,uint256[4],bytes)", ["address", "uint256", "uint256[4]", "bytes"],
+                    [K.EMPTY, p["units"], p["t"], os.urandom(1186)], K.gross(p["units"]))
+        r = node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
+                    [record(fx), proof, "0x" + fx["payee"], 2])
+        assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
+        assert int(node.rpc("eth_getBalance", "0x" + fx["payee"], "latest"), 16) == 15 * sr.UNIT
+        print(f"\nlocal anvil, real settle through the Yul verifier: {int(r['gasUsed'], 16):,} gas")
+    finally:
+        proc.terminate()
+        proc.wait()

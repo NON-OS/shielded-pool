@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""No privilege, at two levels, over every contract in contracts/src.
+"""No privilege, at two levels, over every contract in contracts/src and
+every verifier contract.
 
 Source: check_no_privilege.py (no owner, guardian, pause, upgrade or setter
 name, no tx.origin, no msg.sender compared with a contract-wide value, no
@@ -23,6 +24,7 @@ import subprocess
 import sys
 
 import kit as K
+import verifiers
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FORBIDDEN = {0xF4: "DELEGATECALL", 0xF2: "CALLCODE", 0xF0: "CREATE", 0xF5: "CREATE2",
@@ -31,7 +33,8 @@ NAMES = {0x55: "SSTORE", 0x5D: "TSTORE", 0xF1: "CALL", 0xFA: "STATICCALL", 0x33:
 
 
 def sources():
-    return sorted(glob.glob(os.path.join(K.SRC, "*.vy")) + glob.glob(os.path.join(K.SRC, "verifier", "*.vy")))
+    return sorted(glob.glob(os.path.join(K.SRC, "*.vy")) + glob.glob(os.path.join(K.ROOT, "verifier", "vyper", "*.vy"))
+                  + [verifiers.ENTRY])
 
 
 def opcodes(code):
@@ -53,21 +56,25 @@ VERIFIER_FORBIDDEN = {0x55: "SSTORE", 0x5D: "TSTORE", 0x32: "ORIGIN", 0x33: "CAL
 
 
 def test_no_verifier_contract_can_write_state_or_answer_to_a_caller():
-    """Each of the 18 verifier contracts in contracts/src/verifier, as NON-OS/STARKs'
-    own scan checks them: no storage write, no caller or origin read, no call
-    but a static one, no code creation or destruction."""
-    seen = 0
-    for path in sorted(glob.glob(os.path.join(K.SRC, "verifier", "*.vy"))):
-        if "@external" not in open(path).read():
-            continue
-        out = subprocess.run([sys.executable, "-m", "vyper", "-p", os.path.dirname(path), "-f", "bytecode_runtime", path],
-                             capture_output=True, text=True, check=True).stdout.strip()
-        ops = set(opcodes(bytes.fromhex(out.removeprefix("0x"))))
-        assert 0xF3 in ops, path
+    """Each verifier contract, by its bytecode: the entry and the 18 of the
+    Vyper reference (compiled, walked without the data Vyper appends), and
+    the Yul verifier and its 14 distinct parts (deployed from t1_yul.json,
+    walked up to the solc metadata). No
+    storage write, no caller or origin read, no call but a static one, no
+    code creation or destruction."""
+    from test_erc7562 import compiled
+    codes = {}
+    for path in sorted(glob.glob(os.path.join(K.ROOT, "verifier", "vyper", "*.vy"))) + [verifiers.ENTRY]:
+        if "@external" in open(path).read():
+            codes[os.path.basename(path)] = {op for _, op, _ in compiled(path)}
+    for name, code in verifiers.yul_runtimes().items():
+        codes[name] = {op for _, op in verifiers.instructions(code)}
+    for name, ops in codes.items():
+        assert 0xF3 in ops, name
         bad = sorted({VERIFIER_FORBIDDEN[op] for op in ops if op in VERIFIER_FORBIDDEN})
-        assert not bad, (os.path.basename(path), bad)
-        seen += 1
-    assert seen == 18
+        assert not bad, (name, bad)
+    assert len(codes) == 19 + 15
+    assert 0xFA in codes["entry.vy"] and 0xFA in codes["T1VerifierYul"]
 
 
 def test_the_sources_hold_no_privilege():

@@ -14,15 +14,16 @@ import time
 from eth_account import Account
 
 import kit as K
-from node import Node, spawn
+from node import DEV_KEY, Node, spawn
 
 
-def geth_node(fx, geth, deploy_pool, ring, keys):
+def geth_node(fx, geth, deploy_pool, storage, keys):
     """A geth development node whose genesis holds the EntryPoint at its
-    canonical address, the Poseidon2 at its fixed address, the verifier and
-    the pool at the fixture's address (placed by `deploy_pool`, the pool's
-    storage by `ring`), and the deterministic CREATE2 deployer, copied from
-    a local anvil, with the development accounts of `keys` funded."""
+    canonical address, the Poseidon2 at its fixed address, the verifier
+    contracts and the pool at the fixture address (placed by
+    `deploy_pool`, the pool storage by `storage`), and the deterministic
+    CREATE2 deployer, copied from a local anvil, with the development
+    accounts of `keys` funded."""
     proc, node = spawn("--chain-id", "1")
     try:
         node.entry_point()
@@ -33,7 +34,7 @@ def geth_node(fx, geth, deploy_pool, ring, keys):
         for a in [K.ENTRY_POINT, K.POSEIDON_AT, at, create2] + contracts:
             entry = {"code": node.rpc("eth_getCode", a, "latest"), "balance": node.rpc("eth_getBalance", a, "latest")}
             if a == at:
-                entry["storage"] = ring(fx)
+                entry["storage"] = storage(fx)
             alloc[a.lower()] = entry
     finally:
         proc.terminate()

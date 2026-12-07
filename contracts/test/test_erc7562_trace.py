@@ -2,12 +2,12 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """The gate for the pool as an ERC-4337 account: a real withdrawal, built
-and proved at the T1 set (core/tests/fixtures.rs reproduces it,
-vectors/withdraw), settled through the EntryPoint v0.7's mainnet
-code and the real T1 verifier, with every opcode of its validation traced
-against ERC-7562 at the verification gas limit the proof's relay was sized
-for. The opcode scan (test_erc7562.py) is the first layer; this is
-the exact path."""
+and proved by the wallet core (vectors/withdraw), settled through the
+mainnet code of the EntryPoint v0.7 and the T1 verifier of the pool (the Yul verifier
+behind its entry), with every opcode of its validation traced against
+ERC-7562 at the verification gas limit the relay of the proof was sized for, and
+the same with the Vyper reference verifier. The opcode scan
+(test_erc7562.py) is the first layer; this is the exact path."""
 
 import os
 
@@ -18,9 +18,10 @@ from eth_utils import keccak
 
 import kit as K
 import ref_record as sr
+import verifiers
 from tracer import tracing
 from test_account import OP, deposit, operation
-from test_verifier import load_fixture, place, record, verifier
+from test_verifier import load_fixture, place, record
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "vectors", "withdraw")
@@ -31,14 +32,15 @@ BUNDLER_CAP = 5_000_000
 VGL, CGL, PVG, FEE = BUNDLER_CAP, 100_000, 2_500_000, 8 * 10**9
 
 
-@pytest.fixture(scope="module")
-def world():
+@pytest.fixture(scope="module", params=[verifiers.yul, verifiers.vyper], ids=["yul", "vyper"])
+def world(request):
     fx, proof = load_fixture(FIX)
     boa.env.evm.patch.chain_id = fx["chain_id"]
-    pool, _ = K.deploy(verifier=verifier(), override_address="0x" + fx["pool"])
-    place(pool, fx)
-    boa.env.set_balance(pool.address, 10**18)
-    return fx, proof, pool
+    with boa.env.anchor():
+        pool, _ = K.deploy(verifier=request.param(), override_address="0x" + fx["pool"])
+        place(pool, fx)
+        boa.env.set_balance(pool.address, 10**18)
+        yield fx, proof, pool, request.param.__name__
 
 
 def op_for(fx, proof, pool):
@@ -50,7 +52,7 @@ def test_the_selector_is_validate_user_op():
 
 
 def test_a_real_withdrawal_passes_erc7562_at_its_verification_limit(world):
-    fx, proof, pool = world
+    fx, proof, pool, name = world
     w = fx["words"]
     to = "0x" + sr.decode(record(fx))["counterparty"].hex()
     assert w[44] * sr.UNIT >= (VGL + CGL + PVG) * FEE
@@ -63,7 +65,7 @@ def test_a_real_withdrawal_passes_erc7562_at_its_verification_limit(world):
         c = boa.env.raw_call(K.ENTRY_POINT, sender=bundler, data=data, gas=30_000_000)
     assert not c.is_error and t.ran
     used = t.gas_start - t.gas_end
-    print(f"\nvalidateUserOp: {used:,} gas of the {BUNDLER_CAP:,} cap ({used * 100 // BUNDLER_CAP}%), "
+    print(f"\nvalidateUserOp ({name} verifier): {used:,} gas of the {BUNDLER_CAP:,} cap ({used * 100 // BUNDLER_CAP}%), "
           f"{t.ops:,} opcodes, {len(t.storage)} storage slots, all in the account")
     assert t.findings == [], t.findings[:10]
     assert used < BUNDLER_CAP

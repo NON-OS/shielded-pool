@@ -10,20 +10,25 @@ deploys, and holds no key. From a configuration:
 
   {"chain_id": 1, "deployer": "0x...", "nonce": 7, "fee_receiver": "0x..."}
 
-it compiles every contract with the pinned vyper from this repository and
-plans 20 unsigned transactions from the deployer at consecutive nonces: the
-17 verifier parts, the verifier holding their predicted addresses, the
-Poseidon2 runtime (contracts/src/poseidon2) behind a 12-byte constructor that
-returns it unchanged, then the pool holding the verifier's address and the
-hash of its exact code, the Poseidon2's address and code hash, the fee
-receiver, and the ERC-4337 EntryPoint v0.7's address and code hash. It
-predicts every address, then dry-runs all 20 on a local EVM, so a constructor that would refuse is
-caught and every deployed code is compared with the plan before anything is
-sent. `self_check(plan, code_at)` checks a deployment's code, contract by
-contract, against the plan. The plan also prints, under "after", the one
-step that follows deployment and is not planned as a deployer transaction:
-a one-time stake of 1 ETH, which anyone sends by `stake()` and the pool can
-never unlock. Usage:
+it plans 18 unsigned transactions from the deployer at consecutive nonces:
+the 14 Yul verifier parts and the Yul verifier holding their 15 predicted
+addresses, from the solc 0.8.28 creation code of
+contracts/verifier/yul/t1_yul.json (reproduced by its build.py --check);
+the entry (contracts/verifier/entry.vy, compiled with the pinned vyper)
+taking the verifier and the 15 part addresses, which it refuses unless every
+one holds exactly the code of that build; the Poseidon2 runtime
+(contracts/src/poseidon2) behind a 12-byte constructor that returns it
+unchanged; then the pool holding the entry address and the hash of its
+exact code, the Poseidon2's address and code hash, the fee receiver, and
+the ERC-4337 EntryPoint v0.7's address and code hash. It predicts every
+address and every runtime code (that of a Yul contract by running its creation
+code on a scratch local EVM), then dry-runs all 18 on a local EVM, so a
+constructor that would refuse is caught and every deployed code is compared
+with the plan before anything is sent. `self_check(plan, code_at)` checks a
+deployed code of a deployment, contract by contract, against the plan. The plan also
+prints, under "after", the one step that follows deployment and is not
+planned as a deployer transaction: a one-time stake of 1 ETH, by
+`stake()`, which the pool can never unlock. Usage:
   plan.py CONFIG.json > PLAN.json"""
 
 import json
@@ -37,10 +42,8 @@ from eth_abi import encode
 from eth_utils import keccak, to_checksum_address
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
-VER = os.path.join(SRC, "verifier")
-PARTS = ["t1_replay", "t1_merkle", "t1_rows", "t1_deep", "t1_fri", "t1_last", "periodic_at", "p2_lane0", "p2_lane1",
-         "transitions", "rules_part1", "rules_part2", "rules_part3", "rules_part4", "divisors_inv1",
-         "divisors_inv2", "divisors"]
+YUL = os.path.join(SRC, "..", "verifier", "yul", "t1_yul.json")
+ENTRY = os.path.join(SRC, "..", "verifier", "entry.vy")
 
 
 class PlanError(ValueError):
@@ -101,35 +104,50 @@ def word(addr):
     return bytes(12) + bytes.fromhex(addr[2:])
 
 
+def yul_runtime(initcode):
+    """The runtime code `initcode` deploys, run on a scratch local EVM."""
+    with boa.env.anchor():
+        addr, _ = boa.env.deploy_code(bytecode=initcode)
+        return boa.env.get_code(addr)
+
+
 def plan(cfg):
     check(cfg)
     me, n0 = to_checksum_address(cfg["deployer"]), cfg["nonce"]
     receiver = to_checksum_address(cfg["fee_receiver"])
     txs, contracts = [], {}
 
-    def add(name, path, args, immutables, code=None):
+    def add(name, initcode, runtime):
         nonce = n0 + len(txs)
         addr = address_at(me, nonce)
-        runtime = code or compiled(path, "bytecode_runtime") + immutables
-        initcode = returning(code) if code else compiled(path, "bytecode") + args
         txs.append({"name": name, "from": me, "nonce": nonce, "to": None, "value": 0, "data": "0x" + initcode.hex()})
         contracts[name] = {"address": addr, "code": "0x" + runtime.hex(), "codehash": "0x" + keccak(runtime).hex()}
         return addr
 
-    parts = [add(p, os.path.join(VER, f"{p}.vy"), b"", b"") for p in PARTS]
-    imm = b"".join(word(a) for a in parts)
-    verifier = add("t1_verifier", os.path.join(VER, "t1_verifier.vy"), encode(["address[17]"], [parts]), imm)
-    vhash = bytes.fromhex(contracts["t1_verifier"]["codehash"][2:])
-    poseidon = add("Poseidon2", POSEIDON_RUNTIME, b"", b"", code=poseidon_runtime())
-    # The pool's immutables, in the order the compiler lays them out: each
-    # module's (exits, check), then the pool's own.
-    add("ShieldedPool", os.path.join(SRC, "ShieldedPool.vy"),
-        encode(["address", "bytes32", "address", "bytes32", "address", "address", "bytes32"],
-               [verifier, vhash, poseidon, POSEIDON_CODEHASH, receiver, ENTRY_POINT, ENTRY_POINT_CODEHASH]),
-        word(receiver) + word(verifier) + word(poseidon) + word(ENTRY_POINT))
+    with open(YUL) as f:
+        yul = json.load(f)
+    made = {}
+    for name, code in yul["parts"].items():
+        initcode = bytes.fromhex(code)
+        made[name] = add(name, initcode, yul_runtime(initcode))
+    parts = [made[n] for n in yul["order"]]
+    initcode = bytes.fromhex(yul["verifier"]) + encode(["address[15]"], [parts])
+    verifier = add("T1VerifierYul", initcode, yul_runtime(initcode))
+    entry = add("entry", compiled(ENTRY, "bytecode") + encode(["address", "address[15]"], [verifier, parts]),
+                compiled(ENTRY, "bytecode_runtime") + word(verifier))
+    ehash = bytes.fromhex(contracts["entry"]["codehash"][2:])
+    code = poseidon_runtime()
+    poseidon = add("Poseidon2", returning(code), code)
+    # The immutables of the pool, in the order the compiler lays them out:
+    # those of each module (exits, check), then those of the pool itself.
+    pool = os.path.join(SRC, "ShieldedPool.vy")
+    add("ShieldedPool", compiled(pool, "bytecode") + encode(
+        ["address", "bytes32", "address", "bytes32", "address", "address", "bytes32"],
+        [entry, ehash, poseidon, POSEIDON_CODEHASH, receiver, ENTRY_POINT, ENTRY_POINT_CODEHASH]),
+        compiled(pool, "bytecode_runtime") + word(receiver) + word(entry) + word(poseidon) + word(ENTRY_POINT))
     out = {"chain_id": cfg["chain_id"], "transactions": txs, "contracts": contracts,
-           "pool": contracts["ShieldedPool"]["address"], "verifier": verifier,
-           "verifier_codehash": "0x" + vhash.hex(), "poseidon": poseidon,
+           "pool": contracts["ShieldedPool"]["address"], "verifier": entry, "verifier_codehash": "0x" + ehash.hex(),
+           "yul_verifier": verifier, "yul_parts": parts, "poseidon": poseidon,
            "poseidon_codehash": "0x" + POSEIDON_CODEHASH.hex(), "fee_receiver": receiver,
            "entry_point": ENTRY_POINT, "entry_point_codehash": "0x" + ENTRY_POINT_CODEHASH.hex()}
     out["after"] = [{"name": "stake", "from": "any account, once", "to": out["pool"], "value": STAKE_WEI,

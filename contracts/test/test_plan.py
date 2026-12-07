@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""contracts/script/plan.py, on the local EVM only: the plan's 20
-deployments land at the predicted addresses with the planned code, the pool
-pins the planned verifier and Poseidon2 and carries the configured fee
-receiver, the planned Poseidon2 hashes as the
-reference does, a changed code anywhere fails the self-check, and a
-configuration that could not be what it claims is refused. Nothing is sent
-anywhere."""
+"""contracts/script/plan.py, on the local EVM only: the 18
+deployments (the 14 Yul parts, the Yul verifier, the entry, the Poseidon2,
+the pool) land at the predicted addresses with the planned code, the entry
+holds the planned Yul verifier, the pool pins the entry and the Poseidon2
+and carries the configured fee receiver, the planned Poseidon2 hashes as
+the reference does, the planned entry verifies the pinned proof, a changed
+code anywhere fails the self-check, and a configuration that could not be
+what it claims is refused. Nothing is sent anywhere."""
 
 import os
 import sys
@@ -38,7 +39,8 @@ def planned():
 def test_the_plan_deploys_what_it_predicts(planned):
     cfg, p = planned
     txs = p["transactions"]
-    assert len(txs) == 20 and [t["nonce"] for t in txs] == list(range(3, 23))
+    assert len(txs) == 18 and [t["nonce"] for t in txs] == list(range(3, 21))
+    assert [t["name"] for t in txs][-4:] == ["T1VerifierYul", "entry", "Poseidon2", "ShieldedPool"]
     assert all(t["to"] is None and t["value"] == 0 for t in txs)
     assert p["entry_point"] == K.ENTRY_POINT and p["after"][0]["name"] == "stake"
     with boa.env.anchor():
@@ -49,7 +51,11 @@ def test_the_plan_deploys_what_it_predicts(planned):
             assert not c.is_error and str(addr).lower() == p["contracts"][tx["name"]]["address"].lower()
         assert plan.self_check(p, boa.env.get_code)
         pool = boa.load_partial(os.path.join(K.SRC, "ShieldedPool.vy")).at(p["pool"])
-        assert pool.VERIFIER() == p["verifier"] and pool.POSEIDON() == p["poseidon"]
+        assert pool.VERIFIER() == p["verifier"] == p["contracts"]["entry"]["address"] and pool.POSEIDON() == p["poseidon"]
+        entry = boa.load_partial(os.path.join(K.ROOT, "verifier", "entry.vy")).at(p["verifier"])
+        assert entry.VERIFIER() == p["yul_verifier"] and len(set(p["yul_parts"])) == 14
+        from test_verifier import pinned
+        assert entry.verify(*reversed(pinned()))
         assert keccak(boa.env.get_code(p["poseidon"])) == K.POSEIDON_CODEHASH
         assert pool.FEE_RECEIVER().lower() == cfg["fee_receiver"] and pool.FEE_BPS() == 30
         t = [11, 12, 13, 14]
@@ -57,7 +63,7 @@ def test_the_plan_deploys_what_it_predicts(planned):
         pool.pay(K.EMPTY, 3, t, b"\0" * 1186, value=K.gross(3))
         assert pool.queued(0) == K.word(K.commit(t, 3, bytes(20)))
         assert pool.EMPTY_ROOT() == K.EMPTY_ROOT and pool.count() == 0
-        part = p["contracts"]["t1_fri"]["address"]
+        part = p["contracts"]["T1Fri"]["address"]
         boa.env.set_code(part, boa.env.get_code(part) + b"\0")
         assert not plan.self_check(p, boa.env.get_code)
 

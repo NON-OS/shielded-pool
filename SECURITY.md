@@ -15,7 +15,7 @@ Do not open a public issue, pull request or discussion for a suspected vulnerabi
   operation and scanning.
 - `formal/`: a theorem whose statement does not say what its name or page claims.
 - The transfer statement and its proof parameters, as pinned in `vendor/` and
-  `contracts/src/verifier/`.
+  `contracts/verifier/`.
 
 The threat model and every assumption the system rests on are in
 [docs/security.md](docs/security.md).

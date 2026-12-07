@@ -2,16 +2,23 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """ERC-7562 opcode rules over every contract a validateUserOp of the pool
-would run: the pool and each verifier part.
+would run: the pool, the entry, the Yul verifier and its 14 parts (solc
+0.8.28 runtime code, deployed from t1_yul.json), and the Vyper reference
+verifier and its parts.
 
 The public bundler mempool drops a UserOperation whose validation uses an
 environment opcode (ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER,
 PREVRANDAO, GASLIMIT, BASEFEE, BLOBHASH, BLOBBASEFEE, BALANCE, SELFBALANCE),
 creates or destroys code, or reads GAS other than immediately before a call.
-The verifier parts must also hold no storage: the pool's own storage is the
-only storage its validation may touch. The scan is over the whole runtime,
+The verifier parts must also hold no storage: the storage of the pool itself
+is the only storage its validation may touch. The scan is over the whole runtime,
 so it is stricter than the rule, which applies to the validation path
-only. Each opcode is traced to its source file, so a finding names it."""
+only. Each Vyper opcode is traced to its source file, so a finding names
+it; a Yul finding names its contract and pc. A Yul runtime is walked up to
+the solc metadata, whose length is its last 2 bytes; the walk must end exactly
+there, and every instruction the verification of the pinned proof executes in
+each Yul contract must be one the walk saw, so no executable byte is
+skipped or misaligned."""
 
 import glob
 import json
@@ -20,9 +27,11 @@ import re
 import subprocess
 import sys
 
+import boa
 import pytest
 
 import kit as K
+import verifiers
 from test_privilege import opcodes
 
 BANNED = {0x32: "ORIGIN", 0x3A: "GASPRICE", 0x40: "BLOCKHASH", 0x41: "COINBASE", 0x42: "TIMESTAMP",
@@ -34,8 +43,11 @@ STORAGE = {0x54: "SLOAD", 0x55: "SSTORE", 0x5C: "TLOAD", 0x5D: "TSTORE"}
 
 
 def contracts():
-    parts = [p for p in sorted(glob.glob(os.path.join(K.SRC, "verifier", "*.vy"))) if "@external" in open(p).read()]
-    return [os.path.join(K.SRC, "ShieldedPool.vy")] + parts
+    parts = [p for p in sorted(glob.glob(os.path.join(K.ROOT, "verifier", "vyper", "*.vy"))) if "@external" in open(p).read()]
+    return [os.path.join(K.SRC, "ShieldedPool.vy"), verifiers.ENTRY] + parts
+
+
+YUL = sorted(set(verifiers.yul_build()["order"])) + ["T1VerifierYul"]
 
 
 HALT = {0x00, 0xF3, 0xFD, 0xFE}
@@ -79,5 +91,52 @@ def test_no_verifier_part_touches_storage(path):
     assert not sorted({STORAGE[o] for o in ops(path) if o in STORAGE})
 
 
+@pytest.fixture(scope="module")
+def yul():
+    return {n: verifiers.instructions(c) for n, c in verifiers.yul_runtimes().items()}
+
+
+@pytest.mark.parametrize("name", YUL)
+def test_no_yul_contract_breaks_a_rule(yul, name):
+    code = yul[name]
+    flagged = [(pc, BANNED.get(op, STORAGE.get(op, "GAS"))) for i, (pc, op) in enumerate(code)
+               if op in BANNED or op in STORAGE or (op == 0x5A and code[i + 1][1] not in CALLS)]
+    assert not flagged, (name, flagged[:10])
+
+
+def test_the_yul_scan_sees_every_executed_instruction(yul):
+    """The pinned proof verified through the entry: each Yul contract runs,
+    and every pc it executes starts an instruction of the walk."""
+    from test_verifier import pinned
+    words, proof = pinned()
+    parts, v = verifiers.yul_parts()
+    entry = boa.load(verifiers.ENTRY, v, parts)
+    names = {a.lower(): n for n, a in zip(verifiers.yul_build()["order"], parts)}
+    names[v.lower()] = "T1VerifierYul"
+    ran = {n: set() for n in YUL}
+    cls = boa.env.evm.vm.state.computation_class
+    original = cls.opcodes
+
+    def wrap(fn):
+        def g(computation):
+            n = names.get("0x" + computation.msg.code_address.hex())
+            if n:
+                ran[n].add(computation.code.program_counter - 1)
+            return fn(computation=computation)
+        g.mnemonic = getattr(fn, "mnemonic", "")
+        return g
+
+    cls.opcodes = {code: wrap(fn) for code, fn in original.items()}
+    try:
+        assert entry.verify(proof, words)
+    finally:
+        cls.opcodes = original
+    for n in YUL:
+        starts = {pc for pc, _ in yul[n]}
+        assert ran[n] and ran[n] <= starts, (n, sorted(ran[n] - starts)[:10])
+    print("\nYul instructions executed by the pinned proof: "
+          + ", ".join(f"{n} {len(ran[n]):,}/{len(yul[n]):,}" for n in YUL))
+
+
 def test_every_part_is_scanned():
-    assert len(contracts()) == 19
+    assert len(contracts()) == 20 and len(YUL) == 15

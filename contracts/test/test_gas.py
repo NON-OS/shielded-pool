@@ -2,12 +2,18 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """The gas of one private transfer on ShieldedPool. The pool's own
-execution E is
-pinned in total and by part, in steady state: the ring slot already written,
-a stand-in verifier that accepts anything, its own cost subtracted. Each part
-is measured by compiling the pool without it. The whole transaction, by the
-EIP-7623 formula, is measured for a range of proof sizes and verifier costs
-with a stand-in that burns the modelled execution. Run with -s to print."""
+execution E is pinned in total and by part, in steady state: the ring slot
+already written, a stand-in verifier that accepts anything, its own cost
+subtracted. Each part is measured by compiling the pool without it. The
+whole transaction, by the EIP-7623 formula, is measured for a range of proof
+sizes and verifier costs with a stand-in that burns the modelled execution.
+
+With real proofs, a settle (vectors/settle) and a withdrawal by handleOps
+(vectors/withdraw) are measured with the pool verifier, the Yul verifier
+behind its entry, and with the Vyper reference beside it: the settle and
+validateUserOp execution, the own execution of the pool without the verifier
+call, held to TRANSFER_CAP, and the whole transaction. The whole Yul settle
+is held to PIN_TRANSFER_GAS. Run with -s to print."""
 
 import os
 import shutil
@@ -15,9 +21,11 @@ import tempfile
 
 import boa
 import pytest
+from eth_abi import encode
 from eth_hash.auto import keccak
 
 import kit as K
+import verifiers
 from conftest import load
 
 ANY = """
@@ -42,6 +50,8 @@ PARTS = {
     "event": ([("ShieldedPool.vy", "    log Transfer(index=o.n, record=keccak256(record))\n", "")], 2_000),
 }
 E_TRANSFER, E_WITHDRAWAL = 140_000, 175_000
+TRANSFER_CAP = 1_000_000
+PIN_TRANSFER_GAS = 2_910_000
 
 
 def build(patches):
@@ -111,3 +121,70 @@ def test_whole_transaction(size, burn):
         assert total < 600_000, "the single-transfer budget is reachable at 8 KB and 250k"
     if size == 16384 and burn == 450_000:
         assert total > 600_000, "a 16 KB proof at 450k is over the budget"
+
+
+def tree(c):
+    yield c
+    for child in c.children:
+        yield from tree(child)
+
+
+def own(c, verifier):
+    """The execution of a call without its calls into `verifier`."""
+    calls = [x for x in c.children if "0x" + x.msg.code_address.hex() == verifier.lower()]
+    return c.get_gas_used() - sum(x.get_gas_used() for x in calls)
+
+
+def real(make):
+    """(execution, the pool alone, whole transaction) for the real settle and
+    the real withdrawal by handleOps, with the verifier `make` builds."""
+    from test_account import OP, handle, operation
+    from test_account_real import REAL, REAL_CGL, REAL_FEE, REAL_PVG, REAL_VGL
+    from test_verifier import FIX, load_fixture, place, record
+    out, saved = {}, boa.env.evm.patch.chain_id
+    try:
+        for path in (FIX, REAL):
+            fx, proof = load_fixture(path)
+            with boa.env.anchor():
+                boa.env.evm.patch.chain_id = fx["chain_id"]
+                v = make()
+                pool, _ = K.deploy(verifier=v, override_address="0x" + fx["pool"])
+                place(pool, fx)
+                boa.env.set_balance(boa.env.eoa, 10**24)
+                boa.env.set_balance(pool.address, 10**18)
+                for p in fx["pays"]:
+                    pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+                K.new_tx()
+                raw = record(fx)
+                if path == FIX:
+                    payee = "0x" + fx["payee"]
+                    data = pool.settle.prepare_calldata(raw, proof, payee, len(fx["pays"]))
+                    pool.settle(raw, proof, payee, len(fx["pays"]))
+                    c = pool._computation
+                    out["settle", "settle"] = (c.get_gas_used(), own(c, v.address), tx_gas(data, c.get_gas_used()))
+                    continue
+                op = operation(pool.address, raw, proof, 0, vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
+                c = handle([op])
+                assert not c.is_error
+                at = pool.address.lower()
+                val = next(x for x in tree(c) if "0x" + x.msg.code_address.hex() == at
+                           and bytes(x.msg.data[:4]) == bytes.fromhex("19822f7c"))
+                data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode(
+                    [f"{OP}[]", "address"], [[op], boa.env.generate_address("beneficiary")])
+                out["handleOps", "validateUserOp"] = (val.get_gas_used(), own(val, v.address), tx_gas(data, c.get_gas_used()))
+    finally:
+        boa.env.evm.patch.chain_id = saved
+    return out
+
+
+def test_the_pools_own_execution_is_within_the_transfer_cap():
+    """The own execution of the pool, the verifier call excluded, within
+    TRANSFER_CAP for both verifiers; the whole Yul settle within
+    PIN_TRANSFER_GAS."""
+    got = {"Yul": real(verifiers.yul), "Vyper": real(verifiers.vyper)}
+    print()
+    for name, m in got.items():
+        for (tx, call), (e, mine, total) in m.items():
+            print(f"{name:5s} {tx:9s} {call} E {e:,}, the pool alone {mine:,}, whole transaction (EIP-7623) {total:,}")
+            assert 0 < mine <= TRANSFER_CAP
+    assert got["Yul"]["settle", "settle"][2] <= PIN_TRANSFER_GAS

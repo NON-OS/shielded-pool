@@ -12,7 +12,7 @@ from eth_hash.auto import keccak
 
 import ref_poseidon as pos
 import ref_record as sr
-from conftest import HERE, SRC, load
+from conftest import HERE, ROOT, SRC, load
 from ref_notes import note_commit, owner_tag
 
 EMPTY = "0x" + "00" * 20
@@ -34,8 +34,7 @@ POSEIDON_CODEHASH = keccak(POSEIDON_CODE)
 # Where a local node or a genesis places the Poseidon2 runtime.
 POSEIDON_AT = "0x00000000000000000000000000000000005e1d02"
 # The pool's constructor, as a node deploys it.
-POOL_TYPES = ["address", "bytes32", "address", "bytes32", "address", "address", "bytes32", "uint256", "uint256",
-              "uint256"]
+POOL_TYPES = ["address", "bytes32", "address", "bytes32", "address", "address", "bytes32"]
 asset_limbs = sr.asset_limbs
 
 

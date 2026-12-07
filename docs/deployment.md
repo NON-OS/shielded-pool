@@ -10,13 +10,14 @@ python3 contracts/script/plan.py CONFIG.json > PLAN.json
 ```
 
 `CONFIG.json` is `{"chain_id": 1, "deployer": "0x...", "nonce": 7, "fee_receiver": "0x..."}`.
-The plan holds 20 unsigned transactions at consecutive nonces: the 17 verifier parts, the
-verifier holding their predicted addresses, the Poseidon2 runtime, and the pool pinning the
-verifier's, the Poseidon2's and the EntryPoint's code hashes. It predicts every address,
-dry-runs every transaction on a local EVM and compares each deployed code with the plan.
+The plan holds 18 unsigned transactions at consecutive nonces: the 14 Yul verifier parts, the
+Yul verifier holding their predicted addresses, the thin entry that pins them, the Poseidon2
+runtime, and the pool pinning the code hashes of the entry, the Poseidon2 and the EntryPoint. It
+predicts every address and every runtime code, dry-runs every transaction on a local EVM, checks
+that the planned entry verifies the pinned proof, and compares each deployed code with the plan.
 `plan.self_check(plan, code_at)` checks a deployment, contract by contract, against the plan.
-After deployment, any account sends the pool's one-time EntryPoint stake of 1 ETH by `stake()`,
-which the pool can never unlock.
+After deployment, any account sends the one-time EntryPoint stake of the pool, 1 ETH, by
+`stake()`, which the pool can never unlock.
 
 ## A fork of mainnet
 

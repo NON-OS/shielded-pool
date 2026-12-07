@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""The pool with the real format 8 transfer verifier (contracts/src/verifier,
-from NON-OS/STARKs) and real proofs.
+"""The pool with the real format 8 transfer verifier (contracts/verifier,
+from NON-OS/STARKs 1923604) and real proofs.
 
-STARK's pinned proof (vectors/t1_pin, spec/t1 at 1923604) verifies through
-the copied verifier against its 80 words, and a changed word is refused.
+The pinned proof (vectors/t1_pin, NON-OS/STARKs spec/t1) verifies through
+the Yul verifier behind the entry and through the Vyper reference against
+its 80 words, and a changed word is refused by both.
 
-A full settlement (vectors/settle, reproduced by `core/tests/fixtures.rs`): an ETH transfer for a pool at a fixed
-address on chain 1 that spends two notes of a two-subtree tree and inserts
+A full settlement (vectors/settle, built and proved by the wallet core): an
+ETH transfer for a pool at a fixed address on chain 1 that spends two notes of a two-subtree tree and inserts
 two queued payments with its three outputs. The pool's ring is set to the
 tree's root at count 2; the two payments are made with `pay`, so the pool's
 own Poseidon2 commitments are the queued leaves the proof binds. The
@@ -24,19 +25,24 @@ from eth_hash.auto import keccak
 
 import kit as K
 import ref_record as sr
+import verifiers
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VER = os.path.join(K.SRC, "verifier")
 PIN = os.path.join(HERE, "vectors", "t1_pin")
 FIX = os.path.join(HERE, "vectors", "settle")
-PARTS = ["t1_replay", "t1_merkle", "t1_rows", "t1_deep", "t1_fri", "t1_last", "periodic_at", "p2_lane0", "p2_lane1",
-         "transitions", "rules_part1", "rules_part2", "rules_part3", "rules_part4", "divisors_inv1",
-         "divisors_inv2", "divisors"]
 
 
 def verifier():
-    parts = [boa.load(os.path.join(VER, f"{n}.vy")).address for n in PARTS]
-    return boa.load(os.path.join(VER, "t1_verifier.vy"), parts)
+    """The pool verifier: the Yul verifier behind the thin entry."""
+    return verifiers.yul()
+
+
+def pinned():
+    """The 80 words of the pinned proof and its bytes."""
+    with open(os.path.join(PIN, "words.json")) as f:
+        words = [int(x) for x in json.load(f)["words"]]
+    with open(os.path.join(PIN, "proof.bin"), "rb") as f:
+        return words, f.read()
 
 
 def word(words, at):
@@ -85,14 +91,12 @@ def world():
     return fx, proof, pool, v
 
 
-def test_the_pinned_proof_verifies_and_a_changed_word_does_not():
-    with open(os.path.join(PIN, "words.json")) as f:
-        words = [int(x) for x in json.load(f)["words"]]
-    with open(os.path.join(PIN, "proof.bin"), "rb") as f:
-        proof = f.read()
-    v = verifier()
+@pytest.mark.parametrize("make", [verifiers.yul, verifiers.vyper], ids=["yul", "vyper"])
+def test_the_pinned_proof_verifies_and_a_changed_word_does_not(make):
+    words, proof = pinned()
+    v = make()
     assert v.verify(proof, words)
-    print(f"\nT1 verify, {len(proof):,}-byte proof: E {v._computation.get_gas_used():,}")
+    print(f"\nT1 verify ({make.__name__}), {len(proof):,}-byte proof: E {v._computation.get_gas_used():,}")
     words[46] += 1
     with boa.reverts():
         assert not v.verify(proof, words)
@@ -139,7 +143,7 @@ def test_a_real_proof_settles(world):
             ["bytes", "bytes", "address", "uint256"], [raw, proof, payee, 2])
         z = data.count(0)
         total = 21000 + max(4 * z + 16 * (len(data) - z) + e, 10 * z + 40 * (len(data) - z))
-        print(f"\nsettle with the T1 verifier: E {e:,}, calldata {len(data):,} B, EIP-7623 total {total:,}")
+        print(f"\nsettle with the Yul verifier: E {e:,}, calldata {len(data):,} B, EIP-7623 total {total:,}")
         K.new_tx()
         with boa.reverts("stale"):
             pool.settle(raw, proof, payee, 0)

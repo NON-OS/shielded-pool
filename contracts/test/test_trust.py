@@ -41,7 +41,7 @@ def test_no_entry_is_restricted_to_a_caller():
     validateUserOp is called by the EntryPoint, a contract pinned by code hash
     at deployment: ERC-4337 requires it, and no account holds that role."""
     read = lambda f: open(os.path.join(K.SRC, f)).read()
-    modules = "".join(read(f) for f in os.listdir(K.SRC) if f.startswith("shield_"))
+    modules = "".join(read(f) for f in os.listdir(K.SRC) if f.endswith(".vy") and f != "ShieldedPool.vy")
     assert "msg.sender ==" not in modules
     src = read("ShieldedPool.vy")
     assert src.count("msg.sender ==") == 1 and 'assert msg.sender == ENTRY_POINT, "entry point"' in src
