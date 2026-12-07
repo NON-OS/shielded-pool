@@ -12,7 +12,7 @@ theorem below depends only on `propext` and `Quot.sound` (`#print axioms`).
 | `ShieldedPool/PoolRun.lean` | over every reachable state: `queue_in_order`, `no_double_spend`, `money`, `subtrees_in_range`, `at_most_four`, `no_privilege` |
 | `ShieldedPool/Contract.lean` | `contracts/src/ShieldedPool.vy` call by call, and `Reach` |
 | `ShieldedPool/ContractRun.lean` | over every reachable state of the contract: `money`, `queue_in_order`, `no_double_spend`, `count_in_range`, `same_nullifier_refused`, `take_at_most_four` |
-| `soundness/t1.md` | the transfer proof's summed soundness, 100.6 bits |
+| `soundness/t1.md` | the summed soundness of the transfer proof, 100.24 bits at rate 2^-7 |
 
 ## What is proved
 
