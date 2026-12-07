@@ -4,7 +4,7 @@
 (`spec/poseidon2/`, introduced in 2320fd7, copied at 9017e13d3edd). They fix
 Poseidon2 over Goldilocks, width 8, x^7, as Plonky3 0.8.0 instantiates it:
 the round constants and internal diagonal, permutation and compression test
-vectors, the zero subtrees of the note tree, and the empty tree's root at
+vectors, the zero subtrees of the note tree, and the root of the empty tree at
 height 32. `tests/ref_poseidon.py` transcribes NON-OS/STARKs'
 `ref/poseidon2.py` and checks itself against these vectors.
 

@@ -2,20 +2,22 @@
 
 ## Threat model
 
-The pool holds funds against anyone: every caller, every bundler, every block builder. Nothing in
-the contracts answers to an account. A user's privacy holds against anyone who reads the chain;
-against the network, it holds to the extent the user's connection hides their address.
+The pool holds funds against anyone: every caller, every bundler, every block builder. Nothing
+in the contracts answers to an account. The privacy of a user holds against anyone who reads the
+chain; against the network, it holds to the extent the connection of the user hides their
+address.
 
 ## What a settled transfer guarantees
 
 A transfer settles only if the verifier accepts its proof for the 80 words the pool computes
 ([protocol.md](protocol.md)). Then:
 
-- each input is a note of the tree, owned by the spender's key, or a dummy of value zero;
-- each nullifier is the input's own and is marked spent; a second use is refused;
-- the values balance in the transfer's asset and in ETH, and every value is below `2^61`, so no
-  sum wraps;
-- the new root is the old root with exactly this subtree inserted at index `n`, the pool's count;
+- each input is a note of the tree, owned by the key of the spender, or a dummy of value zero;
+- each nullifier belongs to that input and is marked spent; a second use is refused;
+- the values balance in the asset of the transfer and in ETH, and every value is below `2^61`,
+  so no sum wraps;
+- the new root is the old root with exactly this subtree inserted at index `n`, the count of the
+  pool;
 - the leaves `q0..q3` are the commitments of the pending notes at the queue indices `idx` the
   transfer names, in that order, each slot cleared as it is read, so each paid note enters the
   tree at most once and no transfer inserts a note that was never paid;
@@ -30,8 +32,8 @@ A transfer settles only if the verifier accepts its proof for the 80 words the p
   Keccak as a random oracle for Fiat-Shamir ([formal/soundness/t1.md](../formal/soundness/t1.md)).
 - **Poseidon2 over Goldilocks**, width 8, is collision resistant at the 2^128 level the tree and
   the commitments use.
-- **X-Wing** (ML-KEM-768 with X25519) keeps a payment's opening private; ChaCha20-Poly1305 keeps
-  the notes block private.
+- **X-Wing** (ML-KEM-768 with X25519) keeps the opening of a payment private; ChaCha20-Poly1305
+  keeps the notes block private.
 - **The EntryPoint v0.7** at `0x0000000071727De22E5E9d8BAf0edAc6f37da032` behaves as its audited
   code does; the pool pins its code hash.
 
@@ -49,7 +51,7 @@ Over every state a run of the pool reaches ([formal/](../formal/)):
 | `ShieldedPool.Pool.no_privilege` | no call depends on its caller |
 | `ShieldedPool.Ring.push_full` | a push to a full ring of 4,096 slots is refused |
 
-Each depends only on Lean's `propext` and `Quot.sound`.
+Each depends only on the Lean axioms `propext` and `Quot.sound`.
 
 The Lean model still describes the ordered queue: a ring of 4,096 slots (`queue_in_order`,
 `Ring.push_full`), and its remodel as the indexed map belongs to `formal/`. The queue of the
@@ -90,9 +92,9 @@ transfer inserted first is refused, as a stale transfer is; the note is then in 
 
 No contract has an owner, setter, pause, upgrade, self-destruct or delegate call.
 `contracts/test/check_no_privilege.py` fails on any such name in the sources, and
-`contracts/test/test_privilege.py` scans every compiled contract's bytecode for state writes in
-the verifier, caller checks and non-static calls. The one caller check is `validateUserOp`'s
-`msg.sender == ENTRY_POINT`, which ERC-4337 requires.
+`contracts/test/test_privilege.py` scans the bytecode of every compiled contract for state
+writes in the verifier, caller checks and non-static calls. The one caller check is in
+`validateUserOp`: `msg.sender == ENTRY_POINT`, which ERC-4337 requires.
 
 ## Privacy on the network
 

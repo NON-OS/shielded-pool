@@ -1,6 +1,6 @@
 # Vectors
 
-Copied unchanged from the pool's tests (`contracts/`), except `pay.json`, which `pay.py` writes
+Copied unchanged from the pool tests (`contracts/`), except `pay.json`, which `pay.py` writes
 from the Python reference of the pool, and the three settlements, which the core writes:
 `cargo run --release --example fixtures -- <settle|withdraw|self_insert> <dir>...` writes
 `settle.json` and `proof.bin` of `settle_t1`, `withdraw_t1` and `self_insert_t1` into every

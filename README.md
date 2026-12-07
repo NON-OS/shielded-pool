@@ -2,16 +2,17 @@
 
 Private balances in ETH and any ERC-20, in one pool on Ethereum. A transfer hides who pays whom
 and how much: it spends up to two notes and creates three, and its transparent STARK proof is
-verified by the pool in the same transaction. Anyone pays a private address with the pool's
-public `pay`, from any wallet, with no proof. A withdrawal is an ERC-4337 operation that pays
-its gas from the note. Any public bundler, or the holder's own call to the EntryPoint, submits
-it; no party is trusted or required. There is no relayer, operator, admin, pause or upgrade.
+verified by the pool in the same transaction. Anyone pays a private address with the public
+`pay` of the pool, from any wallet, with no proof. A withdrawal is an ERC-4337 operation that
+pays its gas from the note. Any public bundler, or the holder calling the EntryPoint,
+submits it; no party is trusted or required. There is no relayer, operator, admin, pause or
+upgrade.
 
 ## Guarantees
 
 A transfer settles only if its proof verifies against the 80 public words the pool computes
 itself: the spent notes are in the tree, each nullifier is new, the values balance in one asset,
-and the new tree root is the old one with this transfer's subtree inserted. The proof is a
+and the new tree root is the old one with the subtree of this transfer inserted. The proof is a
 format 8 STARK over Goldilocks with Keccak commitments, no trusted setup and no pairing, at rate
 2^-7 with 23 queries: 100.24 summed bits, between 2^-100.3 and 2^-100.2, proved in Lean under
 the Johnson-radius proximity bound ([formal/soundness/t1.md](formal/soundness/t1.md)). Over

@@ -12,7 +12,7 @@ A note is a value `v` of one asset owned under an owner tag `t`.
 | asset | three limbs of 56, 56 and 48 bits of the token address, low first; ETH is `[0, 0, 0]` | `contracts/src/pay.vy` |
 | value | units of 10^9 base units, `0 < v < 2^61` | `contracts/src/record.vy` |
 | commitment | `cm = compress(t, [v, a0, a1, a2 + 2^48])`, one permutation | `air8::shield::hash`, `contracts/src/pay.vy` |
-| nullifier | `nf = H_NF(nk, cm, position)`; a dummy input's is `H_NF_DUMMY(seed)` | `air8::shield::hash` |
+| nullifier | `nf = H_NF(nk, cm, position)`; that of a dummy input is `H_NF_DUMMY(seed)` | `air8::shield::hash` |
 
 Poseidon2 is over Goldilocks, width 8, `x^7`. `compress(l, r)` is the first four lanes of one
 permutation of `l || r`, the node of the tree too. The owner tag and the commitment are one
@@ -76,30 +76,30 @@ has to name a spam note.
 ## A transfer
 
 A transfer spends two inputs (either may be a dummy) and creates three outputs. Input 0 and
-outputs 0 and 1 are in the transfer's asset; input 1 and output 2 are in ETH and pay the relay
-fee and the tip. It may take a public deposit into the asset or pay a public withdrawal out of
-it, never both. Its record is 1,506 bytes (`contracts/src/record.vy`): a 272-byte header and the
-1,234-byte notes block that carries the outputs to their owners.
+outputs 0 and 1 are in the asset of the transfer; input 1 and output 2 are in ETH and pay the
+relay fee and the tip. It may take a public deposit into the asset or pay a public withdrawal
+out of it, never both. Its record is 1,506 bytes (`contracts/src/record.vy`): a 272-byte header
+and the 1,234-byte notes block that carries the outputs to their owners.
 
 ## The statement
 
 The proof shows, for the 80 public words below, a witness of two inputs that are notes of the
 tree at `R_mem` (or dummies), owned under `sk`, whose nullifiers are the words given; three
 outputs whose commitments are the words given; values that balance in each asset with the
-deposit, withdrawal, fee and tip; every value below `2^61`; each input's position below
+deposit, withdrawal, fee and tip; every value below `2^61`; the position of each input below
 `8n + 4`; and the insert of the subtree at `n` taking `R_old` to `R'`.
 
 | Words | Content |
 |---|---|
 | 0 | chain id |
-| 1..5 | the pool's address, 32-bit limbs, low first |
+| 1..5 | the address of the pool, 32-bit limbs, low first |
 | 6..10 | the payee of relay and tip |
 | 11..14, 15..18, 19..22 | `R_old`, `R_mem`, `R'`, 64-bit limbs |
 | 23 | the subtree index `n` |
 | 24..31 | `nf0`, `nf1` |
 | 32..43 | `cm0`, `cm1`, `cm2` |
 | 44, 45, 46, 47 | relay, tip, amount in, amount out |
-| 48..50 | the asset's limbs |
+| 48..50 | the limbs of the asset |
 | 51..55 | the counterparty of a deposit or withdrawal |
 | 56..63 | `keccak256` of the notes block, 32-bit limbs |
 | 64..79 | the four leaves `q0..q3`: the pending notes named by `idx`, zero past the last |

@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report a vulnerability privately through GitHub's private vulnerability reporting on this
+Report a vulnerability privately through the private vulnerability reporting of GitHub on this
 repository (Security, Report a vulnerability). Include the affected file and commit, the steps
 or inputs that show the issue, and its effect. Reports are acknowledged within three days.
 

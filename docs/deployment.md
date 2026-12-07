@@ -36,7 +36,7 @@ NOX_FORK_RPC=<mainnet rpc> python3 contracts/script/bundler_check.py alto|rundle
 NOX_GETH=<geth> python3 contracts/script/bundler_check.py alto|rundler <binary>
 ```
 
-It places the EntryPoint, the verifier, the Poseidon2 and the pool on a local anvil fork or a geth
-development node, starts the bundler against it, submits the real withdrawal
-(`contracts/test/vectors/withdraw`) through the bundler's own RPC, and reads its inclusion from
-the node.
+It places the EntryPoint, the verifier, the Poseidon2 and the pool on a local anvil fork or a
+geth development node, starts the bundler against it, submits the real withdrawal
+(`contracts/test/vectors/withdraw`) through the RPC of the bundler itself, and reads its
+inclusion from the node.

@@ -12,7 +12,7 @@ from any account.
 | `validateUserOp(op, op_hash, missing)` | ERC-4337 validation of a withdrawal: the same checks as `settle`, the payout credited, relay and tip paid to the EntryPoint as the prefund |
 | `claim(to, asset)` | pays a credited payout to `to` |
 | `send_fees(asset)` | sends the accrued fees in `asset`, but one base unit, to the fee receiver |
-| `stake()` | adds the value sent to the pool's EntryPoint stake, which nothing can unlock |
+| `stake()` | adds the value sent to the EntryPoint stake of the pool, which nothing can unlock |
 
 Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`, `fees(asset)`,
 `queued(i)`, `tail`, `VERIFIER`, `POSEIDON`, `ENTRY_POINT`, `FEE_RECEIVER`, `FEE_BPS`.

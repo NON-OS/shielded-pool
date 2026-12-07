@@ -31,7 +31,7 @@ cargo run --release --example fixtures -- self_insert contracts/test/vectors/sel
 
 `spec/vectors` holds the records, keys, Poseidon2 values, seals, payment commitments and the two
 settlements, each with its SHA-256 ([spec/vectors/README.md](../spec/vectors/README.md)); the
-core's tests hold it to each byte for byte, and the pool's tests to the same values.
+the core tests hold it to each byte for byte, and the pool tests to the same values.
 
 ## CI
 
@@ -39,5 +39,5 @@ core's tests hold it to each byte for byte, and the pool's tests to the same val
 |---|---|
 | `contracts.yml` | the pinned Vyper, every suite in `contracts/test` |
 | `core.yml` | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test --release` |
-| `formal.yml` | the Lean model, with no `sorry` and only Lean's standard axioms |
-| `privilege.yml` | the pool's no-privilege and reentrancy checks |
+| `formal.yml` | the Lean model, with no `sorry` and only the standard Lean axioms |
+| `privilege.yml` | the no-privilege and reentrancy checks of the pool |

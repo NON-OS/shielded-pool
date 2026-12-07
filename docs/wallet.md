@@ -75,8 +75,8 @@ never waits on it.
 ## Gasless submission
 
 A withdrawal is an ERC-4337 operation that pays its gas from the note. Any public bundler, or the
-holder's own call to the EntryPoint, submits it; no party is trusted or required.
+holder calling the EntryPoint, submits it; no party is trusted or required.
 `core/src/account` builds the PackedUserOperation v0.7 for a withdrawal, its relay sized to cover
-the operation's maximum cost at the user's fee cap, and the JSON-RPC bodies for
+the maximum cost of the operation at the fee cap of the user, and the JSON-RPC bodies for
 `eth_estimateUserOperationGas` and `eth_sendUserOperation`. The bundler is the one the user names;
 the core holds no default.
