@@ -10,6 +10,8 @@ theorem below depends only on `propext` and `Quot.sound` (`#print axioms`).
 | `ShieldedPool/Ring.lean` | the queue in a ring of 4,096 slots: `push_refines`, `push_full`, `take_refines` |
 | `ShieldedPool/Pool.lean` | the pool: `pay`, `flush`, `transfer`, and `Reach` |
 | `ShieldedPool/PoolRun.lean` | over every reachable state: `queue_in_order`, `no_double_spend`, `money`, `subtrees_in_range`, `at_most_four`, `no_privilege` |
+| `ShieldedPool/Contract.lean` | `contracts/src/ShieldedPool.vy` call by call, and `Reach` |
+| `ShieldedPool/ContractRun.lean` | over every reachable state of the contract: `money`, `queue_in_order`, `no_double_spend`, `count_in_range`, `same_nullifier_refused`, `take_at_most_four` |
 | `soundness/t1.md` | the transfer proof's summed soundness, 100.6 bits |
 
 ## What is proved
@@ -27,6 +29,25 @@ Over every state a run of the pool reaches:
 * **No privilege** (`no_privilege`): no call takes a caller, and the state holds no owner,
   parameter or pause.
 
+## The contract
+
+`Contract.lean` reads `ShieldedPool.vy` as a state machine over its storage: the queue of
+`queue.vy`, a ring of 4,096 slots (`Ring.R`) that holds the queue (`Queue.Q`, a ghost), the nullifiers of `spend.vy`, the count of `ring.vy`, the fees of
+`fee.vy`, the credits of `payout.vy`, and the holding of each asset in base units. Each external
+call (`pay`, `settle`, `validateUserOp`, `claim`, `send_fees`, `stake`) is one step, each
+`assert` one of its conditions. Over every state a run reaches:
+
+* **Money** (`money`): each asset held is `10^9` times the value of the notes not spent in it,
+  plus its accrued fees, plus its credits. A transfer moves value in its asset and, for relay
+  and tip, in ETH; a deposit pays 0.3% on top, a payout 0.3% out of it, and a refused payout is
+  credited.
+* **The queue** (`queue_in_order`, `take_at_most_four`): the commitments inserted are a prefix
+  of those paid, at most four a settlement. The ring holds the queue in every reachable state
+  (`Ring.Rel`), so a push never overwrites a pending commitment and a take reads the queue.
+* **Nullifiers** (`no_double_spend`, `same_nullifier_refused`): none is marked twice, and a
+  record that names one nullifier twice reverts.
+* **The count** (`count_in_range`): `n == count` with `n < 2^29` keeps the count at most `2^29`.
+
 The ring (`Ring.lean`) refines the queue (`Queue.lean`): a push writes slot `tail mod 4096` and
 never overwrites a pending commitment, and a push to a full ring is refused.
 
@@ -37,12 +58,14 @@ never overwrites a pending commitment, and a push to a full ring is refused.
   of the tree; one asset; and `Σ inputs + deposit = Σ outputs + withdrawal + fee`.
 * The tree's hashing is the proved insert of the statement and is not modelled.
 * The proof's soundness is `soundness/t1.md`.
+* In `Contract.lean`, whether a payout is accepted is the choice of the recipient, an argument of
+  `settle`; the commitment `pay` computes is an argument of the call, as `H_CM` is not modelled.
 
 ## Build
 
 ```
 mkdir -p olean/ShieldedPool
-for f in Queue Ring Pool PoolRun; do
+for f in Queue Ring Pool PoolRun Contract ContractRun; do
   LEAN_PATH=olean lean -DautoImplicit=false -o olean/ShieldedPool/$f.olean ShieldedPool/$f.lean
 done
 ```
