@@ -6,9 +6,9 @@ pragma solidity 0.8.28;
 /// measurement beside evm/vyper/t1_replay.vy: from a compact proof's head and
 /// the 80 words, every challenge ref/transcript.py draws, the grinds checked,
 /// words below p, amounts below 2^61 and the asset's limbs below their widths. Returns alpha, z, the 60 gammas, the
-/// 2 betas and the 27 positions, in that order.
+/// 2 betas and the 23 positions, in that order.
 contract T1Replay {
-    function replay(bytes calldata proof, uint256[80] calldata words) external view returns (uint256[219] memory out) {
+    function replay(bytes calldata proof, uint256[80] calldata words) external view returns (uint256[215] memory out) {
         assembly ("memory-safe") {
             function absorb(s, len) -> t {
                 // The data is already at 0x1c21.
@@ -131,7 +131,7 @@ contract T1Replay {
             { let w := calldataload(2532) bad := or(bad, gt(w, 0xFFFFFFFF00000000)) mstore(7844, shl(192, w)) }
             { let w := calldataload(2564) bad := or(bad, gt(w, 0xFFFFFFFF00000000)) mstore(7852, shl(192, w)) }
             if bad { revert(0, 0) }
-            let s := absorb(0x942d4829c20adfae5076c38f1843257212f4401acffc75c1ef70bf15b777fa0c, 659)
+            let s := absorb(0x7b3d745662222bcdce2a0e1fb75a42ae4e8865e25074d2b39216e64397b61213, 659)
             mstore(0x1c21, 0xa79c920ecced3373c6505326ad64388ac6849ebb20717de96778ea72348760f2) s := absorb(s, 32)
             mstore(0x1c21, 0x5df314a8ecc67b3742fcf03c1e07f0962c082daee1b90a7e4b6bff35abcae121) s := absorb(s, 32)
             mstore(0x1c3a, 0) calldatacopy(0x1c21, add(base, 5), 25) s := absorb(s, 32)
@@ -188,36 +188,32 @@ contract T1Replay {
             // The query positions, straight-line: the state and the tag set once,
             // each counter written in place.
             mstore(0x1d00, s) mstore8(0x1d20, 1)
-            mstore(0x1d21, 0x0) mstore(add(out, 6144), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x1000000000000000000000000000000000000000000000000) mstore(add(out, 6176), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x2000000000000000000000000000000000000000000000000) mstore(add(out, 6208), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x3000000000000000000000000000000000000000000000000) mstore(add(out, 6240), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x4000000000000000000000000000000000000000000000000) mstore(add(out, 6272), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x5000000000000000000000000000000000000000000000000) mstore(add(out, 6304), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x6000000000000000000000000000000000000000000000000) mstore(add(out, 6336), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x7000000000000000000000000000000000000000000000000) mstore(add(out, 6368), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x8000000000000000000000000000000000000000000000000) mstore(add(out, 6400), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x9000000000000000000000000000000000000000000000000) mstore(add(out, 6432), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0xa000000000000000000000000000000000000000000000000) mstore(add(out, 6464), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0xb000000000000000000000000000000000000000000000000) mstore(add(out, 6496), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0xc000000000000000000000000000000000000000000000000) mstore(add(out, 6528), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0xd000000000000000000000000000000000000000000000000) mstore(add(out, 6560), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0xe000000000000000000000000000000000000000000000000) mstore(add(out, 6592), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0xf000000000000000000000000000000000000000000000000) mstore(add(out, 6624), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x10000000000000000000000000000000000000000000000000) mstore(add(out, 6656), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x11000000000000000000000000000000000000000000000000) mstore(add(out, 6688), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x12000000000000000000000000000000000000000000000000) mstore(add(out, 6720), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x13000000000000000000000000000000000000000000000000) mstore(add(out, 6752), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x14000000000000000000000000000000000000000000000000) mstore(add(out, 6784), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x15000000000000000000000000000000000000000000000000) mstore(add(out, 6816), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x16000000000000000000000000000000000000000000000000) mstore(add(out, 6848), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x17000000000000000000000000000000000000000000000000) mstore(add(out, 6880), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x18000000000000000000000000000000000000000000000000) mstore(add(out, 6912), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x19000000000000000000000000000000000000000000000000) mstore(add(out, 6944), and(shr(192, keccak256(0x1d00, 41)), 262143))
-            mstore(0x1d21, 0x1a000000000000000000000000000000000000000000000000) mstore(add(out, 6976), and(shr(192, keccak256(0x1d00, 41)), 262143))
+            mstore(0x1d21, 0x0) mstore(add(out, 6144), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x1000000000000000000000000000000000000000000000000) mstore(add(out, 6176), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x2000000000000000000000000000000000000000000000000) mstore(add(out, 6208), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x3000000000000000000000000000000000000000000000000) mstore(add(out, 6240), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x4000000000000000000000000000000000000000000000000) mstore(add(out, 6272), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x5000000000000000000000000000000000000000000000000) mstore(add(out, 6304), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x6000000000000000000000000000000000000000000000000) mstore(add(out, 6336), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x7000000000000000000000000000000000000000000000000) mstore(add(out, 6368), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x8000000000000000000000000000000000000000000000000) mstore(add(out, 6400), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x9000000000000000000000000000000000000000000000000) mstore(add(out, 6432), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0xa000000000000000000000000000000000000000000000000) mstore(add(out, 6464), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0xb000000000000000000000000000000000000000000000000) mstore(add(out, 6496), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0xc000000000000000000000000000000000000000000000000) mstore(add(out, 6528), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0xd000000000000000000000000000000000000000000000000) mstore(add(out, 6560), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0xe000000000000000000000000000000000000000000000000) mstore(add(out, 6592), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0xf000000000000000000000000000000000000000000000000) mstore(add(out, 6624), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x10000000000000000000000000000000000000000000000000) mstore(add(out, 6656), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x11000000000000000000000000000000000000000000000000) mstore(add(out, 6688), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x12000000000000000000000000000000000000000000000000) mstore(add(out, 6720), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x13000000000000000000000000000000000000000000000000) mstore(add(out, 6752), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x14000000000000000000000000000000000000000000000000) mstore(add(out, 6784), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x15000000000000000000000000000000000000000000000000) mstore(add(out, 6816), and(shr(192, keccak256(0x1d00, 41)), 524287))
+            mstore(0x1d21, 0x16000000000000000000000000000000000000000000000000) mstore(add(out, 6848), and(shr(192, keccak256(0x1d00, 41)), 524287))
             // The static array's ABI encoding is its words: return them as they
             // stand, not through a copy.
-            return(out, 7008)
+            return(out, 6880)
         }
     }
 }

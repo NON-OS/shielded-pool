@@ -2,16 +2,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 """
-@title The 27 query keys sorted ascending (generated)
+@title The 23 query keys sorted ascending (generated)
 @notice Written by ci/gen_vyper_sort.py: Batcher's odd-even merge sort on
-        32 slots, 191 compare-exchanges on scalar locals, the spare 5
+        32 slots, 191 compare-exchanges on scalar locals, the spare 9
         slots holding the largest key.
 """
 
 
 @internal
 @pure
-def sort_keys(v: uint256[27]) -> uint256[27]:
+def sort_keys(v: uint256[23]) -> uint256[23]:
     s0: uint256 = v[0]
     s1: uint256 = v[1]
     s2: uint256 = v[2]
@@ -35,10 +35,10 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
     s20: uint256 = v[20]
     s21: uint256 = v[21]
     s22: uint256 = v[22]
-    s23: uint256 = v[23]
-    s24: uint256 = v[24]
-    s25: uint256 = v[25]
-    s26: uint256 = v[26]
+    s23: uint256 = max_value(uint256)
+    s24: uint256 = max_value(uint256)
+    s25: uint256 = max_value(uint256)
+    s26: uint256 = max_value(uint256)
     s27: uint256 = max_value(uint256)
     s28: uint256 = max_value(uint256)
     s29: uint256 = max_value(uint256)
@@ -93,14 +93,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s22
         s22 = s23
         s23 = t
-    if s24 > s25:
-        t = s24
-        s24 = s25
-        s25 = t
-    if s26 > s27:
-        t = s26
-        s26 = s27
-        s27 = t
     if s0 > s2:
         t = s0
         s0 = s2
@@ -149,14 +141,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s21
         s21 = s23
         s23 = t
-    if s24 > s26:
-        t = s24
-        s24 = s26
-        s26 = t
-    if s25 > s27:
-        t = s25
-        s25 = s27
-        s27 = t
     if s1 > s2:
         t = s1
         s1 = s2
@@ -181,10 +165,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s21
         s21 = s22
         s22 = t
-    if s25 > s26:
-        t = s25
-        s25 = s26
-        s26 = t
     if s0 > s4:
         t = s0
         s0 = s4
@@ -233,18 +213,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s19
         s19 = s23
         s23 = t
-    if s24 > s28:
-        t = s24
-        s24 = s28
-        s28 = t
-    if s25 > s29:
-        t = s25
-        s25 = s29
-        s29 = t
-    if s26 > s30:
-        t = s26
-        s26 = s30
-        s30 = t
     if s2 > s4:
         t = s2
         s2 = s4
@@ -269,10 +237,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s19
         s19 = s21
         s21 = t
-    if s26 > s28:
-        t = s26
-        s26 = s28
-        s28 = t
     if s1 > s2:
         t = s1
         s1 = s2
@@ -309,10 +273,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s21
         s21 = s22
         s22 = t
-    if s25 > s26:
-        t = s25
-        s25 = s26
-        s26 = t
     if s0 > s8:
         t = s0
         s0 = s8
@@ -373,10 +333,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s22
         s22 = s30
         s30 = t
-    if s23 > s31:
-        t = s23
-        s23 = s31
-        s31 = t
     if s4 > s8:
         t = s4
         s4 = s8
@@ -405,10 +361,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s22
         s22 = s26
         s26 = t
-    if s23 > s27:
-        t = s23
-        s23 = s27
-        s27 = t
     if s2 > s4:
         t = s2
         s2 = s4
@@ -445,14 +397,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s22
         s22 = s24
         s24 = t
-    if s23 > s25:
-        t = s23
-        s23 = s25
-        s25 = t
-    if s26 > s28:
-        t = s26
-        s26 = s28
-        s28 = t
     if s1 > s2:
         t = s1
         s1 = s2
@@ -493,14 +437,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s21
         s21 = s22
         s22 = t
-    if s23 > s24:
-        t = s23
-        s23 = s24
-        s24 = t
-    if s25 > s26:
-        t = s25
-        s25 = s26
-        s26 = t
     if s0 > s16:
         t = s0
         s0 = s16
@@ -641,10 +577,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s22
         s22 = s26
         s26 = t
-    if s23 > s27:
-        t = s23
-        s23 = s27
-        s27 = t
     if s2 > s4:
         t = s2
         s2 = s4
@@ -689,14 +621,6 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s22
         s22 = s24
         s24 = t
-    if s23 > s25:
-        t = s23
-        s23 = s25
-        s25 = t
-    if s26 > s28:
-        t = s26
-        s26 = s28
-        s28 = t
     if s1 > s2:
         t = s1
         s1 = s2
@@ -741,12 +665,4 @@ def sort_keys(v: uint256[27]) -> uint256[27]:
         t = s21
         s21 = s22
         s22 = t
-    if s23 > s24:
-        t = s23
-        s23 = s24
-        s24 = t
-    if s25 > s26:
-        t = s25
-        s25 = s26
-        s26 = t
-    return [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, s24, s25, s26]
+    return [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22]

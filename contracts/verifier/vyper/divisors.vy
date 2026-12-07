@@ -20,12 +20,12 @@ G: constant(uint256) = 17492915097719143606
 @external
 @view
 def rest(z: uint256[3], tz: uint256[153], acc: uint256[3], sets: uint256[114], pw: uint256[3], inv1: uint256[60], inv2: uint256[60]) -> uint256[3]:
-    # Z_exempt(z) over the last 57 rows, the points g^i by a running product.
+    # Z_exempt(z) over the last 49 rows, the points g^i by a running product.
     h0: uint256 = acc[0]
     h1: uint256 = acc[1]
     h2: uint256 = acc[2]
-    gi: uint256 = 17832922384383207808
-    for _: uint256 in range(57):
+    gi: uint256 = 3864741141100245888
+    for _: uint256 in range(49):
         h0, h1, h2 = f3.mul3(h0, h1, h2, unsafe_sub(unsafe_add(z[0], P), gi) % P, z[1], z[2])
         gi = unsafe_mul(gi, G) % P
     h0, h1, h2 = f3.mul3(h0, h1, h2, inv1[0], inv1[1], inv1[2])

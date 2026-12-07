@@ -49,6 +49,19 @@ impl Fp {
         Fp::new(if carry { r.wrapping_add(EPSILON) } else { r })
     }
 
+    /// `Σ a_i b_i`, reduced once: the 128-bit products are summed with their
+    /// carries out of 2^128 counted, and 2^128 ≡ p - 2^32. The same element
+    /// as the sum of the reduced products.
+    pub fn dot(a: &[Fp], b: &[Fp]) -> Fp {
+        let (mut acc, mut carries) = (0u128, 0u64);
+        for (x, y) in a.iter().zip(b) {
+            let (s, o) = acc.overflowing_add(x.0 as u128 * y.0 as u128);
+            acc = s;
+            carries += o as u64;
+        }
+        Fp::reduce128(acc) + Fp::new(carries) * Fp(P - (1 << 32))
+    }
+
     #[inline]
     pub fn square(self) -> Fp {
         self * self

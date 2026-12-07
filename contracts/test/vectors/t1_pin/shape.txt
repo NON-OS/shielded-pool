@@ -1,11 +1,11 @@
 width 51
 chunks 8
-queries 27
-log_l 18
+queries 23
+log_l 19
 folds 2
 last 64
 log_arity 1
-log_blowup 6
+log_blowup 7
 query_grind 20
 commit_grind 20
 deep_grind 20

@@ -8,15 +8,15 @@
         the statement; the shape of spec/t1 and its head's offsets.
 """
 
-PREFIX: constant(bytes32) = 0x942d4829c20adfae5076c38f1843257212f4401acffc75c1ef70bf15b777fa0c
+PREFIX: constant(bytes32) = 0x7b3d745662222bcdce2a0e1fb75a42ae4e8865e25074d2b39216e64397b61213
 PERIODIC_DIGEST: constant(bytes32) = 0xa79c920ecced3373c6505326ad64388ac6849ebb20717de96778ea72348760f2
 ROWSETS_DIGEST: constant(bytes32) = 0x5df314a8ecc67b3742fcf03c1e07f0962c082daee1b90a7e4b6bff35abcae121
 SHIFT_INV: constant(uint256) = 2635249152773512046
 DIG: constant(uint256) = 25
 WIDTH: constant(uint256) = 51
 CHUNKS: constant(uint256) = 8
-QUERIES: constant(uint256) = 27
-LOG_L: constant(uint256) = 18
+QUERIES: constant(uint256) = 23
+LOG_L: constant(uint256) = 19
 FOLDS: constant(uint256) = 2
 LAST: constant(uint256) = 64
 LOG_ARITY: constant(uint256) = 1
@@ -31,7 +31,7 @@ DEEP_GRIND: constant(uint256) = 20
 GAMMAS: constant(uint256) = 60
 INV1: constant(uint256) = 60
 INV2: constant(uint256) = 60
-STRIDE: constant(uint256) = 4068
+STRIDE: constant(uint256) = 4072
 AT_ROOTS: constant(uint256) = 5
 AT_TRACE_Z: constant(uint256) = 55
 AT_TRACE_GZ: constant(uint256) = 1279

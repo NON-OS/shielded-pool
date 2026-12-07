@@ -32,13 +32,13 @@ use stark8::stark::Params;
 /// Queued leaves a transfer inserts at most.
 pub const QUEUE: usize = 4;
 
-/// The parameter set the pool's verifier checks: format 8 at T1, 27 queries,
+/// The parameter set the verifier of the pool checks: format 8 at T1, 23 queries,
 /// 20-bit grinds on the queries, the commitments and DEEP, final degree 2^6,
-/// binary Merkle trees, blowup 2^6. Proofs are Keccak-committed in the compact
+/// binary Merkle trees, blowup 2^7. Proofs are Keccak-committed in the compact
 /// wire format.
 pub const T1: Params = Params {
-    log_blowup: 6,
-    queries: 27,
+    log_blowup: 7,
+    queries: 23,
     query_grind: 20,
     commit_grind: 20,
     deep_grind: 20,

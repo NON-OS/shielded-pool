@@ -85,7 +85,8 @@ pub fn at(c: &Claims, trace: &[Fp], comp: &[Fp], inv_z: Fp3, inv_gz: Fp3) -> Fp3
 /// scaling a column; likewise `Σ γ_j (H_j - H_j(z)) = Σ γ_j H_j - Σ γ_j H_j(z)`.
 /// The value is `at`'s exactly: the same field elements, regrouped.
 struct Prepared<'a> {
-    g1: &'a [Fp3],
+    /// The trace gammas by coordinate, for `Fp::dot`.
+    g1c: [Vec<Fp>; 3],
     g3: &'a [Fp3],
     delta: Fp3,
     a0: Fp3,
@@ -98,7 +99,7 @@ impl<'a> Prepared<'a> {
         let (g3, delta) = rest.split_at(rest.len().saturating_sub(1));
         let dot = |g: &[Fp3], v: &[Fp3]| g.iter().zip(v).fold(Fp3::ZERO, |s, (&x, &y)| s + x * y);
         Prepared {
-            g1,
+            g1c: core::array::from_fn(|c| g1.iter().map(|g| g.c[c]).collect()),
             g3,
             delta: delta.first().copied().unwrap_or(Fp3::ZERO),
             a0: dot(g1, c.trace_z) + dot(g3, c.comp_z),
@@ -107,10 +108,11 @@ impl<'a> Prepared<'a> {
     }
 
     fn at(&self, trace: &[Fp], comp: &[Fp], inv_z: Fp3, inv_gz: Fp3) -> Fp3 {
-        let mut s = Fp3::ZERO;
-        for (g, &t) in self.g1.iter().zip(trace) {
-            s = s + g.scale(t);
-        }
+        let s = Fp3::new(
+            Fp::dot(&self.g1c[0], trace),
+            Fp::dot(&self.g1c[1], trace),
+            Fp::dot(&self.g1c[2], trace),
+        );
         let coords = comp.as_chunks::<3>().0;
         let (chunks, mask) = coords.split_at(coords.len().saturating_sub(1));
         let mut h = Fp3::ZERO;

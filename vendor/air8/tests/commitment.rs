@@ -36,14 +36,21 @@ fn a_commitment_input_differing_only_in_its_tag_bits_commits_differently() {
     let c = cm(&t, v, &a);
     for other_tag in [0u64, 2, 3, 6, 0xFFFF] {
         let lane7 = a[2] + Fp::new(other_tag << ASSET_BITS[2]);
-        assert_ne!(compress(&t, &[Fp::new(v), a[0], a[1], lane7]), c, "tag {other_tag}");
+        assert_ne!(
+            compress(&t, &[Fp::new(v), a[0], a[1], lane7]),
+            c,
+            "tag {other_tag}"
+        );
     }
     // The owner tag's domain: lane 7 the constant T, never a commitment's.
     let (p, r) = (lanes([1, 2, 3, 4]), [5u64, 6, 7].map(Fp::new));
     let t2 = tag(&p, &r);
     assert_eq!(t2, compress(&p, &[r[0], r[1], r[2], Fp::new(T)]));
     assert_ne!(t2, compress(&p, &[r[0], r[1], r[2], Fp::ZERO]));
-    assert!(T < CM << ASSET_BITS[2], "the owner tag's lane 7 is below every commitment's");
+    assert!(
+        T < CM << ASSET_BITS[2],
+        "the owner tag's lane 7 is below every commitment's"
+    );
 }
 
 #[test]
@@ -51,10 +58,13 @@ fn a_commitment_input_reads_back_as_one_value_and_one_asset() {
     let top = [(1u64 << 56) - 1, (1 << 56) - 1, (1 << 48) - 1];
     let mut s = 3u64;
     let mut next = |bits: u32| {
-        s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         s >> (64 - bits)
     };
-    let mut cases: Vec<(u64, [u64; 3])> = vec![(0, [0, 0, 0]), ((1 << 61) - 1, top), (1, [0, 0, 1])];
+    let mut cases: Vec<(u64, [u64; 3])> =
+        vec![(0, [0, 0, 0]), ((1 << 61) - 1, top), (1, [0, 0, 1])];
     for _ in 0..10_000 {
         cases.push((next(61), [next(56), next(56), next(48)]));
     }
@@ -66,14 +76,20 @@ fn a_commitment_input_reads_back_as_one_value_and_one_asset() {
     // Lane 7 out of the commitment's range parses as nothing: below the tag,
     // or a limb at 2^48 or past it.
     assert_eq!(parse([Fp::ZERO, Fp::ZERO, Fp::ZERO, Fp::new(T)]), None);
-    assert_eq!(parse([Fp::ZERO, Fp::ZERO, Fp::ZERO, Fp::new((CM + 1) << 48)]), None);
+    assert_eq!(
+        parse([Fp::ZERO, Fp::ZERO, Fp::ZERO, Fp::new((CM + 1) << 48)]),
+        None
+    );
 }
 
 #[test]
 fn the_top_limb_is_bounded_where_it_enters_lane_7() {
     let mut words = example().words();
     words[ASSET + 2] = 1 << 48;
-    assert!(TransferAir::new(&words).is_none(), "a limb at 2^48 is refused");
+    assert!(
+        TransferAir::new(&words).is_none(),
+        "a limb at 2^48 is refused"
+    );
     words[ASSET + 2] = (1 << 48) - 1;
     assert!(TransferAir::new(&words).is_some());
     // The lane-7 rule's constant is the limb under the tag, at most 2^49 - 1.
@@ -85,28 +101,75 @@ fn the_top_limb_is_bounded_where_it_enters_lane_7() {
                 && *e == E::Next(LANE[lane] + 7).minus(want.clone())
         })
     };
-    assert!(lane7(0), "input 0's commitment reads the bounded limb on lane 7");
+    assert!(
+        lane7(0),
+        "input 0's commitment reads the bounded limb on lane 7"
+    );
 }
 
 #[test]
 fn every_membership_path_is_32_levels_from_the_commitment_to_r_mem() {
     assert_eq!(DEPTH, 32);
-    assert_eq!(PATH_BLOCK, CM_BLOCK + 1, "the path starts at the commitment's output");
+    assert_eq!(
+        PATH_BLOCK,
+        CM_BLOCK + 1,
+        "the path starts at the commitment's output"
+    );
     let words = example().words();
     let rules = air8::shield::rules(&words);
     for lane in 0..2 {
         // output_is(lane, last, R_mem, scaled by 1 - dummy), lane by lane.
         let rows: Vec<&Vec<usize>> = (0..4)
             .filter_map(|i| {
-                let want = E::c(Fp::ONE).minus(E::Cur(DUMMY[lane])).times(
-                    E::Cur(LANE[lane] + i).minus(E::c(Fp::new(words[R_MEM + i]))),
-                );
+                let want = E::c(Fp::ONE)
+                    .minus(E::Cur(DUMMY[lane]))
+                    .times(E::Cur(LANE[lane] + i).minus(E::c(Fp::new(words[R_MEM + i]))));
                 rules.rules.iter().find(|(e, _)| *e == want).map(|(_, r)| r)
             })
             .collect();
         assert_eq!(rows.len(), 4, "lane {lane} checks all four lanes of R_mem");
         for r in rows {
-            assert_eq!(r, &vec![output_row(PATH_BLOCK + DEPTH - 1)], "lane {lane}: R_mem at level 32 only");
+            assert_eq!(
+                r,
+                &vec![output_row(PATH_BLOCK + DEPTH - 1)],
+                "lane {lane}: R_mem at level 32 only"
+            );
         }
+    }
+}
+
+#[test]
+fn the_compiled_rules_evaluate_as_the_rules() {
+    use air8::shield::expr::Program;
+    use air8::shield::layout::COLUMNS;
+    use stark8::Fp3;
+    let words = example().words();
+    let (exprs, _, _) = air8::shield::instantiate(&words);
+    let prog = Program::new(&exprs);
+    assert!(
+        prog.len() < exprs.len() * 8,
+        "shared subexpressions are merged"
+    );
+    let mut s = 17u64;
+    let mut next = || {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        Fp::new(s >> 1)
+    };
+    for _ in 0..50 {
+        let cur: Vec<Fp> = (0..COLUMNS).map(|_| next()).collect();
+        let nxt: Vec<Fp> = (0..COLUMNS).map(|_| next()).collect();
+        let mut got = vec![Fp::ZERO; exprs.len()];
+        prog.eval(&cur, &nxt, &mut got);
+        let want: Vec<Fp> = exprs.iter().map(|e| e.eval(&cur, &nxt)).collect();
+        assert_eq!(got, want);
+        let mut lift =
+            |v: &[Fp]| -> Vec<Fp3> { v.iter().map(|&x| Fp3::new(x, next(), next())).collect() };
+        let (c3, n3) = (lift(&cur), lift(&nxt));
+        let mut got3 = vec![Fp3::ZERO; exprs.len()];
+        prog.eval(&c3, &n3, &mut got3);
+        let want3: Vec<Fp3> = exprs.iter().map(|e| e.eval(&c3, &n3)).collect();
+        assert_eq!(got3, want3);
     }
 }

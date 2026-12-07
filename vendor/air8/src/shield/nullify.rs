@@ -42,7 +42,16 @@ pub fn commit(r: &mut Rules, lane: usize, c: usize, j: usize, words: &[u64]) {
     input(
         r,
         &win(c),
-        [t(0), t(1), t(2), t(3), E::Cur(V + 2 + j), a0, a1, cm_lane7(a2)],
+        [
+            t(0),
+            t(1),
+            t(2),
+            t(3),
+            E::Cur(V + 2 + j),
+            a0,
+            a1,
+            cm_lane7(a2),
+        ],
     );
     output_is(r, lane, c, digest(words, public::CM[j]), None);
 }

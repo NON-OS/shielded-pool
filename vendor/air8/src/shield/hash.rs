@@ -16,8 +16,8 @@
 //! overwrites lanes 0..3 with each chunk of four inputs (the last padded
 //! with zeros) and permutes after each; its output is lanes 0..3.
 
-use stark8::poseidon2::{compress, permute, RATE, WIDTH};
 use super::layout::public::ASSET_BITS;
+use stark8::poseidon2::{compress, permute, RATE, WIDTH};
 use stark8::Fp;
 
 pub type Digest = [Fp; RATE];

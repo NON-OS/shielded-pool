@@ -47,9 +47,9 @@ never waits on it.
 
 | Measure | Value |
 |---|---|
-| median, p99, min, max over 20 proofs | 417.7 ms, 526.5 ms, 369.8 ms, 526.5 ms |
-| peak resident memory | 230.0 MB (230,020 kB) |
-| proof size | 60,757 bytes (the last run; it varies by a few hundred bytes with the entropy) |
+| median, p99, min, max over 20 proofs | 740.7 ms, 815.8 ms, 643.7 ms, 815.8 ms |
+| peak resident memory | 438.6 MB (438,636 kB) |
+| proof size | 55,544 bytes (the last run; it varies by a few hundred bytes with the entropy) |
 
 `cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz with AVX-512, 4 threads, 16 GB.
 

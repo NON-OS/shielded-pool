@@ -351,17 +351,18 @@ unsafe fn rounds_avx2(s: &mut [[u64; WAYS]; 25]) {
 }
 
 /// `permute` on `WAYS` states at once, with AVX-512 or AVX2 when the
-/// processor has it (checked at run time), and portable code otherwise.
+/// processor has it (`simd::level`, checked at run time), and portable code
+/// otherwise.
 pub fn permute_many(s: &mut [[u64; WAYS]; 25]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
-        extern crate std;
-        if std::is_x86_feature_detected!("avx512f") {
-            // SAFETY: the processor has AVX-512F.
+        let level = crate::simd::level();
+        if level == 2 {
+            // SAFETY: level 2 means the processor has AVX-512F.
             return unsafe { rounds_avx512(s) };
         }
-        if std::is_x86_feature_detected!("avx2") {
-            // SAFETY: the processor has AVX2.
+        if level == 1 {
+            // SAFETY: level 1 or above means the processor has AVX2.
             return unsafe { rounds_avx2(s) };
         }
     }

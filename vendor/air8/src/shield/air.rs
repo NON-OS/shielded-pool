@@ -12,7 +12,6 @@ use crate::p2::{self, LOAD};
 /// its first three rows (whose bits are zero, so a value is below 2^61).
 const LAST: usize = p2::PERIODIC;
 const HEAD: usize = p2::PERIODIC + 1;
-use super::expr::E;
 use alloc::vec::Vec;
 use stark8::air::{Air, Boundary};
 use stark8::field::Field;
@@ -20,7 +19,8 @@ use stark8::Fp;
 
 pub struct TransferAir {
     pub words: Vec<u64>,
-    exprs: Vec<E>,
+    /// The row rules, compiled once (`expr::Program`).
+    program: super::expr::Program,
     sets: Vec<Vec<usize>>,
     which: Vec<usize>,
 }
@@ -51,7 +51,7 @@ impl TransferAir {
         let (exprs, sets, which) = super::instantiate(words);
         Some(TransferAir {
             words: words.to_vec(),
-            exprs,
+            program: super::expr::Program::new(&exprs),
             sets,
             which,
         })
@@ -84,9 +84,7 @@ impl Air for TransferAir {
         self.which.clone()
     }
     fn eval_rows<F: Field>(&self, cur: &[F], next: &[F], _: &[F], out: &mut [F]) {
-        for (o, e) in out.iter_mut().zip(&self.exprs) {
-            *o = e.eval(cur, next);
-        }
+        self.program.eval(cur, next, out);
     }
     fn boundaries(&self) -> Vec<Boundary> {
         boundaries()

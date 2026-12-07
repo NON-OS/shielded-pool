@@ -63,7 +63,7 @@ PARTS = {
 E_TRANSFER, E_WITHDRAWAL = 110_500, 147_500
 TRANSFER_CAP = 1_000_000
 # A regression bound just above the measured whole real Yul settle, not a target.
-PIN_TRANSFER_GAS = 2_772_000
+PIN_TRANSFER_GAS = 2_572_000
 
 
 def build(patches):

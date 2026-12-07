@@ -5,10 +5,10 @@
 | What | Pin | Check |
 |---|---|---|
 | Vyper | 0.4.3, installed only by the wheel hashes in `contracts/src/compiler.lock` | `pip install --require-hashes -r contracts/src/compiler.lock` |
-| the pool verifier | NON-OS/STARKs `472ebd1`, `evm/src`, built by solc 0.8.28 into `contracts/verifier/yul/t1_yul.json`; the entry pins every runtime code hash | `python3 contracts/verifier/yul/build.py --check` |
-| the reference verifier | NON-OS/STARKs `472ebd1`, `evm/vyper`, 22 files, SHA-256 of `sha256sum *.vy` `94676e66f7344ac0bc5444fba7f50c8a31228e5bd6179d2a95ff32b91be53b54` | `cd contracts/verifier/vyper && sha256sum *.vy \| sha256sum` |
-| the pinned proof | `contracts/test/vectors/t1_pin/proof.bin`, 60,032 bytes, keccak256 `130698d78dda28c6ade4c361bc4c97b96d947f9915ea6db3e148adbac782152f` | `pytest contracts/test/test_verifier.py -k pinned` |
-| the prover | `vendor/stark8`, `vendor/air8` from NON-OS/STARKs `472ebd1`, tarball SHA-256 `9c71c03d39046450d409a58178350d5dddcb047645d0bd1ffc84ccd9fcd14ec9` | [vendor/README.md](../vendor/README.md) |
+| the pool verifier | NON-OS/STARKs `4d61402`, `evm/src`, built by solc 0.8.28 into `contracts/verifier/yul/t1_yul.json`; the entry pins every runtime code hash | `python3 contracts/verifier/yul/build.py --check` |
+| the reference verifier | NON-OS/STARKs `4d61402`, `evm/vyper`, 22 files, SHA-256 of `sha256sum *.vy` `72751e428cc8bb761cb349f3cc67c53732d8c12c93fbcd86dd18a58faf2b75a3` | `cd contracts/verifier/vyper && sha256sum *.vy \| sha256sum` |
+| the pinned proof | `contracts/test/vectors/t1_pin/proof.bin`, 55,594 bytes, keccak256 `ac974f6b294e81266d255a0b4876b6a7f21c982c1533213834b83e4fbd157d91` | `pytest contracts/test/test_verifier.py -k pinned` |
+| the prover | `vendor/stark8`, `vendor/air8` from NON-OS/STARKs `4d61402`, tarball SHA-256 `900d0b2a41db9a861de2a316a1a67a21a8abd08e6f54a787087932b6d7b19247` | [vendor/README.md](../vendor/README.md) |
 | Poseidon2 on chain | `contracts/src/poseidon2/runtime.hex`, `evm/src/Poseidon2.sol` of NON-OS/STARKs `472ebd1`, keccak256 `8448c55df8272940a050d80b4b7b1d72f951a41bf48e699a657cbeff2bd70cc1` | `pytest contracts/test/test_notes.py contracts/test/test_pay.py`; [contracts/src/poseidon2/README.md](../contracts/src/poseidon2/README.md) |
 | the EntryPoint v0.7 | code hash `0x8db5ff695839d655407cc8490bb7a5d82337a86a6b39c3f0258aa6c3b582fc58` | `contracts/test/vectors/entrypoint_v07` |
 | Rust | `rust-toolchain.toml`, every crate pinned in `Cargo.lock` | `cargo build --locked` |

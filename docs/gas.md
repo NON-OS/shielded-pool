@@ -11,15 +11,15 @@ verifier beside it is a reference.
 
 | Path | Execution | Whole transaction | Command |
 |---|---|---|---|
-| verify the pinned 60,032-byte proof, Yul | 1,630,453 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
-| verify the pinned proof, Vyper reference | 3,164,321 | | same |
-| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,566,071 | | same |
-| the verifier call the pool forwards, Vyper reference | 3,121,821 | | same |
-| transfer, real proof, steady state | 1,689,773 | 2,706,989 | `pytest -s contracts/test/test_gas.py -k steady` |
-| transfer, real proof, first writes, 64,356 bytes of calldata | 1,754,573 | 2,771,789 | same |
-| gasless withdrawal, `handleOps`, 65,700 bytes of calldata | 1,992,320 | 3,024,056 | `pytest -s contracts/test/test_account_real.py` |
-| `validateUserOp` of that withdrawal, traced, Yul | 1,839,671 of the 5,000,000 bundler cap (36%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
-| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,452,123 of the 5,000,000 bundler cap (69%) | | same |
+| verify the pinned 55,594-byte proof, Yul | 1,507,896 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
+| verify the pinned proof, Vyper reference | 2,951,009 | | same |
+| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,444,339 | | same |
+| the verifier call the pool forwards, Vyper reference | 2,908,509 | | same |
+| transfer, real proof, steady state | 1,564,652 | 2,506,400 | `pytest -s contracts/test/test_gas.py -k steady` |
+| transfer, real proof, first writes, 59,652 bytes of calldata | 1,629,452 | 2,571,200 | same |
+| gasless withdrawal, `handleOps`, 60,644 bytes of calldata | 1,857,430 | 2,808,342 | `pytest -s contracts/test/test_account_real.py` |
+| `validateUserOp` of that withdrawal, traced, Yul | 1,706,969 of the 5,000,000 bundler cap (34%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
+| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,216,338 of the 5,000,000 bundler cap (64%) | | same |
 | `pay` in ETH, first payment of a fresh pool | 88,772 | | `pytest -s contracts/test/test_pay.py` |
 | `pay` in ETH on a ring slot used before | 39,972 | | same |
 | `pay` in ETH on a fresh ring slot, steady state | 57,072 | | same |
@@ -38,7 +38,7 @@ each of those written for the first time (`test_gas.py::test_a_real_transfer_fir
 ## The pool alone
 
 The execution of the pool without the verifier call (`pytest -s contracts/test/test_gas.py`):
-125,529 for a real transfer in steady state, 190,329 with its first writes, and 263,607 for the
+125,088 for a real transfer in steady state, 189,888 with its first writes, and 262,659 for the
 `validateUserOp` of a real withdrawal. With a stand-in verifier, a transfer costs 110,275 and a
 withdrawal to an account that holds nothing 147,027. The parts of a transfer:
 
@@ -56,5 +56,5 @@ withdrawal to an account that holds nothing 147,027. The parts of a transfer:
 The execution of the pool without its verifier is asserted under 1,000,000 gas in
 `test_gas.py`. The whole real Yul settle is asserted under `PIN_TRANSFER_GAS`, a regression bound
 just above its measured cost, so any increase fails; it is not a target. `test_gas.py` models the
-whole transaction for a given proof size and verifier cost: 570,944 gas for an 8 KB proof and a
-250,000-gas verifier, 904,213 for 16 KB and 450,000.
+whole transaction for a given proof size and verifier cost: 571,004 gas for an 8 KB proof and a
+250,000-gas verifier, 904,381 for 16 KB and 450,000.

@@ -88,7 +88,11 @@ pub fn trace(w: &Witness) -> Vec<Vec<Fp>> {
         s = t.block(lane, PK_BLOCK, st(lo(&s), head(TAG_PK, 4)));
         let r = [x.r[0], x.r[1], x.r[2], Fp::ZERO];
         t.wit(lane, T_BLOCK, &r, None);
-        s = t.block(lane, T_BLOCK, st(lo(&s), [x.r[0], x.r[1], x.r[2], Fp::new(TAG_T)]));
+        s = t.block(
+            lane,
+            T_BLOCK,
+            st(lo(&s), [x.r[0], x.r[1], x.r[2], Fp::new(TAG_T)]),
+        );
         let asset = if lane == 0 { w.asset } else { ETH };
         s = t.block(lane, CM_BLOCK, st(lo(&s), value_chunk(x.v, &asset)));
         let pos = if x.dummy { 0 } else { x.pos };
