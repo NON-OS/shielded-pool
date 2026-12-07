@@ -1,14 +1,23 @@
 // NONOS Operating System (AGPL-3.0-or-later)
 
 //! The note scheme's hashes, natively (docs/02, section 2.2): a tagged
-//! Poseidon2 sponge, the tree node, keys, nullifiers, the owner tag and the
-//! commitment.
+//! Poseidon2 sponge for keys and nullifiers, and the truncated permutation
+//! `compress` for the tree node, the owner tag and the commitment.
+//!
+//! `compress` rests on one assumption, the one the tree already rests on:
+//! finding two inputs with the same first four output lanes costs about
+//! 2^128. The owner tag and the commitment keep their inputs apart from each
+//! other by lane 7: the owner tag's is `T`, the commitment's is
+//! `a2 + CM · 2^48` with a2 below 2^48, at least 2^48. A tree node is
+//! untagged, and a membership path is exactly 32 levels, so no node is
+//! read as a leaf.
 //!
 //! `sponge(t, x)` starts from `[0; 8]` with lane 6 = t and lane 7 = |x|,
 //! overwrites lanes 0..3 with each chunk of four inputs (the last padded
 //! with zeros) and permutes after each; its output is lanes 0..3.
 
 use stark8::poseidon2::{compress, permute, RATE, WIDTH};
+use super::layout::public::ASSET_BITS;
 use stark8::Fp;
 
 pub type Digest = [Fp; RATE];
@@ -71,20 +80,25 @@ pub type Asset = [Fp; 3];
 
 pub const ETH: Asset = [Fp::ZERO; 3];
 
-/// A note's owner tag, H_T(pk, r): four lanes, so a collision opening one
-/// note under two keys costs 2^128.
-pub fn tag(pk: &Digest, r: &Digest) -> Digest {
-    let mut x = pk.to_vec();
-    x.extend_from_slice(r);
-    sponge(T, &x)
+/// An owner tag's blinding: three lanes, 192 bits.
+pub type Blind = [Fp; 3];
+
+/// A note's owner tag, `compress(pk, [r0, r1, r2, T])`: one permutation,
+/// four lanes, so a collision opening one note under two keys costs 2^128.
+pub fn tag(pk: &Digest, r: &Blind) -> Digest {
+    compress(pk, &[r[0], r[1], r[2], Fp::new(T)])
 }
 
-/// A note's commitment, H_CM(t, v, asset): eight inputs, two permutations.
+/// Lane 7 of a commitment's input: the asset's top limb under the tag.
+pub fn cm_lane7(a2: Fp) -> Fp {
+    a2 + Fp::new(CM << ASSET_BITS[2])
+}
+
+/// A note's commitment, `compress(t, [v, a0, a1, a2 + CM · 2^48])`: one
+/// permutation. With every limb below its width, (v, asset) is read back
+/// from the input whole, so no two notes share a commitment's input.
 pub fn cm(t: &Digest, v: u64, asset: &Asset) -> Digest {
-    let mut x = t.to_vec();
-    x.push(Fp::new(v));
-    x.extend_from_slice(asset);
-    sponge(CM, &x)
+    compress(t, &[Fp::new(v), asset[0], asset[1], cm_lane7(asset[2])])
 }
 
 /// Whether an asset is a token rather than ETH.

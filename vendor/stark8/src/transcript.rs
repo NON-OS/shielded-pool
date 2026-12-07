@@ -121,6 +121,44 @@ impl Transcript {
         (w & ((1u64 << bits) - 1)) as usize
     }
 
+    /// The least nonce in `lo..hi` that passes a `bits`-bit grind, `WAYS`
+    /// nonces a permutation (`keccak::permute_many`). `s ‖ 0x02 ‖ n` is 41
+    /// bytes, one block: lanes 0 to 3 the state, lane 4 the tag and the
+    /// nonce's first seven big-endian bytes, lane 5 its last byte and the
+    /// padding's 0x01, lane 16 the closing 0x80. The digest's first eight
+    /// bytes are lane 0's, little-endian.
+    pub fn first_pass(&self, lo: u64, hi: u64, bits: u32) -> Option<u64> {
+        use crate::keccak::{permute_many, WAYS};
+        if bits == 0 {
+            return (lo < hi).then_some(lo);
+        }
+        let lanes: [u64; 4] = core::array::from_fn(|i| {
+            u64::from_le_bytes(self.state[8 * i..8 * i + 8].try_into().unwrap_or([0; 8]))
+        });
+        let mut base = lo;
+        while base < hi {
+            let mut s = [[0u64; WAYS]; 25];
+            for (i, l) in lanes.iter().enumerate() {
+                s[i] = [*l; WAYS];
+            }
+            for j in 0..WAYS {
+                let nb = (base + j as u64).to_be_bytes();
+                s[4][j] = u64::from_le_bytes([2, nb[0], nb[1], nb[2], nb[3], nb[4], nb[5], nb[6]]);
+                s[5][j] = nb[7] as u64 | 0x01 << 8;
+            }
+            s[16] = [0x80u64 << 56; WAYS];
+            permute_many(&mut s);
+            for j in 0..WAYS {
+                let n = base + j as u64;
+                if n < hi && s[0][j].swap_bytes().leading_zeros() >= bits {
+                    return Some(n);
+                }
+            }
+            base += WAYS as u64;
+        }
+        None
+    }
+
     fn pow_ok(&self, nonce: u64, bits: u32) -> bool {
         let h = hash(&self.state, 2, &nonce.to_be_bytes());
         let lead = u64::from_be_bytes(h[..8].try_into().unwrap_or([0xFF; 8]));
@@ -130,9 +168,12 @@ impl Transcript {
     /// Search the smallest nonce for a `bits`-bit grind, absorb it, return it.
     pub fn grind(&mut self, bits: u32) -> u64 {
         #[cfg(feature = "std")]
-        let nonce = crate::grind::smallest(|n| self.pow_ok(n, bits));
+        let nonce = crate::grind::smallest(|lo, hi| self.first_pass(lo, hi, bits));
         #[cfg(not(feature = "std"))]
-        let nonce = (0u64..).find(|&n| self.pow_ok(n, bits)).unwrap_or(0);
+        let nonce = (0u64..)
+            .step_by(1 << 14)
+            .find_map(|lo| self.first_pass(lo, lo + (1 << 14), bits))
+            .unwrap_or(0);
         self.absorb(&nonce.to_be_bytes());
         nonce
     }
@@ -142,5 +183,22 @@ impl Transcript {
         let ok = bits <= 64 && self.pow_ok(nonce, bits);
         self.absorb(&nonce.to_be_bytes());
         ok
+    }
+}
+
+#[cfg(all(test, feature = "std"))]
+mod tests {
+    use super::Transcript;
+
+    #[test]
+    fn the_batched_grind_finds_the_first_nonce_one_hash_finds() {
+        for (label, bits) in [(&b"a"[..], 1), (b"b", 4), (b"c", 7), (b"d", 10), (b"e", 0)] {
+            let t = Transcript::new(label);
+            let want = (0u64..).find(|&n| t.pow_ok(n, bits)).unwrap_or(0);
+            assert_eq!(t.first_pass(0, 1 << 20, bits), Some(want), "bits {bits}");
+            assert_eq!(t.first_pass(want + 1, want + 1, bits), None, "an empty range");
+            let after = (want + 1..).find(|&n| t.pow_ok(n, bits)).unwrap_or(0);
+            assert_eq!(t.first_pass(want + 1, 1 << 22, bits), Some(after), "from an odd start");
+        }
     }
 }

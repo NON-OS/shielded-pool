@@ -27,7 +27,7 @@ pub fn example() -> Witness {
         inputs: [(5u64, 500u64), (9, 300)].map(|(pos, v)| Input {
             dummy: false,
             v,
-            r: d([pos, 1, 2, 3]),
+            r: [pos, 1, 2].map(Fp::new),
             pos,
             siblings: Vec::new(),
             seed: d([0; 4]),

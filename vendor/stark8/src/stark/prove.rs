@@ -69,16 +69,18 @@ pub fn prove_with<H: Hash, A: Air>(
         intt(c);
     }
     let mut t: H::Challenger = start(air, p);
-    let trace_tree = rows::commit::<H>(&coeffs, &d, p.log_arity, &salts, TRACE);
+    let trace_lde = rows::extend(&coeffs, &d);
+    let trace_tree = rows::commit::<H>(&trace_lde, &d, p.log_arity, &salts, TRACE);
     t.absorb_digest(&trace_tree.root());
     let count = air.constraints() + air.row_constraints().len() + air.boundaries().len();
     let alpha = powers(t.draw_fp3(), count);
-    let h = compose::quotient(air, &coeffs, &d, &alpha).ok_or(ProveError::Unsatisfied)?;
+    let h = compose::quotient(air, &coeffs, &trace_lde, &d, &alpha).ok_or(ProveError::Unsatisfied)?;
     let chunks = zk::masked_chunks(&h, d.chunks, d.stride, d.n() - d.stride, &mut rng);
     let mask = rng.poly3(d.n());
     let mut comp = compose::as_base_columns(&chunks);
     comp.extend(compose::as_base_columns(core::slice::from_ref(&mask)));
-    let comp_tree = rows::commit::<H>(&comp, &d, p.log_arity, &salts, COMP);
+    let comp_lde = rows::extend(&comp, &d);
+    let comp_tree = rows::commit::<H>(&comp_lde, &d, p.log_arity, &salts, COMP);
     t.absorb_digest(&comp_tree.root());
 
     let z = draw_z(&mut t, &d);
@@ -102,15 +104,15 @@ pub fn prove_with<H: Hash, A: Air>(
         comp_z: &comp_z,
         gammas: &gammas,
     };
-    let layer0 = deep::over_l(&claims, &coeffs, &comp, &d);
+    let layer0 = deep::over_l(&claims, &trace_lde, &comp_lde, &d);
     let (fri, positions) = crate::fri::prove_with::<H>(layer0, SHIFT, &p.fri(&d), &mut t, &salts);
     let trace_rows = positions
         .iter()
-        .map(|&i| rows::open(&coeffs, &trace_tree, &d, i, &salts, TRACE))
+        .map(|&i| rows::open(&trace_lde, &trace_tree, i, &salts, TRACE))
         .collect();
     let comp_rows = positions
         .iter()
-        .map(|&i| rows::open(&comp, &comp_tree, &d, i, &salts, COMP))
+        .map(|&i| rows::open(&comp_lde, &comp_tree, i, &salts, COMP))
         .collect();
     let proof = Proof {
         trace_root: trace_tree.root(),

@@ -1,19 +1,25 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""The note scheme's hashes, as a wallet computes them: NON-OS/STARKs'
+"""The hashes of the note scheme, as a wallet computes them: NON-OS/STARKs
 layouts (ref/shield.py; air8/src/shield/hash.rs), held to its vectors in
-vectors/notes. Each is a tagged Poseidon2 sponge: lane 6 the tag, lane 7 the
-input length, lanes 0..3 overwritten by each chunk of four and a permutation
-after each, the output lanes 0..3. `commit` is the layout of the pinned
-vectors, the asset as one element (0 for ETH, the zero address); the pool's
-note commitment is `note_commit`, over an owner tag t = H_T(pk, r), the
-value and the asset's three limbs, as `pay` computes it."""
+vectors/notes. Keys and nullifiers are a tagged Poseidon2 sponge: lane 6 the
+tag, lane 7 the input length, lanes 0..3 overwritten by each chunk of four
+and a permutation after each, the output lanes 0..3. The owner tag and the
+commitment are one compression each, the first four lanes of one
+permutation of eight inputs (ref_poseidon.node):
+
+  t  = compress(pk, [r0, r1, r2, 6])            r three lanes below p
+  cm = compress(t, [v, a0, a1, a2 + 1 * 2^48])  the asset limbs below 2^56, 2^56, 2^48
+
+Lane 7 keeps the two apart: 6 for an owner tag, at least 2^48 for a
+commitment. `pay` computes cm on chain the same way."""
 
 import ref_poseidon as pos
 import ref_record as sr
 
 CM, NF, NF_DUMMY, NK, PK, T = 1, 2, 3, 4, 5, 6
+LIMB_BITS = (56, 56, 48)
 
 
 def sponge(tag, x):
@@ -30,23 +36,23 @@ def keys(sk):
     return nk, sponge(PK, nk)
 
 
-def asset_id(asset):
-    """A record's 20-byte asset as the commitment's element: 0 for ETH."""
-    return int(asset != bytes(20))
-
-
-def commit(pk, v, asset, rho):
-    return pos.to_word(sponge(CM, list(pk) + [v, asset_id(asset)] + list(rho)))
-
-
 def owner_tag(pk, r):
-    """t = H_T(pk, r): four lanes."""
-    return sponge(T, list(pk) + list(r))
+    """t = compress(pk, [r0, r1, r2, T]): four lanes from a three-lane r."""
+    assert len(r) == 3 and all(0 <= x < pos.P for x in r)
+    return pos.node(pk, list(r) + [T])
+
+
+def commit_limbs(t, v, limbs):
+    """cm = compress(t, [v, a0, a1, a2 + CM 2^48]) over an asset given as its
+    three limbs, each below its width."""
+    assert all(0 <= a < 1 << b for a, b in zip(limbs, LIMB_BITS)) and 0 <= v < sr.VALUE_LIMIT
+    a0, a1, a2 = limbs
+    return pos.node(t, [v, a0, a1, a2 + (CM << LIMB_BITS[2])])
 
 
 def note_commit(t, v, asset):
-    """cm = H_CM(t, v, asset): four lanes, from eight inputs."""
-    return sponge(CM, list(t) + [v] + sr.asset_limbs(asset))
+    """cm of `v` units of the 20-byte `asset` (zero for ETH) under the tag t."""
+    return commit_limbs(t, v, sr.asset_limbs(asset))
 
 
 def nullifier(nk, cm, position):

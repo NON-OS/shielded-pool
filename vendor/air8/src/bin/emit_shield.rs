@@ -7,7 +7,7 @@
 //! the nk, pk, owner tag t, cm and nf they give) and dummy nullifiers, every
 //! element a canonical integer.
 
-use air8::shield::hash::{cm, nf, nf_dummy, nk, pk, tag, Digest};
+use air8::shield::hash::{cm, nf, nf_dummy, nk, pk, tag, Blind, Digest};
 use stark8::Fp;
 
 fn list(v: &[Fp]) -> String {
@@ -19,6 +19,10 @@ fn d(a: [u64; 4]) -> Digest {
     a.map(Fp::new)
 }
 
+fn b(a: [u64; 3]) -> Blind {
+    a.map(Fp::new)
+}
+
 fn main() {
     let out = std::env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: emit_shield <out-dir>");
@@ -26,20 +30,20 @@ fn main() {
     });
     let m = stark8::fp::P - 1;
     let top = [(1u64 << 56) - 1, (1 << 56) - 1, (1 << 48) - 1];
-    let notes: [(Digest, u64, [u64; 3], Digest, u64); 3] = [
-        (d([1, 2, 3, 4]), 0, [0, 0, 0], d([5, 6, 7, 8]), 0),
+    let notes: [(Digest, u64, [u64; 3], Blind, u64); 3] = [
+        (d([1, 2, 3, 4]), 0, [0, 0, 0], b([5, 6, 7]), 0),
         (
             d([m, m - 1, 7, 1 << 40]),
             (1 << 61) - 1,
             top,
-            d([9, m, 11, 12]),
+            b([9, m, 11]),
             (1 << 32) - 1,
         ),
         (
             d([42, 0, 0, 1]),
             1_000_000_000,
             [0x1234_5678, 0x9abc, 1],
-            d([0, 0, 0, 0]),
+            b([0, 0, 0]),
             8 * 77 + 2,
         ),
     ];

@@ -4,8 +4,9 @@
 //! Poseidon2 lanes, their witness lanes, bits and accumulators, the
 //! registers and the range check, 51 columns.
 //!
-//! Each lane spends one input: nk, pk, the owner tag t = H_T(pk, r), the
-//! commitment H_CM(t, v, asset), a 32-level path, nf. Then A commits outputs
+//! Each lane spends one input: nk, pk, the owner tag t = compress(pk, [r0,
+//! r1, r2, T]), the commitment compress(t, [v, a0, a1, a2 + CM 2^48]), a
+//! 32-level path, nf. Then A commits outputs
 //! 0 and 1 and B output 2; the lanes build the 8-leaf subtree [q0, q1, q2,
 //! q3, o0, o1, o2, 0] and walk the insert, A from the empty slot to R_old
 //! and B from the subtree root to R′.
@@ -67,18 +68,18 @@ pub const REGISTERS: [usize; 19] = [
 
 pub const NK_BLOCK: usize = 0;
 pub const PK_BLOCK: usize = 1;
-/// The owner tag's two absorptions: pk, then r.
+/// The owner tag: one compression of (pk ‖ r0, r1, r2, T).
 pub const T_BLOCK: usize = 2;
-/// The commitment's two absorptions: t, then (v, the asset's three limbs).
-pub const CM_BLOCK: usize = 4;
-pub const PATH_BLOCK: usize = 6;
+/// The commitment: one compression of (t ‖ v, a0, a1, a2 + CM · 2^48).
+pub const CM_BLOCK: usize = 3;
+pub const PATH_BLOCK: usize = 4;
 pub const DEPTH: usize = 32;
 pub const NF_BLOCK: usize = PATH_BLOCK + DEPTH;
 pub const SPEND: usize = NF_BLOCK + 3;
-/// Output commitments, two blocks each: A's outputs 0 and 1, B's output 2.
-pub const OUT_BLOCKS: [usize; 3] = [SPEND, SPEND + 2, SPEND];
+/// Output commitments, one block each: A's outputs 0 and 1, B's output 2.
+pub const OUT_BLOCKS: [usize; 3] = [SPEND, SPEND + 1, SPEND];
 /// The subtree, five blocks from here (`insert`).
-pub const SUB_BLOCK: usize = SPEND + 4;
+pub const SUB_BLOCK: usize = SPEND + 2;
 pub const SUB_HEIGHT: usize = 3;
 /// The insert: 29 levels above the subtree, A and B together.
 pub const INSERT_BLOCK: usize = SUB_BLOCK + 5;

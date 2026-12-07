@@ -4,22 +4,24 @@
 # Copyright (C) 2026 NONOS Contributors
 """
 @title A public payment's note commitment
-@notice `pay` takes the recipient's owner tag t = H_T(pk, r), which the
-        payer's wallet derives from the recipient's address and a fresh r,
-        and the pool computes the note's commitment itself:
-        cm = H_CM(t, v, asset), the Poseidon2 sponge with tag 1 over the
-        four lanes of t, the value v in units and the asset's three limbs
-        (56, 56 and 48 bits of its address, low first; all zero for ETH).
-        The amount is bound without a proof: the commitment can only open
-        to the value the pool received.
+@notice `pay` takes the owner tag t = compress(pk, [r0, r1, r2, 6]) of the
+        recipient, which the wallet of the payer derives from the address of
+        the recipient and a fresh three-lane r, and the pool computes the
+        commitment of the note itself: cm = compress(t, [v, a0, a1,
+        a2 + 2^48]), one Poseidon2 permutation over the four lanes of t, the
+        value v in units and the three limbs of the asset (56, 56 and 48 bits
+        of its address, low first; all zero for ETH), the top limb in lane 7
+        under the commitment tag 1. The Poseidon2 contract refuses a lane of
+        t at or above p, a value at or above 2^61 and a limb past its width.
+        The amount is bound without a proof: the commitment can only open to
+        the value the pool received.
 """
 
 import record as sr
 
 interface Poseidon2:
-    def hash(tag: uint256, x: DynArray[uint256, 8]) -> uint256[4]: pure
+    def commit(t: uint256[4], v: uint256, asset: uint256[3]) -> uint256[4]: pure
 
-TAG_CM: constant(uint256) = 1
 MASK_56: constant(uint256) = 2**56 - 1
 
 
@@ -31,6 +33,5 @@ def commit(poseidon: address, t: uint256[4], units: uint256, asset: address) -> 
         assert t[i] < sr.P, "tag"
     assert units > 0 and units < sr.VALUE_LIMIT, "value range"
     a: uint256 = convert(asset, uint256)
-    lanes: uint256[4] = staticcall Poseidon2(poseidon).hash(
-        TAG_CM, [t[0], t[1], t[2], t[3], units, a & MASK_56, (a >> 56) & MASK_56, a >> 112])
+    lanes: uint256[4] = staticcall Poseidon2(poseidon).commit(t, units, [a & MASK_56, (a >> 56) & MASK_56, a >> 112])
     return convert(lanes[0] | (lanes[1] << 64) | (lanes[2] << 128) | (lanes[3] << 192), bytes32)

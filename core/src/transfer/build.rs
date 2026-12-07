@@ -16,7 +16,7 @@ use air8::shield::witness::{Input, Output, Witness};
 use stark8::Fp;
 
 use super::{Plan, Recipient};
-use crate::field::{digest, random_limbs, Limbs, Word};
+use crate::field::{digest, random_blind, random_limbs, Limbs, Word};
 use crate::keys::Keys;
 use crate::note::{asset_limbs, hash, ETH};
 use crate::payment::{seal, xwing, Opening, NOTES};
@@ -44,7 +44,7 @@ impl Drop for Built {
     fn drop(&mut self) {
         let w = &mut self.witness;
         w.sk = [Fp::ZERO; 4];
-        w.inputs.iter_mut().for_each(|x| (x.r, x.seed) = ([Fp::ZERO; 4], [Fp::ZERO; 4]));
+        w.inputs.iter_mut().for_each(|x| (x.r, x.seed) = ([Fp::ZERO; 3], [Fp::ZERO; 4]));
         core::hint::black_box(&mut self.witness);
     }
 }
@@ -56,7 +56,7 @@ fn input(plan: &Plan, slot: usize, seed: &Limbs, tree: &Tree) -> Result<Input, E
         return Ok(Input {
             dummy: true,
             v: 0,
-            r: [Fp::ZERO; 4],
+            r: [Fp::ZERO; 3],
             pos: 0,
             siblings,
             seed: digest(seed),
@@ -66,7 +66,7 @@ fn input(plan: &Plan, slot: usize, seed: &Limbs, tree: &Tree) -> Result<Input, E
     Ok(Input {
         dummy: false,
         v: spend.note.value,
-        r: digest(&spend.note.r),
+        r: spend.note.r.map(Fp::new),
         pos: spend.position,
         siblings: path.iter().map(digest).collect(),
         seed: [Fp::ZERO; 4],
@@ -108,7 +108,7 @@ pub fn build(
         Recipient::To(a) => a.clone(),
     };
     let [v0, v1, v2] = plan.values;
-    let opening = Opening { r: random_limbs()?, value: v0 };
+    let opening = Opening { r: random_blind()?, value: v0 };
     let t0 = hash::tag(&to.pk, &opening.r);
     let cm0 = hash::commit(&t0, v0, &plan.asset);
     let [rho1, rho2] = keys.outgoing().blindings(&nf0, &nf1, &cm0).ok_or(Error::Seal)?;

@@ -104,7 +104,7 @@ fn every_changed_byte_region_is_refused() {
 
 #[test]
 fn a_note_prints_no_blinding() {
-    let n = Note { asset: ETH, value: 9, r: [123_456_789, 0, 0, 0] };
+    let n = Note { asset: ETH, value: 9, r: [123_456_789, 0, 0] };
     assert!(!format!("{n:?}").contains("123456789"));
     assert_eq!(format!("{:?}", keys(ALICE)), "Keys(redacted)");
 }

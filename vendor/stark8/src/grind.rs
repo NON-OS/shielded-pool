@@ -22,17 +22,17 @@ pub(crate) fn threads() -> u64 {
         .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get() as u64))
 }
 
-/// The least n with `ok(n)`.
-pub fn smallest(ok: impl Fn(u64) -> bool + Sync) -> u64 {
+/// The least n that `first(lo, hi)`, the least hit in `lo..hi`, finds.
+pub fn smallest(first: impl Fn(u64, u64) -> Option<u64> + Sync) -> u64 {
     let t = threads();
     let mut base = 0u64;
     loop {
         let hit = std::thread::scope(|s| {
             let runs: Vec<_> = (0..t)
                 .map(|i| {
-                    let ok = &ok;
+                    let first = &first;
                     let lo = base + i * RUN;
-                    s.spawn(move || (lo..lo + RUN).find(|&n| ok(n)))
+                    s.spawn(move || first(lo, lo + RUN))
                 })
                 .collect();
             runs.into_iter()

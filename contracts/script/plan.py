@@ -84,7 +84,7 @@ ENTRY_POINT_CODE = os.path.join(SRC, "..", "test", "vectors", "entrypoint_v07", 
 STAKE_WEI = 10**18
 # The Poseidon2 runtime and its keccak256 (contracts/src/poseidon2/README.md).
 POSEIDON_RUNTIME = os.path.join(SRC, "poseidon2", "runtime.hex")
-POSEIDON_CODEHASH = bytes.fromhex("317d445a73dcd4953f0a51a8a0f1e26919307dc139578e633c649801499e8325")
+POSEIDON_CODEHASH = bytes.fromhex("8448c55df8272940a050d80b4b7b1d72f951a41bf48e699a657cbeff2bd70cc1")
 
 
 def poseidon_runtime():

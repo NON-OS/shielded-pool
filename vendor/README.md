@@ -7,7 +7,7 @@ directory with a newer published source whose hash has been checked, and recordi
 
 | Crate | Source | Commit | Notes |
 |---|---|---|---|
-| `stark8`, `air8`, and `spec/attest8/poseidon.txt` that `air8` includes | tarball `prover8-src-1923604.tar.gz`, SHA-256 `ffdb164c3f45c06a4542f85a7ca305a607cc2e39579123528d96ad326e065c75`, from `git archive --format=tar --prefix=prover8-src-1923604/ 1923604 stark8 air8 spec/attest8/poseidon.txt \| gzip -n` in NON-OS/STARKs | `1923604` | format 8: the engine (`stark8`, built with `--features parallel`) and the transfer statement the pool's verifier checks at T1 (`air8::shield`, 80 public words). Neither crate has a registry dependency |
+| `stark8`, `air8`, and `spec/attest8/poseidon.txt` that `air8` includes | tarball `prover8-src-472ebd1.tar.gz`, SHA-256 `9c71c03d39046450d409a58178350d5dddcb047645d0bd1ffc84ccd9fcd14ec9`, from `git archive --format=tar --prefix=prover8-src-472ebd1/ 472ebd1 stark8 air8 spec/attest8/poseidon.txt \| gzip -n` in NON-OS/STARKs | `472ebd1` | format 8: the engine (`stark8`, built with `--features parallel`) and the transfer statement the pool verifies at T1 (`air8::shield`, 80 public words; the owner tag and the commitment are one Poseidon2 compression each). Neither crate has a registry dependency. `stark8` holds `unsafe` blocks in `simd.rs` and `keccak.rs`: AVX-512 and AVX2 intrinsics, each entered only after a run-time check that the processor has the feature, with portable code otherwise |
 | `nonos_hd`, `nonos_seal` | the `userland/` tree of the NØNOS source | `51ceb73b7` | BIP-39 words and seed, BIP-32 derivation, and ChaCha20-Poly1305. `nonos_hd` carries one uncommitted change to a doc comment and no change to code |
 
 `spec/attest8/poseidon.txt` has SHA-256

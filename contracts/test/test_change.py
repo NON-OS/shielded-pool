@@ -17,15 +17,16 @@ from conftest import load
 U = sr.UNIT
 
 
-def secret():
-    return [int.from_bytes(os.urandom(8), "big") % ch.P for _ in range(4)]
+def secret(n=4):
+    """`n` uniform lanes below p: a spend key, or with n = 3 a blinding."""
+    return [int.from_bytes(os.urandom(8), "big") % ch.P for _ in range(n)]
 
 
 def make(pool, tree, sender, pk_to, values, asset=bytes(20), rho0=None, nfs=None, **public):
     """An honest record from `sender` (a secret): its outputs, new root and seal."""
     nk, pk = ch.keys(sender)
     nf0, nf1 = nfs or (K.word(), K.word())
-    cm0, cm1, cm2 = ch.outputs(nk, pk, pk_to, nf0, nf1, values, asset, rho0 or secret())
+    cm0, cm1, cm2 = ch.outputs(nk, pk, pk_to, nf0, nf1, values, asset, rho0 or secret(3))
     n = pool.count() if pool else 0
     rec = {"insert_index": n, "root_index": n, "new_root": tree.insert(cm0, cm1, cm2) if tree else K.word(),
            "nf0": nf0, "nf1": nf1, "cm0": cm0, "cm1": cm1, "cm2": cm2, "relay": 0, "tip": 0, "amount_in": 0,
@@ -98,7 +99,7 @@ def test_a_seal_key_repeats_only_with_its_plaintext():
     same seal, byte for byte, and reveals only that it is the same record."""
     alice, bob = secret(), secret()
     b_pk = ch.keys(bob)[1]
-    nfs, rho0 = (K.word(), K.word()), secret()
+    nfs, rho0 = (K.word(), K.word()), secret(3)
     base = {"nfs": nfs, "rho0": rho0, "new_root": K.word()}
     first = make(None, None, alice, b_pk, [5, 6, 7], **base)
     variants = [make(None, None, alice, b_pk, v, **base) for v in ([4, 6, 7], [5, 9, 7], [5, 6, 8])]

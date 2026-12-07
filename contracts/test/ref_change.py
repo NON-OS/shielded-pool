@@ -5,9 +5,11 @@
 change notes whose secrets the sender derives instead of sealing them.
 
   ovk    = HKDF-SHA256(nk as its 32-byte word, info "NONOS shield ovk v1")
-  s1, s2 = HKDF-SHA256(ovk, salt nf0 || nf1 || cm0, info "NONOS shield change v1")
-  rho_k  = s_k as four big-endian 64-bit limbs, each reduced mod p: the r
-           of change output k's owner tag t = H_T(pk, rho_k)
+  s1, s2 = HKDF-SHA256(ovk, salt nf0 || nf1 || cm0, info "NONOS shield change v1"),
+           48 bytes, s1 the first 24 and s2 the last 24
+  rho_k  = s_k as three big-endian 64-bit limbs, each reduced mod p: the
+           three-lane r of the owner tag t = compress(pk, [rho_k, 6]) of
+           change output k
   key    = HKDF-SHA256(ovk, salt the record's whole 272-byte header,
                        info "NONOS shield seal v1")
   seal   = ChaCha20-Poly1305(key, nonce 0^12, v0 || v1 || v2 || 0^8)
@@ -33,7 +35,8 @@ NONCE = bytes(12)
 
 
 def commit(pk, v, asset, rho):
-    """The commitment of a note of `v` in `asset` owned under H_T(pk, rho)."""
+    """The commitment of a note of `v` in `asset` owned under the owner tag
+    of pk and the three-lane blinding rho."""
     return pos.to_word(note_commit(owner_tag(pk, rho), v, asset))
 
 
@@ -49,8 +52,8 @@ def ovk(nk):
 def blindings(ovk_, nf0, nf1, cm0):
     """The two change blindings, from the sender's outgoing key and data the
     chain carries."""
-    okm = _hkdf(ovk_, nf0 + nf1 + cm0, b"NONOS shield change v1", 64)
-    return [[int.from_bytes(okm[k + 8 * i : k + 8 * i + 8], "big") % P for i in range(4)] for k in (0, 32)]
+    okm = _hkdf(ovk_, nf0 + nf1 + cm0, b"NONOS shield change v1", 48)
+    return [[int.from_bytes(okm[k + 8 * i : k + 8 * i + 8], "big") % P for i in range(3)] for k in (0, 24)]
 
 
 def seal_key(ovk_, header):

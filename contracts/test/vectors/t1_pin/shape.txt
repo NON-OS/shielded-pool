@@ -11,7 +11,7 @@ commit_grind 20
 deep_grind 20
 final_log 6
 words 80
-sets 44
-rules 242
+sets 38
+rules 245
 fee_at 44
 asset_at 48

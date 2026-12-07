@@ -6,8 +6,9 @@
 //!
 //! - `ovk = HKDF(ikm nk as its 32-byte word, no salt, info "NONOS shield ovk v1")`;
 //! - the two change blindings: `HKDF(ikm ovk, salt nf0 || nf1 || cm0, info
-//!   "NONOS shield change v1")`, 64 bytes, each 8-byte big-endian limb reduced
-//!   mod p, the r of change outputs 1 and 2;
+//!   "NONOS shield change v1")`, 48 bytes, each 8-byte big-endian lane reduced
+//!   mod p, the first three the r of change output 1 and the last three that of
+//!   change output 2;
 //! - the seal key of a record: `HKDF(ikm ovk, salt the record's whole 272-byte
 //!   header, info "NONOS shield seal v1")`.
 //!
@@ -19,7 +20,7 @@ use hkdf::Hkdf;
 use sha2::Sha256;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::field::{be8, to_word, Limbs, Word, P};
+use crate::field::{be8, to_word, Blind, Limbs, Word, P};
 use crate::record::HEADER;
 
 /// The sender's outgoing key, wiped on drop.
@@ -48,13 +49,13 @@ impl OutgoingKey {
     }
 
     /// The blindings of a transfer's two change outputs.
-    pub fn blindings(&self, nf0: &Word, nf1: &Word, cm0: &Word) -> Option<[Limbs; 2]> {
+    pub fn blindings(&self, nf0: &Word, nf1: &Word, cm0: &Word) -> Option<[Blind; 2]> {
         let mut salt = [0u8; 96];
         for (dst, src) in salt.chunks_exact_mut(32).zip([nf0, nf1, cm0]) {
             dst.copy_from_slice(src);
         }
-        let mut okm: [u8; 64] = hkdf(&self.0, &salt, b"NONOS shield change v1")?;
-        let mut out = [[0u64; 4]; 2];
+        let mut okm: [u8; 48] = hkdf(&self.0, &salt, b"NONOS shield change v1")?;
+        let mut out = [[0u64; 3]; 2];
         for (limb, chunk) in out.iter_mut().flatten().zip(okm.chunks_exact(8)) {
             *limb = u64::from_be_bytes(be8(chunk)).checked_rem(P)?;
         }

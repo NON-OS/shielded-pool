@@ -23,10 +23,10 @@ every contract the pool calls is pinned by code hash.
 
 | Path | Gas | Command |
 |---|---|---|
-| transfer, whole transaction | 2,901,310 | `pytest -s contracts/test/test_gas.py` |
-| gasless withdrawal, whole `handleOps` | 3,229,941 | `pytest -s contracts/test/test_account_real.py` |
-| the execution of the pool per transfer, verifier excluded | 226,127 | `pytest -s contracts/test/test_gas.py` |
-| proving one transfer, 4 threads, median and p99 | 2.73 s, 3.74 s | `cargo run --release --example prove_bench -- 20` |
+| transfer, whole transaction | 2,856,452 | `pytest -s contracts/test/test_gas.py` |
+| gasless withdrawal, whole `handleOps` | 3,208,829 | `pytest -s contracts/test/test_account_real.py` |
+| the execution of the pool per transfer, verifier excluded | 225,899 | `pytest -s contracts/test/test_gas.py` |
+| proving one transfer, 4 threads, median and p99 | 0.42 s, 0.53 s | `cargo run --release --example prove_bench -- 20` |
 
 Transfers are held to 1,000,000 gas; the figures above are at the current proof parameters and
 are over it ([docs/gas.md](docs/gas.md)).

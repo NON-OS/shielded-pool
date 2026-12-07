@@ -101,7 +101,7 @@ fn asset_limbs_past_their_widths_are_refused() {
 /// 5, the outputs in the transfer asset), made the spender's note worth `v`.
 fn spend_inserted(slot: u64, v: u64) -> Witness {
     let mut w = example();
-    let r: Digest = d([77, 1, 2, 3]);
+    let r: air8::shield::hash::Blind = [77, 1, 2].map(stark8::Fp::new);
     w.inputs[0].r = r;
     w.inputs[0].v = v;
     w.inputs[0].pos = 8 * w.n + slot;

@@ -29,7 +29,7 @@ pub fn bit_reverse<T>(a: &mut [T]) {
 
 /// Twiddles for one transform of size n: `[ω^0, ω^1, …, ω^(n/2 - 1)]` for the
 /// primitive n-th root ω (or its inverse).
-fn twiddles(n: usize, inverse: bool) -> Vec<Fp> {
+pub fn twiddles(n: usize, inverse: bool) -> Vec<Fp> {
     let mut w = Fp::root_of_unity(n.trailing_zeros());
     if inverse {
         w = w.inv();
@@ -101,4 +101,41 @@ pub fn coset_evals(coeffs: &[Fp], s: Fp, n: usize) -> Vec<Fp> {
     out.resize(n, Fp::ZERO);
     ntt(&mut out);
     out
+}
+
+/// `coset_evals` of every column at once, row by row: entry `k w + c` is
+/// column c at `s ω^k`. The columns are transformed together, one twiddle a
+/// butterfly across the whole row, with `tw = twiddles(n, false)` computed
+/// once by the caller. The same values as `coset_evals`, column by column.
+pub fn coset_rows(cols: &[Vec<Fp>], s: Fp, n: usize, tw: &[Fp]) -> Vec<Fp> {
+    let w = cols.len();
+    assert!(n.is_power_of_two() && tw.len() == n / 2, "twiddles for n");
+    assert!(cols.iter().all(|c| c.len() <= n), "the coset holds every coefficient");
+    let bits = n.trailing_zeros();
+    let mut m = alloc::vec![Fp::ZERO; n * w];
+    let mut p = Fp::ONE;
+    let len = cols.iter().map(|c| c.len()).max().unwrap_or(0);
+    for i in 0..len {
+        let r = if bits == 0 { 0 } else { i.reverse_bits() >> (usize::BITS - bits) };
+        let row = &mut m[r * w..(r + 1) * w];
+        for (x, c) in row.iter_mut().zip(cols) {
+            if let Some(&v) = c.get(i) {
+                *x = v * p;
+            }
+        }
+        p = p * s;
+    }
+    let mut half = 1;
+    while half < n {
+        let step = n / (2 * half);
+        for block in m.chunks_exact_mut(2 * half * w) {
+            let (lo, hi) = block.split_at_mut(half * w);
+            for k in 0..half {
+                let t = tw[k * step];
+                crate::simd::butterfly(&mut lo[k * w..(k + 1) * w], &mut hi[k * w..(k + 1) * w], t);
+            }
+        }
+        half *= 2;
+    }
+    m
 }

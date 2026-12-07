@@ -16,11 +16,11 @@
 
 mod common;
 
-use common::{arr, hex, limbs, num, nums, unhex, vector};
+use common::{address, arr, blind, hex, limbs, num, nums, unhex, vector};
 use shielded_pool_core::field::{from_word, to_word};
 use shielded_pool_core::keys::OutgoingKey;
 use shielded_pool_core::note::hash::{commit, dummy_nullifier, nk, nullifier, pk, tag};
-use shielded_pool_core::note::ETH;
+use shielded_pool_core::note::{asset_limbs, ETH};
 use shielded_pool_core::payment::seal;
 use shielded_pool_core::pool::Pool;
 use shielded_pool_core::record::{Record, HEADER};
@@ -73,13 +73,18 @@ fn a_record_the_pool_refuses_does_not_decode() {
 }
 
 #[test]
-fn keys_and_nullifiers_match_the_statements_vectors() {
+fn keys_tags_commitments_and_nullifiers_match_the_statements_vectors() {
     let v = vector("keys.json");
     for c in v["notes"].as_array().unwrap() {
         let k = nk(&limbs(&c["sk"]));
         assert_eq!(k, limbs(&c["nk"]));
         assert_eq!(pk(&k), limbs(&c["pk"]));
-        let cm = to_word(&limbs(&c["cm"]));
+        let t = tag(&pk(&k), &blind(&c["r"]));
+        assert_eq!(t, limbs(&c["t"]));
+        let asset = address(&c["asset"]);
+        assert_eq!(asset_limbs(&asset).to_vec(), nums(&c["asset"]));
+        let cm = commit(&t, num(&c["v"]), &asset);
+        assert_eq!(cm, to_word(&limbs(&c["cm"])));
         assert_eq!(from_word(&nullifier(&k, &cm, num(&c["pos"]))), limbs(&c["nf"]));
     }
     for c in v["dummies"].as_array().unwrap() {
@@ -101,7 +106,7 @@ fn the_empty_tree_is_the_pools_empty_root() {
 #[test]
 fn the_commitment_is_the_one_pay_queues() {
     for c in vector("pay.json")["cases"].as_array().unwrap() {
-        let t = tag(&limbs(&c["pk"]), &limbs(&c["r"]));
+        let t = tag(&limbs(&c["pk"]), &blind(&c["r"]));
         assert_eq!(t, limbs(&c["t"]));
         let asset = arr::<20>(c["asset"].as_str().unwrap());
         assert_eq!(hex(&commit(&t, num(&c["units"]), &asset)), c["cm"].as_str().unwrap());
@@ -124,7 +129,7 @@ fn the_outgoing_seal_matches_the_pools_reference() {
         assert_eq!(hex(ovk.bytes()), c["ovk"].as_str().unwrap());
         let [nf0, nf1, cm0] = ["nf0", "nf1", "cm0"].map(|k| arr::<32>(c[k].as_str().unwrap()));
         let [r1, r2] = ovk.blindings(&nf0, &nf1, &cm0).unwrap();
-        assert_eq!((r1, r2), (limbs(&c["rho1"]), limbs(&c["rho2"])));
+        assert_eq!((r1, r2), (blind(&c["rho1"]), blind(&c["rho2"])));
         let header = arr::<HEADER>(c["header"].as_str().unwrap());
         let key = ovk.seal_key(&header).unwrap();
         assert_eq!(hex(&key), c["seal_key"].as_str().unwrap());

@@ -2,11 +2,10 @@
 
 //! Each input's nullifier and each output's commitment.
 
-use super::hash::CM;
 use super::layout::*;
 use super::limbs;
 use crate::shield::expr::{Rules, E};
-use crate::shield::program::{absorb, digest, k, nf_tag, output_is, start, Win};
+use crate::shield::program::{absorb, cm_lane7, digest, input, k, nf_tag, output_is, start, Win};
 
 /// Input `lane`'s nullifier: H_NF(nk, cm, pos), or for a dummy
 /// H_NF_DUMMY(seed, 0, 0, 0, 0, 0), the seed in the witness lanes.
@@ -37,14 +36,13 @@ pub fn nullifier(r: &mut Rules, lane: usize, words: &[u64]) {
 /// (outputs 0 and 1 in the transfer asset, output 2 in ETH).
 pub fn commit(r: &mut Rules, lane: usize, c: usize, j: usize, words: &[u64]) {
     let win = |b| Win { lane, c: b };
-    start(
+    // compress(t ‖ v, a0, a1, a2 + CM · 2^48), t witnessed.
+    let [a0, a1, a2] = limbs(words, j < 2);
+    let t = |i| win(c).w(lane, i);
+    input(
         r,
         &win(c),
-        k(CM),
-        8,
-        core::array::from_fn(|i| win(c).w(lane, i)),
+        [t(0), t(1), t(2), t(3), E::Cur(V + 2 + j), a0, a1, cm_lane7(a2)],
     );
-    let [a0, a1, a2] = limbs(words, j < 2);
-    absorb(r, &win(c + 1), [E::Cur(V + 2 + j), a0, a1, a2]);
-    output_is(r, lane, c + 1, digest(words, public::CM[j]), None);
+    output_is(r, lane, c, digest(words, public::CM[j]), None);
 }

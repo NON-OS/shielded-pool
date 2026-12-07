@@ -2,7 +2,7 @@
 
 //! What the prover knows, and the 80 public words it gives.
 
-use super::hash::{cm, nf, nf_dummy, nk, node, pk, tag, Asset, Digest, ETH};
+use super::hash::{cm, nf, nf_dummy, nk, node, pk, tag, Asset, Blind, Digest, ETH};
 use super::layout::{public, DEPTH, INSERT_DEPTH, QUEUE, SUB_HEIGHT};
 pub use crate::shield::tree::{sparse, walk};
 use alloc::vec::Vec;
@@ -13,8 +13,8 @@ use stark8::Fp;
 pub struct Input {
     pub dummy: bool,
     pub v: u64,
-    /// The owner tag's blinding: t = H_T(pk, r).
-    pub r: Digest,
+    /// The owner tag's blinding, three lanes: t = compress(pk, [r0, r1, r2, T]).
+    pub r: Blind,
     pub pos: u64,
     pub siblings: Vec<Digest>,
     pub seed: Digest,

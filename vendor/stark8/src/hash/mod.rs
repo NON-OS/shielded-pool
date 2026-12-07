@@ -17,6 +17,7 @@ pub use poseidon2::{Poseidon2, Poseidon2Challenger};
 use crate::fp::Fp;
 use crate::fp3::Fp3;
 use crate::merkle::Digest;
+use alloc::vec::Vec;
 
 /// A Fiat-Shamir transcript.
 pub trait Challenger: Clone {
@@ -46,4 +47,12 @@ pub trait Hash {
     fn leaf(row: &[Fp]) -> Digest;
     /// A group of children's parent.
     fn node(children: &[Digest]) -> Digest;
+    /// `leaf` of each row; a hash may compute several at once.
+    fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
+        rows.iter().map(|r| Self::leaf(r)).collect()
+    }
+    /// `node` of each run of `w` children.
+    fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
+        children.chunks(w).map(Self::node).collect()
+    }
 }

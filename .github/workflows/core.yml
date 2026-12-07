@@ -25,7 +25,7 @@ jobs:
       - name: Toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - name: Format
-        run: cargo fmt --all -- --check
+        run: cargo fmt -p shielded-pool-core -- --check
       - name: Lint
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test

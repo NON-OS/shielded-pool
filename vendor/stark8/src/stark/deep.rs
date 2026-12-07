@@ -17,7 +17,7 @@
 use super::domain::{Domains, SHIFT};
 use crate::fp::Fp;
 use crate::fp3::Fp3;
-use crate::ntt::coset_evals;
+use super::rows::Lde;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -79,19 +79,64 @@ pub fn at(c: &Claims, trace: &[Fp], comp: &[Fp], inv_z: Fp3, inv_gz: Fp3) -> Fp3
 }
 
 /// D over L in natural order, extending the columns one coset at a time.
-pub fn over_l(c: &Claims, trace: &[Vec<Fp>], comp: &[Vec<Fp>], d: &Domains) -> Vec<Fp3> {
+/// `at` with its constants folded, for every point of L. Each trace column's
+/// two quotients share `γ_i t_i`: with `S = Σ γ_i t_i`, the numerators are
+/// `S - Σ γ_i t_i(z)` and `S - Σ γ_i t_i(gz)`, so a point costs one base-field
+/// scaling a column; likewise `Σ γ_j (H_j - H_j(z)) = Σ γ_j H_j - Σ γ_j H_j(z)`.
+/// The value is `at`'s exactly: the same field elements, regrouped.
+struct Prepared<'a> {
+    g1: &'a [Fp3],
+    g3: &'a [Fp3],
+    delta: Fp3,
+    a0: Fp3,
+    b0: Fp3,
+}
+
+impl<'a> Prepared<'a> {
+    fn new(c: &'a Claims, w: usize) -> Prepared<'a> {
+        let (g1, rest) = c.gammas.split_at(w);
+        let (g3, delta) = rest.split_at(rest.len().saturating_sub(1));
+        let dot = |g: &[Fp3], v: &[Fp3]| g.iter().zip(v).fold(Fp3::ZERO, |s, (&x, &y)| s + x * y);
+        Prepared {
+            g1,
+            g3,
+            delta: delta.first().copied().unwrap_or(Fp3::ZERO),
+            a0: dot(g1, c.trace_z) + dot(g3, c.comp_z),
+            b0: dot(g1, c.trace_gz),
+        }
+    }
+
+    fn at(&self, trace: &[Fp], comp: &[Fp], inv_z: Fp3, inv_gz: Fp3) -> Fp3 {
+        let mut s = Fp3::ZERO;
+        for (g, &t) in self.g1.iter().zip(trace) {
+            s = s + g.scale(t);
+        }
+        let coords = comp.as_chunks::<3>().0;
+        let (chunks, mask) = coords.split_at(coords.len().saturating_sub(1));
+        let mut h = Fp3::ZERO;
+        for (g, [h0, h1, h2]) in self.g3.iter().zip(chunks) {
+            h = h + *g * Fp3::new(*h0, *h1, *h2);
+        }
+        let g = mask
+            .first()
+            .map_or(Fp3::ZERO, |[x, y, w]| Fp3::new(*x, *y, *w));
+        (s + h - self.a0) * inv_z + self.delta * (s - self.b0) * inv_gz + g
+    }
+}
+
+pub fn over_l(c: &Claims, trace: &Lde, comp: &Lde, d: &Domains) -> Vec<Fp3> {
     let (n, bl) = (d.n(), 1usize << d.log_blowup);
     let w_l = Fp::root_of_unity(d.log_l());
+    let prep = Prepared::new(c, trace.width);
+    let g = d.g();
     // Each coset on its own, in parallel (`crate::par`).
     let cosets = crate::par::map(bl, |j| {
         let sigma = SHIFT * w_l.pow(j as u64);
-        let t: Vec<Vec<Fp>> = trace.iter().map(|p| coset_evals(p, sigma, n)).collect();
-        let h: Vec<Vec<Fp>> = comp.iter().map(|p| coset_evals(p, sigma, n)).collect();
         let mut xs = Vec::with_capacity(n);
         let mut x = sigma;
         for _ in 0..n {
             xs.push(x);
-            x = x * d.g();
+            x = x * g;
         }
         let iz = batch_inv3(
             &xs.iter()
@@ -103,13 +148,8 @@ pub fn over_l(c: &Claims, trace: &[Vec<Fp>], comp: &[Vec<Fp>], d: &Domains) -> V
                 .map(|&x| Fp3::from_base(x) - c.gz)
                 .collect::<Vec<_>>(),
         );
-        let (mut tr, mut hr) = (vec![Fp::ZERO; t.len()], vec![Fp::ZERO; h.len()]);
         (0..n)
-            .map(|k| {
-                tr.iter_mut().zip(&t).for_each(|(r, col)| *r = col[k]);
-                hr.iter_mut().zip(&h).for_each(|(r, col)| *r = col[k]);
-                at(c, &tr, &hr, iz[k], igz[k])
-            })
+            .map(|k| prep.at(trace.row(j, k), comp.row(j, k), iz[k], igz[k]))
             .collect::<Vec<_>>()
     });
     let mut out = vec![Fp3::ZERO; n * bl];

@@ -2,7 +2,7 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """The pool with the real format 8 transfer verifier (contracts/verifier,
-from NON-OS/STARKs 1923604) and real proofs.
+from NON-OS/STARKs 472ebd1) and real proofs.
 
 The pinned proof (vectors/t1_pin, NON-OS/STARKs spec/t1) verifies through
 the Yul verifier behind the entry and through the Vyper reference against
@@ -156,14 +156,14 @@ def test_a_real_proof_settles(world):
 def test_the_tree_model_gives_the_proofs_roots(name, inputs, outputs):
     """The wallet's tree (ref_poseidon.Tree) rebuilds both fixtures' R_old
     and R' from their leaves: the two spent notes at positions 5 and 9 (owner
-    tags of sk [1, 2, 3, 4] with r [pos, 1, 2, 3]), then the transfer's
-    subtree of its queued leaves and its outputs."""
+    tags of sk [1, 2, 3, 4] with the three-lane r [pos, 1, 2]), then the
+    subtree of the transfer: its queued leaves and its outputs."""
     import ref_notes as sn
     import ref_poseidon as pos
     fx, _ = load_fixture(os.path.join(HERE, "vectors", name))
     w, zero = fx["words"], bytes(32)
     _, pk = sn.keys([1, 2, 3, 4])
-    spent = [K.word(K.commit(sn.owner_tag(pk, [p, 1, 2, 3]), v, bytes(20))) for p, v in zip((5, 9), inputs)]
+    spent = [K.word(K.commit(sn.owner_tag(pk, [p, 1, 2]), v, bytes(20))) for p, v in zip((5, 9), inputs)]
     tree = pos.Tree()
     tree.insert(zero, spent[0], zero)
     tree.insert(zero, zero, zero, q=[zero, spent[1]])

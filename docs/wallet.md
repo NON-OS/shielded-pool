@@ -12,10 +12,24 @@ and the X-Wing encapsulation key, with a four-byte checksum. Secrets are zeroize
 
 ## Receiving
 
-A payer draws a fresh `r`, computes `t = H_T(pk, r)` and seals `r` and `v` to the recipient's
-encapsulation key in the 1,186-byte payment ciphertext. Its view tag comes from the shared secret,
-so a wallet rejects another's payment with one key agreement and a byte comparison, and keeps a
-note only if it recomputes to its commitment (`core/src/payment`).
+A payer draws a fresh three-lane `r`, computes `t = compress(pk, [r0, r1, r2, 6])` and seals `r`
+and `v` to the encapsulation key of the recipient in the 1,186-byte payment ciphertext. Its view
+tag comes from the shared secret, so a wallet rejects the payment of another with one key
+agreement and a byte comparison, and keeps a note only if it recomputes to its commitment
+(`core/src/payment`).
+
+| Offset | Bytes | Field |
+|---|---|---|
+| 0 | 1 | version, `0x01` |
+| 1 | 1 | view tag |
+| 2 | 1,120 | X-Wing ciphertext: ML-KEM-768 (1,088), then X25519 (32) |
+| 1,122 | 48 | the sealed opening: `r0`, `r1`, `r2` (8 bytes each), the value (8), 16 zero bytes |
+| 1,170 | 16 | the Poly1305 tag |
+
+Every lane and the value are big-endian. An opening reads only with every lane of `r` below p,
+the value below `2^61` and the padding zero. The two change outputs of a transfer carry no
+ciphertext: their three-lane blindings are the 48 bytes that HKDF-SHA256 expands from the
+outgoing key over `nf0 || nf1 || cm0`, each 8-byte lane reduced mod p (`core/src/keys`).
 
 ## Discovery and recovery
 
@@ -33,11 +47,11 @@ never waits on it.
 
 | Measure | Value |
 |---|---|
-| median, p99, min, max over 20 proofs | 2,729.8 ms, 3,744.2 ms, 2,147.5 ms, 3,744.2 ms |
-| peak resident memory | 68.8 MB |
-| proof size | 61,182 bytes |
+| median, p99, min, max over 20 proofs | 417.7 ms, 526.5 ms, 369.8 ms, 526.5 ms |
+| peak resident memory | 230.0 MB (230,020 kB) |
+| proof size | 60,757 bytes (the last run; it varies by a few hundred bytes with the entropy) |
 
-`cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz, 4 threads, 16 GB.
+`cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz with AVX-512, 4 threads, 16 GB.
 
 ## Gasless submission
 

@@ -4,7 +4,7 @@
 //! each block's input formed as its rule says, its witness lanes and bit set
 //! on the load row before it; `fill` does the rest.
 
-use super::hash::{Asset, Digest, CM, ETH, NF, NF_DUMMY, NK as TAG_NK, PK as TAG_PK, T as TAG_T};
+use super::hash::{Asset, Digest, ETH, NF, NF_DUMMY, NK as TAG_NK, PK as TAG_PK, T as TAG_T};
 use super::layout::*;
 use super::witness::Witness;
 use crate::p2;
@@ -70,9 +70,10 @@ pub(crate) fn level(node: Digest, sib: Digest, bit: bool) -> State {
     }
 }
 
-/// A commitment's second absorption: the value and the asset's limbs.
+/// A commitment input's second half: the value, the asset's limbs, the top
+/// one under the commitment tag.
 pub(super) fn value_chunk(v: u64, a: &Asset) -> [Fp; 4] {
-    [Fp::new(v), a[0], a[1], a[2]]
+    [Fp::new(v), a[0], a[1], super::hash::cm_lane7(a[2])]
 }
 
 /// The trace for `w`; the registers, accumulators and range columns too.
@@ -85,13 +86,11 @@ pub fn trace(w: &Witness) -> Vec<Vec<Fp>> {
         t.wit(lane, NK_BLOCK, &w.sk, None);
         let mut s = t.block(lane, NK_BLOCK, st(w.sk, head(TAG_NK, 4)));
         s = t.block(lane, PK_BLOCK, st(lo(&s), head(TAG_PK, 4)));
-        s = t.block(lane, T_BLOCK, st(lo(&s), head(TAG_T, 8)));
-        t.wit(lane, T_BLOCK + 1, &x.r, None);
-        s = t.block(lane, T_BLOCK + 1, st(x.r, hi(&s)));
-        s = t.block(lane, CM_BLOCK, st(lo(&s), head(CM, 8)));
+        let r = [x.r[0], x.r[1], x.r[2], Fp::ZERO];
+        t.wit(lane, T_BLOCK, &r, None);
+        s = t.block(lane, T_BLOCK, st(lo(&s), [x.r[0], x.r[1], x.r[2], Fp::new(TAG_T)]));
         let asset = if lane == 0 { w.asset } else { ETH };
-        let chunk = value_chunk(x.v, &asset);
-        s = t.block(lane, CM_BLOCK + 1, st(chunk, hi(&s)));
+        s = t.block(lane, CM_BLOCK, st(lo(&s), value_chunk(x.v, &asset)));
         let pos = if x.dummy { 0 } else { x.pos };
         let (mut acc, mut wt) = (Fp::ZERO, Fp::ONE);
         for l in 0..DEPTH {

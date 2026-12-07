@@ -50,6 +50,12 @@ pub fn k(v: u64) -> E {
     E::c(Fp::new(v))
 }
 
+/// A commitment input's lane 7: the asset's top limb under the commitment
+/// tag (`hash::cm_lane7`).
+pub fn cm_lane7(a2: E) -> E {
+    a2.plus(k(super::hash::CM << public::ASSET_BITS[2]))
+}
+
 /// Set a block's eight input lanes.
 pub fn input(r: &mut Rules, win: &Win, lanes: [E; 8]) {
     for (i, e) in lanes.into_iter().enumerate() {

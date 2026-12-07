@@ -27,6 +27,24 @@ pub fn leaf(row: &[Fp]) -> Digest {
     k.finalize()
 }
 
+/// The bytes `leaf` hashes: each value big-endian.
+pub fn leaf_bytes(row: &[Fp]) -> Vec<u8> {
+    row.iter().flat_map(|v| v.value().to_be_bytes()).collect()
+}
+
+/// `leaf` of each row, eight a permutation.
+pub fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
+    let bytes: Vec<Vec<u8>> = rows.iter().map(|r| leaf_bytes(r)).collect();
+    let refs: Vec<&[u8]> = bytes.iter().map(|b| b.as_slice()).collect();
+    crate::keccak::keccak256_many(&refs)
+}
+
+/// `node` of each run of `w` children, eight a permutation.
+pub fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
+    let bytes: Vec<&[u8]> = children.chunks(w).map(|g| g.as_flattened()).collect();
+    crate::keccak::keccak256_many(&bytes)
+}
+
 /// Hash a group of children into their parent: Keccak-256 of their digests
 /// in order. Two children give the binary node.
 pub fn node(children: &[Digest]) -> Digest {
@@ -62,11 +80,16 @@ impl Tree {
     /// Build from the leaf digests, 2^d of them, grouping 2^log_arity
     /// children a node (the top level takes what is left).
     pub fn new(leaves: Vec<Digest>, log_arity: u32) -> Tree {
-        Tree::new_with(leaves, log_arity, node)
+        Tree::new_with(leaves, log_arity, nodes)
     }
 
-    /// `new` with another hash's node.
-    pub fn new_with(leaves: Vec<Digest>, log_arity: u32, node: fn(&[Digest]) -> Digest) -> Tree {
+    /// `new` with another hash's nodes: `nodes(children, w)` is the parent of
+    /// each run of w children.
+    pub fn new_with(
+        leaves: Vec<Digest>,
+        log_arity: u32,
+        nodes: fn(&[Digest], usize) -> Vec<Digest>,
+    ) -> Tree {
         assert!(leaves.len().is_power_of_two(), "a tree has 2^d leaves");
         let log_n = leaves.len().trailing_zeros();
         let mut levels = alloc::vec![leaves];
@@ -76,9 +99,7 @@ impl Tree {
             let prev = &levels[levels.len() - 1];
             let (w, m) = (1usize << b, prev.len() >> b);
             let up: Vec<Digest> = crate::par::map(m.div_ceil(4096), |i| {
-                (i * 4096..((i + 1) * 4096).min(m))
-                    .map(|p| node(&prev[p * w..(p + 1) * w]))
-                    .collect::<Vec<_>>()
+                nodes(&prev[i * 4096 * w..((i + 1) * 4096).min(m) * w], w)
             })
             .into_iter()
             .flatten()

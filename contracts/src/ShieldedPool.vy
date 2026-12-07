@@ -154,7 +154,8 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
             inserts it into the tree.
     @param asset ETH (the zero address) or a token.
     @param units The note's value, in units of 10**9 base units.
-    @param t The recipient's owner tag H_T(pk, r), four limbs below p.
+    @param t The owner tag of the recipient, compress(pk, [r0, r1, r2, 6]),
+             four limbs below p.
     @param payment The X-Wing ciphertext that carries r to the recipient.
     @param permit An optional EIP-2612 permit for a token payment.
     """

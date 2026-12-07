@@ -8,16 +8,22 @@ A note is a value `v` of one asset owned under an owner tag `t`.
 |---|---|---|
 | spend key `sk` | four Goldilocks words from the seed | `core/src/keys` |
 | `nk`, `pk` | `nk = H_NK(sk)`, `pk = H_PK(nk)` | `air8::shield::hash` |
-| owner tag | `t = H_T(pk, r)`, `r` four fresh words chosen by the payer | `core/src/note` |
+| owner tag | `t = compress(pk, [r0, r1, r2, 6])`, `r` three fresh words (192 bits) chosen by the payer | `air8::shield::hash`, `core/src/note` |
 | asset | three limbs of 56, 56 and 48 bits of the token address, low first; ETH is `[0, 0, 0]` | `contracts/src/pay.vy` |
 | value | units of 10^9 base units, `0 < v < 2^61` | `contracts/src/record.vy` |
-| commitment | `cm = H_CM(t, v, a0, a1, a2)`, eight inputs, two permutations | `contracts/src/pay.vy` |
+| commitment | `cm = compress(t, [v, a0, a1, a2 + 2^48])`, one permutation | `air8::shield::hash`, `contracts/src/pay.vy` |
 | nullifier | `nf = H_NF(nk, cm, position)`; a dummy input's is `H_NF_DUMMY(seed)` | `air8::shield::hash` |
 
-Every `H` is the Poseidon2 sponge over Goldilocks, width 8, `x^7`, started from zero with lane 6
-holding the domain tag (CM 1, NF 2, NF_DUMMY 3, NK 4, PK 5, T 6) and lane 7 the input length.
-The pool computes `H_CM` on chain with a Yul Poseidon2 (`contracts/src/poseidon2`, 16,156 gas a
-permutation).
+Poseidon2 is over Goldilocks, width 8, `x^7`. `compress(l, r)` is the first four lanes of one
+permutation of `l || r`, the node of the tree too. The owner tag and the commitment are one
+compression each, kept apart by lane 7: the tag T = 6 for an owner tag, `a2 + 1 · 2^48` (the
+tag CM = 1 above the 48-bit top limb) for a commitment; the statement refuses an asset limb at
+or above its width, so the input of a commitment reads back as one value and one asset. Every
+`H` is the Poseidon2 sponge, started from zero with lane 6 holding the domain tag (NF 2,
+NF_DUMMY 3, NK 4, PK 5) and lane 7 the input length. The pool computes `cm` on chain with
+`commit(t, v, asset)` of a Yul Poseidon2 (`contracts/src/poseidon2`): 15,784 gas of execution,
+which refuses a lane of `t` at or above p, a value at or above `2^61` and a limb past its width
+(`pytest -s contracts/test/test_notes.py -k poseidon2`).
 
 ## The tree
 
@@ -30,8 +36,8 @@ the last 8,192, or the transfer's own new root when it spends a queued leaf it i
 ## Paying a private address
 
 `pay(asset, units, t, payment)` takes the value plus the 0.3% fee from any account, computes
-`cm` and appends it to the queue. `payment` is the 1,186-byte X-Wing ciphertext that carries `r`
-and `v` to the recipient (`core/src/payment`); the pool logs its hash.
+`cm` and appends it to the queue. `payment` is the 1,186-byte X-Wing ciphertext that carries the
+three lanes of `r` and `v` to the recipient (`core/src/payment`); the pool logs its hash.
 
 ## A transfer
 

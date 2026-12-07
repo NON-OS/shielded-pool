@@ -54,7 +54,7 @@ impl Keys {
         sk: Zeroizing<Limbs>,
         x_wing_seed: &Zeroizing<[u8; 32]>,
     ) -> Result<Keys, Error> {
-        if !crate::field::canonical_limbs(&sk) {
+        if !crate::field::canonical_limbs(sk.as_slice()) {
             return Err(Error::Derive);
         }
         let nk = Zeroizing::new(hash::nk(&sk));

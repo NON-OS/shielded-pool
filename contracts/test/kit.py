@@ -30,7 +30,8 @@ ENTRY_POINT_CODEHASH = keccak(ENTRY_POINT_CODE)
 # The Poseidon2 contract the pool hashes a payment's commitment with.
 POSEIDON = os.path.join(SRC, "poseidon2", "runtime.hex")
 POSEIDON_CODE = bytes.fromhex(open(POSEIDON).read().strip()[2:])
-POSEIDON_CODEHASH = keccak(POSEIDON_CODE)
+POSEIDON_CODEHASH = bytes.fromhex("8448c55df8272940a050d80b4b7b1d72f951a41bf48e699a657cbeff2bd70cc1")
+assert keccak(POSEIDON_CODE) == POSEIDON_CODEHASH, "the Poseidon2 runtime is not the pinned one"
 # Where a local node or a genesis places the Poseidon2 runtime.
 POSEIDON_AT = "0x00000000000000000000000000000000005e1d02"
 # The pool's constructor, as a node deploys it.

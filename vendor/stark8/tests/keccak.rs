@@ -31,3 +31,18 @@ fn agrees_with_the_reference_at_every_length() {
         );
     }
 }
+
+#[test]
+fn eight_at_a_time_hashes_as_one_at_a_time() {
+    for len in (0..300).chain([408, 432, 544, 680]) {
+        let msgs: Vec<Vec<u8>> = (0..19u8)
+            .map(|j| (0..len).map(|i| (i as u8).wrapping_mul(31) ^ j).collect())
+            .collect();
+        let refs: Vec<&[u8]> = msgs.iter().map(|m| m.as_slice()).collect();
+        let want: Vec<[u8; 32]> = refs.iter().map(|m| stark8::keccak::keccak256(m)).collect();
+        assert_eq!(stark8::keccak::keccak256_many(&refs), want, "length {len}");
+    }
+    let mixed: Vec<&[u8]> = vec![b"a", b"bb", b"a", b"a", b"a", b"a", b"a", b"a"];
+    let want: Vec<[u8; 32]> = mixed.iter().map(|m| stark8::keccak::keccak256(m)).collect();
+    assert_eq!(stark8::keccak::keccak256_many(&mixed), want, "unequal lengths");
+}

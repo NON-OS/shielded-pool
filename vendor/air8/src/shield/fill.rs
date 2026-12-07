@@ -5,12 +5,12 @@
 //! so each lane's step holds everywhere), the registers, the accumulators
 //! and the range check, the position bounds' segments included.
 
-use super::hash::{Digest, CM, ETH};
+use super::hash::{Digest, ETH};
 use super::layout::*;
 use super::trace::value_chunk;
 use super::values::gap;
 use super::witness::Witness;
-use crate::shield::trace::{head, hi, level, lo, st, State, T};
+use crate::shield::trace::{level, lo, st, State, T};
 use alloc::vec::Vec;
 use stark8::Fp;
 
@@ -18,8 +18,7 @@ fn commit(t: &mut T, w: &Witness, lane: usize, c: usize, j: usize) {
     let o = &w.outputs[j];
     let asset = if j < 2 { w.asset } else { ETH };
     t.wit(lane, c, &o.t, None);
-    let s = t.block(lane, c, st(o.t, head(CM, 8)));
-    t.block(lane, c + 1, st(value_chunk(o.v, &asset), hi(&s)));
+    t.block(lane, c, st(o.t, value_chunk(o.v, &asset)));
 }
 
 pub(super) fn rest(t: &mut T, w: &Witness, acc: &mut [Vec<(usize, Fp, Fp)>; 2]) {
@@ -35,7 +34,6 @@ pub(super) fn rest(t: &mut T, w: &Witness, acc: &mut [Vec<(usize, Fp, Fp)>; 2]) 
     {
         commit(t, w, lane, c, j);
         mark(lane, c);
-        mark(lane, c + 1);
     }
     let (q, z): (&[Digest; 4], Digest) = (&w.queue, [Fp::ZERO; 4]);
     let s = SUB_BLOCK;

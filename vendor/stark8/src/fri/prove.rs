@@ -57,13 +57,21 @@ pub fn prove_with<H: Hash>(
     for l in 0..p.folds() {
         let m = layer.len() / RADIX;
         let id = FRI + l as u8;
-        let tree = Tree::new_with(
-            (0..m)
-                .map(|i| H::leaf(&salted(&salts.salt(id, i), &leaf_row(&gather(&layer, i)))))
-                .collect(),
-            p.log_arity,
-            H::node,
-        );
+        // Leaves in runs of 4096, the runs in parallel (`crate::par`).
+        let leaves = crate::par::map(m.div_ceil(4096), |r| {
+            let idx: Vec<usize> = (r * 4096..((r + 1) * 4096).min(m)).collect();
+            let rows: Vec<Vec<Fp>> = salts
+                .salts(id, &idx)
+                .iter()
+                .zip(&idx)
+                .map(|(s, &i)| salted(s, &leaf_row(&gather(&layer, i))))
+                .collect();
+            H::leaves(&rows.iter().map(|r| r.as_slice()).collect::<Vec<_>>())
+        })
+        .into_iter()
+        .flatten()
+        .collect();
+        let tree = Tree::new_with(leaves, p.log_arity, H::nodes);
         t.absorb_digest(&tree.root());
         roots.push(tree.root());
         commit_nonces.push(t.grind(p.commit_grind));

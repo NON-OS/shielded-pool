@@ -54,7 +54,7 @@ through the EntryPoint's own code.
 
 ## The verifier
 
-The pool verifier is the Yul transfer verifier of NON-OS/STARKs `1923604` behind the thin entry
+The pool verifier is the Yul transfer verifier of NON-OS/STARKs `472ebd1` behind the thin entry
 `contracts/verifier/entry.vy`. The 14 Yul parts and the verifier are the creation code that solc
 0.8.28 builds from `contracts/verifier/yul/src` (`contracts/verifier/yul/build.py`). The entry
 holds the runtime code hash of every part and of the verifier, so its constructor refuses any

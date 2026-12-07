@@ -133,7 +133,7 @@ contract T1Replay {
             if bad { revert(0, 0) }
             let s := absorb(0x942d4829c20adfae5076c38f1843257212f4401acffc75c1ef70bf15b777fa0c, 659)
             mstore(0x1c21, 0xa79c920ecced3373c6505326ad64388ac6849ebb20717de96778ea72348760f2) s := absorb(s, 32)
-            mstore(0x1c21, 0xf3ea33581220f1afb9a8e8886ae48f7cd4b85a06039ce01898131a8fc9f8e589) s := absorb(s, 32)
+            mstore(0x1c21, 0x5df314a8ecc67b3742fcf03c1e07f0962c082daee1b90a7e4b6bff35abcae121) s := absorb(s, 32)
             mstore(0x1c3a, 0) calldatacopy(0x1c21, add(base, 5), 25) s := absorb(s, 32)
             let i := 0
             let a0, a1, a2, _i := draw3(s, 0)

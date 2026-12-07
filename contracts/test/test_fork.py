@@ -112,7 +112,7 @@ def test_fresh_sync_from_chain_data_alone(node):
     for k in range(6):
         n = len(roots) - 1
         kw = {"amount_in": 10**9, "counterparty": me_b} if k == 0 else {}
-        nf0, nf1, rho0 = K.word(), K.word(), [k + 1] * 4
+        nf0, nf1, rho0 = K.word(), K.word(), [k + 1] * 3
         cms = ch.outputs(nk, pk, [9] * 4, nf0, nf1, [k, 100 + k, 200 + k], bytes(20), rho0)
         rec = sr.encode({"insert_index": n, "root_index": max(0, n - 2), "new_root": honest.insert(*cms),
                          "nf0": nf0, "nf1": nf1, "cm0": cms[0], "cm1": cms[1], "cm2": cms[2],

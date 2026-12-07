@@ -3,17 +3,17 @@
 //! Notes: a value in one asset, owned under a one-time owner tag.
 //!
 //! A note of `value` units of `asset` belongs to the holder of the key `pk` when
-//! its commitment is `cm = H_CM(t, value, asset limbs)` with the owner tag
-//! `t = H_T(pk, r)` for a blinding `r` only the holder and the payer know. The
-//! tag is fresh for every note, so no two notes of one holder share anything
-//! public. A note at leaf `position` is spent by revealing its nullifier
+//! its commitment is `cm = compress(t, [value, a0, a1, a2 + 2^48])` with the
+//! owner tag `t = compress(pk, [r0, r1, r2, 6])` for a three-lane blinding `r`
+//! only the holder and the payer know. The tag is fresh for every note, so no
+//! two notes of one holder share anything public. A note at leaf `position` is spent by revealing its nullifier
 //! `H_NF(nk, cm, position)`, which only the holder of `nk` can compute.
 
 pub mod hash;
 
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::field::{Limbs, Word};
+use crate::field::{Blind, Limbs, Word};
 
 /// An asset: the zero address for ETH, the token contract's address otherwise.
 pub type Asset = [u8; 20];
@@ -46,8 +46,8 @@ pub struct Note {
     pub asset: Asset,
     /// Its value in units of 10^9 base units.
     pub value: u64,
-    /// The owner tag's blinding, four limbs below p.
-    pub r: Limbs,
+    /// The blinding of the owner tag, three lanes below p.
+    pub r: Blind,
 }
 
 impl Note {

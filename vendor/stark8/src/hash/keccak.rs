@@ -8,6 +8,7 @@ use crate::fp::Fp;
 use crate::fp3::Fp3;
 use crate::merkle::Digest;
 use crate::transcript::Transcript;
+use alloc::vec::Vec;
 
 pub struct Keccak;
 
@@ -18,6 +19,12 @@ impl Hash for Keccak {
     }
     fn node(children: &[Digest]) -> Digest {
         crate::merkle::node(children)
+    }
+    fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
+        crate::merkle::leaves(rows)
+    }
+    fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
+        crate::merkle::nodes(children, w)
     }
 }
 
@@ -40,6 +47,12 @@ impl Hash for Keccak25 {
     }
     fn node(children: &[Digest]) -> Digest {
         cut(crate::merkle::node(children))
+    }
+    fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
+        crate::merkle::leaves(rows).into_iter().map(cut).collect()
+    }
+    fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
+        crate::merkle::nodes(children, w).into_iter().map(cut).collect()
     }
 }
 

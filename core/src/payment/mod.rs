@@ -3,8 +3,8 @@
 //! What carries a note to its holder.
 //!
 //! A public `pay` carries one payment ciphertext ([`xwing`], 1,186 bytes) with
-//! the recipient's blinding and value. A transfer's record carries the notes
-//! block, 1,234 bytes: the payment ciphertext of output 0 to its recipient,
+//! the three-lane blinding and the value of the note. The record of a transfer
+//! carries the notes block, 1,234 bytes: the payment ciphertext of output 0 to its recipient,
 //! then the outgoing seal ([`seal`], 48 bytes) of all three output values to the
 //! sender. Outputs 1 and 2 are the sender's change; their blindings derive from
 //! the sender's outgoing key and the record, so they need no ciphertext. The

@@ -10,12 +10,22 @@ use super::domain::Domains;
 use crate::air::Air;
 use crate::field::Field;
 use crate::fp::Fp;
+use alloc::vec::Vec;
 use crate::merkle::Digest;
 
 /// `Z_S(x)` for the rows `set` of a trace with generator g.
 pub fn vanishing<F: Field>(set: &[usize], g: Fp, x: F) -> F {
-    set.iter()
-        .fold(F::ONE, |acc, &i| acc * (x - F::from(g.pow(i as u64))))
+    vanishing_at(&roots(set, g), x)
+}
+
+/// The set's points `g^i`, for `vanishing_at`.
+pub fn roots(set: &[usize], g: Fp) -> Vec<Fp> {
+    set.iter().map(|&i| g.pow(i as u64)).collect()
+}
+
+/// `vanishing` from the set's points.
+pub fn vanishing_at<F: Field>(roots: &[Fp], x: F) -> F {
+    roots.iter().fold(F::ONE, |acc, &r| acc * (x - F::from(r)))
 }
 
 /// Whether `air`'s row constraints are well formed on `d`: every set

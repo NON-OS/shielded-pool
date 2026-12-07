@@ -46,6 +46,21 @@ pub fn limbs(v: &Value) -> [u64; 4] {
     nums(v).try_into().unwrap()
 }
 
+/// A three-lane blinding.
+pub fn blind(v: &Value) -> [u64; 3] {
+    nums(v).try_into().unwrap()
+}
+
+/// The 20-byte address of three asset limbs (56, 56 and 48 bits, low first).
+pub fn address(v: &Value) -> [u8; 20] {
+    let [a0, a1, a2]: [u64; 3] = nums(v).try_into().unwrap();
+    let a = u128::from(a0) | u128::from(a1) << 56;
+    let mut out = [0u8; 20];
+    out[..6].copy_from_slice(&a2.to_be_bytes()[2..]);
+    out[6..].copy_from_slice(&a.to_be_bytes()[2..]);
+    out
+}
+
 /// The keys of account 0 of a phrase.
 pub fn keys(phrase: &str) -> Keys {
     let seed = Phrase::parse(phrase).unwrap().seed("").unwrap();

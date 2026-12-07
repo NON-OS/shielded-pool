@@ -18,6 +18,9 @@ pub const P: u64 = stark8::fp::P;
 /// A digest's four limbs, low first, each below p.
 pub type Limbs = [u64; 4];
 
+/// The blinding of an owner tag: three lanes, each below p (192 bits).
+pub type Blind = [u64; 3];
+
 /// A 32-byte word as the pool stores it.
 pub type Word = [u8; 32];
 
@@ -40,7 +43,7 @@ pub fn from_word(word: &Word) -> Limbs {
 }
 
 /// Whether every limb is below p.
-pub fn canonical_limbs(limbs: &Limbs) -> bool {
+pub fn canonical_limbs(limbs: &[u64]) -> bool {
     limbs.iter().all(|&l| l < P)
 }
 
@@ -77,7 +80,17 @@ pub fn random_bytes<const N: usize>() -> Result<[u8; N], Error> {
 
 /// Four uniform field elements, by rejection: a draw at or above p is drawn again.
 pub fn random_limbs() -> Result<Limbs, Error> {
-    let mut out = [0u64; 4];
+    random_lanes()
+}
+
+/// A fresh blinding: three uniform field elements, by rejection.
+pub fn random_blind() -> Result<Blind, Error> {
+    random_lanes()
+}
+
+/// `N` uniform field elements, by rejection: a draw at or above p is drawn again.
+fn random_lanes<const N: usize>() -> Result<[u64; N], Error> {
+    let mut out = [0u64; N];
     for limb in out.iter_mut() {
         *limb = loop {
             let x = u64::from_be_bytes(random_bytes::<8>()?);

@@ -11,6 +11,7 @@ const EPSILON: u64 = 0xFFFF_FFFF;
 
 /// A field element in canonical form.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug, Hash)]
+#[repr(transparent)]
 pub struct Fp(u64);
 
 impl Fp {
