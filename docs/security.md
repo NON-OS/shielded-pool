@@ -43,23 +43,19 @@ Over every state a run of the pool reaches ([formal/](../formal/)):
 
 | Theorem | Statement |
 |---|---|
-| `ShieldedPool.Pool.money` | for every asset, the pool holds exactly the value of the notes not spent |
-| `ShieldedPool.Pool.no_double_spend` | no nullifier is marked twice |
-| `ShieldedPool.Pool.queue_in_order` | the leaves inserted are a prefix of the leaves paid, in order |
-| `ShieldedPool.Pool.at_most_four` | a subtree takes at most four queued leaves |
-| `ShieldedPool.Pool.subtrees_in_range` | every subtree index is below `2^29` |
-| `ShieldedPool.Pool.no_privilege` | no call depends on its caller |
-| `ShieldedPool.Ring.push_full` | a push to a full ring of 4,096 slots is refused |
+| `ShieldedPool.Contract.money` | each asset held is the value of the notes not spent, plus fees, plus credits |
+| `ShieldedPool.Contract.no_double_spend` | no nullifier is marked twice |
+| `ShieldedPool.Contract.pending_exact` | an index is pending exactly while it is paid and not inserted |
+| `ShieldedPool.Contract.inserted_once` | no index is inserted twice |
+| `ShieldedPool.Contract.leaves_paid` | the leaves a settlement inserts are paid commitments it names, at most four |
+| `ShieldedPool.Contract.count_in_range` | the count of inserted subtrees is at most the subtrees of the tree |
+| `ShieldedPool.Contract.no_privilege` | no call depends on its caller |
+| `ShieldedPool.Contract.liveness` | a settlement naming one pending index inserts it, whatever else is pending |
 
-Each depends only on the Lean axioms `propext` and `Quot.sound`.
-
-The Lean model still describes the ordered queue: a ring of 4,096 slots (`queue_in_order`,
-`Ring.push_full`), and its remodel as the indexed map belongs to `formal/`. The queue of the
-contract is the indexed map of [protocol.md](protocol.md#the-queue), with no order and no bound,
-which the model does not describe; for it, the checks are
-`contracts/test/test_queue.py` (each index inserted once, a repeated, unpaid or fifth index
-refused, the leaves in the order named) and the conservation model of
-`contracts/test/test_conservation.py`, which holds the pending notes as a set.
+Each depends only on the Lean axioms `propext` and `Quot.sound`. The model reads the queue as
+the indexed map of [protocol.md](protocol.md#the-queue), with no order and no bound; its
+empirical counterparts are `contracts/test/test_queue.py`, `contracts/test/test_liveness.py`
+and `contracts/test/test_conservation.py`.
 
 ## Privacy, stated exactly
 

@@ -2,21 +2,24 @@
 # The pool contract, call by call
 
 `contracts/src/ShieldedPool.vy` read as a state machine over its storage:
-the queue of `queue.vy`, a ring of 4,096 slots with `head` and `tail`
-(`ShieldedPool.Ring.R`), the nullifiers of `spend.vy`, the count of
+the queue of `queue.vy` (`ShieldedPool.Queue.Q`: the commitment pending at
+each index, and the tail), the nullifiers of `spend.vy`, the count of
 `ring.vy`, the fees of `fee.vy` and the credits of `payout.vy`, with the
-holding of each asset in base units, and three ghosts: the queue the ring
-holds (`ShieldedPool.Queue.Q`), the notes not spent and the commitments
-paid, in order. Each external call is one constructor of
-`Call`, each `assert` a condition of its step; `none` is a revert.
+holding of each asset in base units, and three ghosts: the notes not spent,
+the commitment each payment wrote at its index, and the indices inserted,
+in order. Each external call is one constructor of `Call`, each `assert` a
+condition of its step; `none` is a revert.
 
 * `pay`: the value and 0.3% on top come in, the fee accrues and the
-  commitment is queued (`queue.push`), refused when the ring is full.
+  commitment is written at the next index (`queue.push`). A commitment of
+  the zero word would be a Poseidon2 preimage of zero, which no payer can
+  find; the model takes that as the condition `cm ≠ 0`.
 * `settle`: `transfer.open` spends both nullifiers through `spend.spend`, so
   a record naming one nullifier twice reverts at the second, and checks
-  `n == count` with `n < 2^29` (`record.index_ok`); `queue.take(k)` reads up
-  to four queued words into the statement; `ring.push` counts the insert. A
-  deposit and its fee come in, the fee on a payout accrues, the payout goes
+  `n == count` with `n < 2^(DEPTH - 3)` (`record.index_ok`, `tree.vy`);
+  `queue.take(idx)` reads the commitments at up to four named pending
+  indices into the statement and clears them; `ring.push` counts the insert.
+  A deposit and its fee come in, the fee on a payout accrues, the payout goes
   out or, refused, is credited, and relay and tip go out in ETH.
 * `validateUserOp`: the same with no deposit and the payout credited.
 * `claim`, `send_fees`: a credit, or the fees of an asset but one base
@@ -30,13 +33,12 @@ is the choice of the recipient and enters as the argument `sent`.
 
 `ShieldedPool.ContractRun` proves what every run keeps.
 -/
-import ShieldedPool.PoolRun
-import ShieldedPool.Ring
+import ShieldedPool.Notes
+import ShieldedPool.Queue
 
 namespace ShieldedPool.Contract
 
-open ShieldedPool.Pool (Note Note.asset Note.value valueOf subBag removeAll bumpA valueOf_append
-  removeAll_val)
+open ShieldedPool.Notes
 open ShieldedPool.Queue (Q)
 
 /-- `record.UNIT`: base units per unit of note value. -/
@@ -45,8 +47,12 @@ def UNIT : Nat := 1000000000
 /-- The zero address: ETH. -/
 abbrev ETH : Nat := 0
 
-/-- `record.index_ok`: the subtrees of a height-32 tree. -/
-def INDEX_LIMIT : Nat := 2 ^ 29
+/-- `tree.DEPTH`: the height of the note tree. -/
+def DEPTH : Nat := 32
+
+/-- `tree.INDEX_LIMIT`: the 8-leaf subtrees of the tree, the bound
+    `record.index_ok` holds every subtree index below. -/
+def INDEX_LIMIT : Nat := 2 ^ (DEPTH - 3)
 
 /-- `fee.of`: 0.3% of a public amount. -/
 def cut (a : Nat) : Nat := a * 30 / 10000
@@ -70,9 +76,7 @@ def dropTo (to a : Nat) : List Credit → List Credit
   | c :: l => if c.1 = to ∧ c.2.1 = a then dropTo to a l else c :: dropTo to a l
 
 structure S where
-  /-- `queue.vy`: `ring`, `head`, `tail`. -/
-  queue : Ring.R
-  /-- Ghost: the queue the ring holds. -/
+  /-- `queue.vy`: `queued`, `tail`. -/
   q : Q
   spent : List Nat
   count : Nat
@@ -82,10 +86,12 @@ structure S where
   hold : Nat → Nat
   /-- Ghost: the notes not spent. -/
   notes : List Note
-  /-- Ghost: every commitment paid, in the order paid. -/
-  paid : List Nat
+  /-- Ghost: the commitment each payment wrote at its index. -/
+  paidCm : Nat → Nat
+  /-- Ghost: the indices inserted, in order. -/
+  ins : List Nat
 
-def S.empty : S := ⟨⟨fun _ => 0, 0, 0⟩, ⟨fun _ => 0, 0, 0⟩, [], 0, fun _ => 0, [], fun _ => 0, [], []⟩
+def S.empty : S := ⟨⟨fun _ => 0, 0⟩, [], 0, fun _ => 0, [], fun _ => 0, [], fun _ => 0, []⟩
 
 /-- `spend.spend(nf)`. -/
 def spend (sp : List Nat) (nf : Nat) : Option (List Nat) :=
@@ -144,16 +150,16 @@ def outflow (r : Rec) (sent : Bool) (b : Nat) : Nat :=
     (if b = ETH then (r.relay + r.tip) * UNIT else 0)
 
 /-- The state after a settlement, its checks passed. -/
-def settled (s : S) (r : Rec) (sp : List Nat) (queue : Ring.R) (k : Nat) (sent : Bool) : S :=
-  { queue := queue, q := { s.q with head := s.q.head + k }, spent := sp, count := s.count + 1,
+def settled (s : S) (r : Rec) (sp : List Nat) (q : Q) (idx : List Nat) (sent : Bool) : S :=
+  { q := q, spent := sp, ins := s.ins ++ idx, paidCm := s.paidCm, count := s.count + 1,
     fees := bumpA s.fees r.asset (cut (r.aIn * UNIT) + cut (r.aOut * UNIT)),
     owed := if sent then s.owed else (r.who, r.asset, r.aOut * UNIT - cut (r.aOut * UNIT)) :: s.owed,
     hold := fun b => s.hold b + inflow r b - outflow r sent b,
-    notes := r.outs ++ removeAll r.ins s.notes, paid := s.paid }
+    notes := r.outs ++ removeAll r.ins s.notes }
 
-/-- `settle(record, proof, payee, k)`; `sent` is whether the payout was
+/-- `settle(record, call, payee, idx)`; `sent` is whether the payout was
     accepted. -/
-def settle (s : S) (r : Rec) (k : Nat) (sent : Bool) : Option S :=
+def settle (s : S) (r : Rec) (idx : List Nat) (sent : Bool) : Option S :=
   match spend s.spent r.nf0 with
   | none => none
   | some sp =>
@@ -161,32 +167,30 @@ def settle (s : S) (r : Rec) (k : Nat) (sent : Bool) : Option S :=
     | none => none
     | some sp' =>
       if s.count < INDEX_LIMIT ∧ r.proved s then
-        match Ring.take s.queue k with
+        match Queue.take s.q idx with
         | none => none
-        | some (_, queue) => some (settled s r sp' queue k sent)
+        | some (_, q) => some (settled s r sp' q idx sent)
       else none
 
 inductive Call
   | pay (cm asset units : Nat)
-  | settle (r : Rec) (k : Nat) (sent : Bool)
-  | validate (r : Rec) (k : Nat)
+  | settle (r : Rec) (idx : List Nat) (sent : Bool)
+  | validate (r : Rec) (idx : List Nat)
   | claim (to a : Nat)
   | sendFees (a : Nat)
   | stake
 
 def step (s : S) : Call → Option S
   | .pay cm asset units =>
-    match Ring.push s.queue cm with
-    | none => none
-    | some queue =>
-      if 0 < units ∧ units < 2 ^ 61 then
-        some { s with queue := queue, q := Queue.push s.q cm, paid := s.paid ++ [cm],
-                      fees := bumpA s.fees asset (cut (units * UNIT)),
-                      hold := bumpA s.hold asset (units * UNIT + cut (units * UNIT)),
-                      notes := (cm, asset, units) :: s.notes }
-      else none
-  | .settle r k sent => settle s r k sent
-  | .validate r k => if r.aIn = 0 ∧ 0 < r.aOut then settle s r k false else none
+    if 0 < units ∧ units < 2 ^ 61 ∧ cm ≠ 0 then
+      some { s with q := Queue.push s.q cm,
+                    paidCm := fun j => if j = s.q.tail then cm else s.paidCm j,
+                    fees := bumpA s.fees asset (cut (units * UNIT)),
+                    hold := bumpA s.hold asset (units * UNIT + cut (units * UNIT)),
+                    notes := (cm, asset, units) :: s.notes }
+    else none
+  | .settle r idx sent => settle s r idx sent
+  | .validate r idx => if r.aIn = 0 ∧ 0 < r.aOut then settle s r idx false else none
   | .claim to a =>
     if 0 < owedTo to a s.owed then
       some { s with owed := dropTo to a s.owed,

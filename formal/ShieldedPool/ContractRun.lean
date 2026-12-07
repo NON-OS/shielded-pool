@@ -3,21 +3,31 @@
 
 Over every state a run reaches (`Reach`):
 
+* `pending_exact`: an index is pending (its slot non-zero) exactly while it
+  is paid and not inserted, and a pending slot holds the commitment its
+  payment wrote;
+* `inserted_paid`, `inserted_once`: every inserted index was paid, and none
+  is inserted twice;
+* `leaves_paid`: the leaf words a settlement inserts are the commitments
+  paid at the indices it names, none inserted before, at most four; none is
+  invented;
 * `money`: each asset held is exactly `10^9` times the value of the notes
-  not spent in it, plus its accrued fees, plus its credits.
-* `queue_in_order`: the commitments inserted are a prefix of those paid.
-* `no_double_spend`: no nullifier is marked twice.
-* `count_in_range`: the count of inserted subtrees stays at most `2^29`.
-* `take_at_most_four`, `same_nullifier_refused`: a settlement inserts at
-  most four queued commitments, and a record with one nullifier twice
-  reverts.
+  not spent in it, plus its accrued fees, plus its credits;
+* `no_double_spend`, `same_nullifier_refused`: no nullifier is marked twice,
+  and a record naming one twice reverts;
+* `count_in_range`: the count of inserted subtrees stays at most
+  `INDEX_LIMIT`;
+* `no_privilege`: no call takes a caller;
+* `liveness`: from any reachable state, a settlement that names one pending
+  index succeeds and inserts it, whatever else is pending, given what the
+  contract asks of the call itself: the tree not full, two fresh distinct
+  nullifiers, and a record whose proof holds at that state.
 -/
 import ShieldedPool.Contract
 
 namespace ShieldedPool.Contract
 
-open ShieldedPool.Pool (Note Note.asset Note.value valueOf subBag removeAll bumpA valueOf_append
-  removeAll_val)
+open ShieldedPool.Notes
 open ShieldedPool.Queue (Q)
 
 theorem owed_split (to a b : Nat) : ∀ l : List Credit,
@@ -36,9 +46,10 @@ theorem owed_split (to a b : Nat) : ∀ l : List Credit,
       · simp only [if_neg hab] at ih ⊢; omega
 
 structure Inv' (s : S) : Prop where
-  rel : Ring.Rel s.queue s.q
-  order : s.q.head ≤ s.q.tail
-  queue : s.q.done ++ s.q.pend = s.paid
+  qcm : ∀ j, s.q.queued j ≠ 0 → j < s.q.tail ∧ s.q.queued j = s.paidCm j ∧ j ∉ s.ins
+  pend : ∀ j, j < s.q.tail → j ∉ s.ins → s.q.queued j ≠ 0
+  insb : ∀ j ∈ s.ins, j < s.q.tail
+  insn : s.ins.Nodup
   nodup : s.spent.Nodup
   count : s.count ≤ INDEX_LIMIT
   money : ∀ b, s.hold b = UNIT * valueOf b s.notes + s.fees b + owedIn b s.owed
@@ -56,38 +67,37 @@ theorem spend_nodup {sp sp' : List Nat} {nf : Nat} (V : sp.Nodup) (h : spend sp 
   exact List.nodup_append.2 ⟨V, List.nodup_cons.2 ⟨List.not_mem_nil, List.nodup_nil⟩, fun x hx y hy e => by
     simp at hy; subst hy; subst e; exact hn hx⟩
 
-/-- A take from the ring is the take of the queue it holds, which moves the
-    head by `k`. -/
-theorem ring_take {r r' : Ring.R} {q : Q} {k : Nat} {out : List Nat} (h : Ring.Rel r q)
-    (e : Ring.take r k = some (out, r')) :
-    Queue.take q k = some (out, { q with head := q.head + k }) ∧
-      Ring.Rel r' { q with head := q.head + k } := by
-  obtain ⟨q', hq, hrel⟩ := Ring.take_refines h e
-  have : q' = { q with head := q.head + k } := by
-    unfold Queue.take at hq
-    split at hq
-    · obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj hq); rfl
-    · cases hq
-  subst this
-  exact ⟨hq, hrel⟩
-
 /-- **A settlement, its checks passed, keeps the invariant.** -/
-theorem settled_inv {s : S} {r : Rec} {sp sp' : List Nat} {r' : Ring.R} {k : Nat} {sent : Bool}
-    {out : List Nat} (V : Inv' s) (h0 : spend s.spent r.nf0 = some sp)
+theorem settled_inv {s : S} {r : Rec} {sp sp' : List Nat} {q' : Q} {idx out : List Nat}
+    {sent : Bool} (V : Inv' s) (h0 : spend s.spent r.nf0 = some sp)
     (h1 : spend sp r.nf1 = some sp') (hc : s.count < INDEX_LIMIT) (hp : r.proved s)
-    (hT : Ring.take s.queue k = some (out, r')) : Inv' (settled s r sp' r' k sent) := by
-  obtain ⟨ht, hrel⟩ := ring_take V.rel hT
-  show Inv' { settled s r sp' r' k sent with q := { s.q with head := s.q.head + k } }
-  generalize ({ s.q with head := s.q.head + k } : Q) = q' at ht hrel ⊢
-  obtain ⟨-, -, -, hd, hpd⟩ := Queue.take_refines V.order ht
-  have hord : q'.head ≤ q'.tail := by
-    unfold Queue.take at ht
-    split at ht
-    · rename_i c; obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj ht); show s.q.head + k ≤ s.q.tail; omega
-    · cases ht
-  refine ⟨hrel, hord, ?_, spend_nodup (spend_nodup V.nodup h0) h1, by show s.count + 1 ≤ _; omega, ?_⟩
-  · show q'.done ++ q'.pend = s.paid
-    rw [hd, hpd, List.append_assoc, List.take_append_drop, V.queue]
+    (ht : Queue.take s.q idx = some (out, q')) : Inv' (settled s r sp' q' idx sent) := by
+  obtain ⟨-, hn, hpd, -, htl, hq⟩ := Queue.take_ok ht
+  refine ⟨?_, ?_, ?_, ?_, spend_nodup (spend_nodup V.nodup h0) h1,
+    by show s.count + 1 ≤ _; omega, ?_⟩
+  · intro j hj
+    show j < q'.tail ∧ q'.queued j = s.paidCm j ∧ j ∉ s.ins ++ idx
+    change q'.queued j ≠ 0 at hj
+    rw [hq j] at hj ⊢
+    by_cases e : j ∈ idx
+    · rw [if_pos e] at hj; exact absurd rfl hj
+    · rw [if_neg e] at hj ⊢
+      obtain ⟨a, b, c⟩ := V.qcm j hj
+      exact ⟨htl ▸ a, b, fun m => (List.mem_append.1 m).elim c e⟩
+  · intro j hj hni
+    show q'.queued j ≠ 0
+    have hni' : j ∉ s.ins := fun m => hni (List.mem_append_left _ m)
+    have hnx : j ∉ idx := fun m => hni (List.mem_append_right _ m)
+    rw [hq j, if_neg hnx]
+    exact V.pend j (htl ▸ hj) hni'
+  · intro j hj
+    show j < q'.tail
+    rw [htl]
+    rcases List.mem_append.1 hj with hj | hj
+    · exact V.insb j hj
+    · exact (V.qcm j (hpd j hj)).1
+  · show (s.ins ++ idx).Nodup
+    exact List.nodup_append.2 ⟨V.insn, hn, fun x hx y hy e => (V.qcm y (hpd y hy)).2.2 (e ▸ hx)⟩
   · intro b
     have hm := V.money b
     have hr := removeAll_val b r.ins s.notes hp.1
@@ -108,8 +118,8 @@ theorem settled_inv {s : S} {r : Rec} {sp sp' : List Nat} {r' : Ring.R} {k : Nat
       | (simp only [if_neg hA, if_neg (Ne.symm hA), if_pos hE] at hm hb ⊢; omega)
       | (simp only [if_neg hA, if_neg (Ne.symm hA), if_neg hE] at hm hb ⊢; omega)
 
-theorem settle_inv {s s' : S} {r : Rec} {k : Nat} {sent : Bool} (V : Inv' s)
-    (h : settle s r k sent = some s') : Inv' s' := by
+theorem settle_inv {s s' : S} {r : Rec} {idx : List Nat} {sent : Bool} (V : Inv' s)
+    (h : settle s r idx sent = some s') : Inv' s' := by
   unfold settle at h
   split at h
   · cases h
@@ -121,7 +131,7 @@ theorem settle_inv {s s' : S} {r : Rec} {k : Nat} {sent : Bool} (V : Inv' s)
       · rename_i hc
         split at h
         · cases h
-        · rename_i out r' ht
+        · rename_i out q' ht
           cases h
           exact settled_inv V h0 h1 hc.1 hc.2 ht
       · cases h
@@ -132,14 +142,31 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
   | pay cm asset units =>
     simp only [step] at h
     split at h
-    · cases h
-    rename_i queue hpush
-    split at h
-    · cases h
-      obtain ⟨hdone, hpend⟩ := Queue.push_refines s.q cm V.order
-      refine ⟨Ring.push_refines V.rel hpush, by simp only [Queue.push]; have := V.order; omega, ?_, V.nodup, V.count, fun b => ?_⟩
-      · show (Queue.push s.q cm).done ++ (Queue.push s.q cm).pend = s.paid ++ [cm]
-        rw [hdone, hpend, ← List.append_assoc, V.queue]
+    · rename_i hu
+      cases h
+      have hcm : cm ≠ 0 := hu.2.2
+      refine ⟨?_, ?_, ?_, V.insn, V.nodup, V.count, fun b => ?_⟩
+      · intro j hj
+        show j < s.q.tail + 1 ∧ (if j = s.q.tail then cm else s.q.queued j) =
+          (if j = s.q.tail then cm else s.paidCm j) ∧ j ∉ s.ins
+        change (if j = s.q.tail then cm else s.q.queued j) ≠ 0 at hj
+        by_cases e : j = s.q.tail
+        · subst e
+          exact ⟨by omega, by simp, fun m => by have := V.insb _ m; omega⟩
+        · rw [if_neg e] at hj
+          obtain ⟨a, b, c⟩ := V.qcm j hj
+          simp only [if_neg e]
+          exact ⟨by omega, b, c⟩
+      · intro j hj hni
+        show (if j = s.q.tail then cm else s.q.queued j) ≠ 0
+        by_cases e : j = s.q.tail
+        · rw [if_pos e]; exact hcm
+        · rw [if_neg e]
+          change j < s.q.tail + 1 at hj
+          exact V.pend j (by omega) hni
+      · intro j hj
+        show j < s.q.tail + 1
+        have := V.insb j hj; omega
       · have hm := V.money b
         show bumpA s.hold asset (units * UNIT + cut (units * UNIT)) b =
           UNIT * valueOf b ((cm, asset, units) :: s.notes) + bumpA s.fees asset (cut (units * UNIT)) b +
@@ -149,8 +176,8 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
         · subst e; simp only [↓reduceIte] at hm ⊢; omega
         · simp only [e, Ne.symm e, ↓reduceIte] at hm ⊢; omega
     · cases h
-  | settle r k sent => exact settle_inv V h
-  | validate r k =>
+  | settle r idx sent => exact settle_inv V h
+  | validate r idx =>
     simp only [step] at h
     split at h
     · exact settle_inv V h
@@ -159,7 +186,7 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
     simp only [step] at h
     split at h
     · cases h
-      refine ⟨V.rel, V.order, V.queue, V.nodup, V.count, fun b => ?_⟩
+      refine ⟨V.qcm, V.pend, V.insb, V.insn, V.nodup, V.count, fun b => ?_⟩
       have hm := V.money b
       have ho := owed_split to a b s.owed
       show (if b = a then s.hold b - owedTo to a s.owed else s.hold b) =
@@ -173,7 +200,7 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
     split at h
     · rename_i hf
       cases h
-      refine ⟨V.rel, V.order, V.queue, V.nodup, V.count, fun b => ?_⟩
+      refine ⟨V.qcm, V.pend, V.insb, V.insn, V.nodup, V.count, fun b => ?_⟩
       have hm := V.money b
       show (if b = a then s.hold b - (s.fees a - 1) else s.hold b) =
         UNIT * valueOf b s.notes + (if b = a then 1 else s.fees b) + owedIn b s.owed
@@ -185,8 +212,9 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
 
 theorem reach_inv {s : S} (h : Reach s) : Inv' s := by
   induction h with
-  | init => exact ⟨⟨rfl, rfl, Nat.le_refl _, Nat.zero_le _, fun _ _ h => absurd h (Nat.not_lt_zero _)⟩,
-      Nat.le_refl _, rfl, List.nodup_nil, Nat.zero_le _, fun _ => rfl⟩
+  | init =>
+    refine ⟨fun j hj => absurd rfl hj, fun j hj => absurd hj (Nat.not_lt_zero _),
+      fun j hj => (by cases hj), List.nodup_nil, List.nodup_nil, Nat.zero_le _, fun _ => rfl⟩
   | step _ _ hk ih => exact step_inv ih hk
 
 /-- **Money**: each asset held is `10^9` times the value of the notes not
@@ -195,19 +223,56 @@ theorem money {s : S} (h : Reach s) (b : Nat) :
     s.hold b = UNIT * valueOf b s.notes + s.fees b + owedIn b s.owed :=
   (reach_inv h).money b
 
-/-- **The queue is inserted once and in order.** -/
-theorem queue_in_order {s : S} (h : Reach s) : s.q.done <+: s.paid :=
-  ⟨s.q.pend, (reach_inv h).queue⟩
+/-- **An index is pending exactly while it is paid and not inserted**, and a
+    pending slot holds the commitment its payment wrote. -/
+theorem pending_exact {s : S} (h : Reach s) (j : Nat) :
+    (s.q.queued j ≠ 0 ↔ j < s.q.tail ∧ j ∉ s.ins) ∧
+      (s.q.queued j ≠ 0 → s.q.queued j = s.paidCm j) :=
+  ⟨⟨fun hj => ⟨((reach_inv h).qcm j hj).1, ((reach_inv h).qcm j hj).2.2⟩,
+    fun ⟨a, b⟩ => (reach_inv h).pend j a b⟩, fun hj => ((reach_inv h).qcm j hj).2.1⟩
+
+/-- **Every inserted index was paid.** -/
+theorem inserted_paid {s : S} (h : Reach s) : ∀ j ∈ s.ins, j < s.q.tail := (reach_inv h).insb
+
+/-- **No index is inserted twice.** -/
+theorem inserted_once {s : S} (h : Reach s) : s.ins.Nodup := (reach_inv h).insn
 
 /-- **No nullifier is marked twice.** -/
 theorem no_double_spend {s : S} (h : Reach s) : s.spent.Nodup := (reach_inv h).nodup
 
-/-- **The count of inserted subtrees is at most `2^29`.** -/
+/-- **The count of inserted subtrees is at most `INDEX_LIMIT`.** -/
 theorem count_in_range {s : S} (h : Reach s) : s.count ≤ INDEX_LIMIT := (reach_inv h).count
 
+/-- **The leaves a settlement inserts are paid commitments**: at most four
+    indices, distinct, each paid and none inserted before, and the leaf words
+    are the commitments paid there, zero past the last. -/
+theorem leaves_paid {s s' : S} {r : Rec} {idx : List Nat} {sent : Bool} (h : Reach s)
+    (e : settle s r idx sent = some s') :
+    idx.length ≤ 4 ∧ idx.Nodup ∧ (∀ i ∈ idx, i < s.q.tail ∧ i ∉ s.ins) ∧
+      ∃ out q', Queue.take s.q idx = some (out, q') ∧
+        out = idx.map s.paidCm ++ List.replicate (4 - idx.length) 0 ∧ s'.ins = s.ins ++ idx := by
+  have V := reach_inv h
+  unfold settle at e
+  split at e
+  · cases e
+  · split at e
+    · cases e
+    · split at e
+      · split at e
+        · cases e
+        · rename_i out q' ht
+          cases e
+          obtain ⟨hk, hn, hpd, ho, -, -⟩ := Queue.take_ok ht
+          refine ⟨hk, hn, fun i hi => ⟨(V.qcm i (hpd i hi)).1, (V.qcm i (hpd i hi)).2.2⟩,
+            out, q', ht, ?_, rfl⟩
+          rw [ho]
+          congr 1
+          exact List.map_congr_left (fun i hi => (V.qcm i (hpd i hi)).2.1)
+      · cases e
+
 /-- **A record naming one nullifier twice reverts.** -/
-theorem same_nullifier_refused (s : S) (r : Rec) (k : Nat) (sent : Bool) (e : r.nf0 = r.nf1) :
-    settle s r k sent = none := by
+theorem same_nullifier_refused (s : S) (r : Rec) (idx : List Nat) (sent : Bool) (e : r.nf0 = r.nf1) :
+    settle s r idx sent = none := by
   unfold settle
   split
   · rfl
@@ -216,23 +281,34 @@ theorem same_nullifier_refused (s : S) (r : Rec) (k : Nat) (sent : Bool) (e : r.
     rw [show spend (s.spent ++ [r.nf0]) r.nf1 = none by
       unfold spend; rw [if_pos (by rw [← e]; simp)]]
 
-/-- **A settlement inserts at most four queued commitments.** -/
-theorem take_at_most_four {s s' : S} {r : Rec} {k : Nat} {sent : Bool} (V : Inv' s)
-    (h : settle s r k sent = some s') : s'.q.done.length ≤ s.q.done.length + 4 := by
-  unfold settle at h
-  split at h
-  · cases h
-  · split at h
-    · cases h
-    · split at h
-      · split at h
-        · cases h
-        · rename_i out r' hT
-          cases h
-          obtain ⟨ht, -⟩ := ring_take V.rel hT
-          obtain ⟨hk, -, -, hd, -⟩ := Queue.take_refines V.order ht
-          show ({ s.q with head := s.q.head + k } : Q).done.length ≤ _
-          rw [hd, List.length_append, List.length_take]; omega
-      · cases h
+/-- **Liveness**: from any reachable state, a settlement that names one
+    pending index succeeds and inserts it, whatever else is pending. What it
+    needs is what the contract asks of the call itself: the tree not full,
+    two fresh distinct nullifiers, and a record whose proof holds at this
+    state (built at this count, so not stale). -/
+theorem liveness {s : S} (h : Reach s) (i : Nat) (hi : i < s.q.tail) (hni : i ∉ s.ins)
+    (r : Rec) (sent : Bool) (hc : s.count < INDEX_LIMIT) (h0 : r.nf0 ∉ s.spent)
+    (h1 : r.nf1 ∉ s.spent) (hne : r.nf0 ≠ r.nf1) (hp : r.proved s) :
+    ∃ s', settle s r [i] sent = some s' ∧ i ∈ s'.ins := by
+  have V := reach_inv h
+  obtain ⟨out, q', ht⟩ := Queue.take_some s.q [i] (by show 1 ≤ 4; omega) (List.nodup_cons.2 ⟨List.not_mem_nil, List.nodup_nil⟩)
+    (fun j hj => by rw [List.mem_singleton.1 hj]; exact V.pend i hi hni)
+  have e0 : spend s.spent r.nf0 = some (s.spent ++ [r.nf0]) := by unfold spend; rw [if_neg h0]
+  have e1 : spend (s.spent ++ [r.nf0]) r.nf1 = some (s.spent ++ [r.nf0] ++ [r.nf1]) := by
+    unfold spend
+    rw [if_neg (by simp only [List.mem_append, List.mem_singleton, not_or]; exact ⟨h1, Ne.symm hne⟩)]
+  refine ⟨settled s r (s.spent ++ [r.nf0] ++ [r.nf1]) q' [i] sent, ?_, ?_⟩
+  · unfold settle
+    rw [e0]
+    simp only [e1, if_pos (And.intro hc hp), ht]
+  · show i ∈ s.ins ++ [i]
+    simp
+
+/-- **No privilege**: no call takes a caller, and the state holds no owner,
+    parameter or pause, so two states that agree field by field answer every
+    call alike. -/
+theorem no_privilege (s : S) (k : Call) :
+    step s k = step ⟨s.q, s.spent, s.count, s.fees, s.owed, s.hold, s.notes, s.paidCm, s.ins⟩ k :=
+  rfl
 
 end ShieldedPool.Contract
