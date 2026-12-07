@@ -2,9 +2,10 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """The ghost ledger test_conservation.py checks the pool against: a
-pool with the stand-in verifier, the notes, queued payments, spent
-nullifiers and fees the model holds, and the steps that keep it in line
-with each settlement. REJECTER refuses every ETH payment, so a payout to it
+pool with the stand-in verifier, the notes, the pending payments (a set,
+by queue index), spent nullifiers and fees the model holds, and the steps
+that keep it in line with each settlement, which inserts the pending notes
+it names. REJECTER refuses every ETH payment, so a payout to it
 is credited."""
 
 import boa
@@ -43,7 +44,8 @@ class Ledger(RuleBasedStateMachine):
         self.out_eth = 0  # ETH that left the pool to anyone, by record or claim
         self.fees = {ETH: 0, self.tok: 0}  # fees the pool holds, by the model
         self.sent = {ETH: 0, self.tok: 0}  # fees the receiver has been sent
-        self.queue = []  # paid notes not yet in the tree: (asset, value in units)
+        self.queue = {}  # paid notes not yet in the tree: queue index -> (asset, value in units)
+        self.paid = 0  # payments made: the tail of the pool
 
     def teardown(self):
         self.anchor.__exit__(None, None, None)
@@ -57,13 +59,15 @@ class Ledger(RuleBasedStateMachine):
         raw[sr.span("nf0")], raw[sr.span("nf1")] = nfs[0], nfs[1]
         return bytes(raw), nfs
 
-    def _settle(self, raw, value=0, payee=None):
-        k = min(4, len(self.queue))
-        K.settle(self.pool, raw, k=k, payee=payee or self.me, value=value)
+    def _settle(self, raw, value=0, payee=None, idx=None):
+        """Settles `raw` inserting the pending notes at `idx`; by default the
+        pending ones with the highest indices, up to four, highest first."""
+        idx = sorted(self.queue, reverse=True)[:4] if idx is None else idx
+        K.settle(self.pool, raw, idx=idx, payee=payee or self.me, value=value)
         K.new_tx()
-        for asset, v in self.queue[:k]:
+        for i in idx:
+            asset, v = self.queue.pop(i)
             self.notes[asset].append((self._nf(), v))
-        del self.queue[:k]
     def _apply(self, nfs, ins, asset, outs):
         for n, _ in ins:
             self.notes[asset].remove((n, _))
@@ -73,4 +77,4 @@ class Ledger(RuleBasedStateMachine):
 
     def _pending(self, asset):
         """Value paid into the pool and not yet an unspent note."""
-        return sum(v for a, v in self.queue if a == asset)
+        return sum(v for a, v in self.queue.values() if a == asset)

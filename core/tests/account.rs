@@ -19,7 +19,7 @@
 mod common;
 
 use common::{arr, bytes, hex, keys, nums, unhex, vector, ALICE};
-use shielded_pool_core::account::abi::{pay_call, selector, settle_call, verify_call};
+use shielded_pool_core::account::abi::{pay_call, selector, settle_call, signature, verify_call};
 use shielded_pool_core::account::{nonce, withdrawal, Bundler, Gas, ENTRY_POINT};
 use shielded_pool_core::note::ETH;
 use shielded_pool_core::payment::pay;
@@ -50,7 +50,7 @@ fn fixture(dir: &str, payee: [u8; 20]) -> Proved {
         notes: unhex(fx["notes"].as_str().unwrap()),
     };
     let record = rec.encode().unwrap();
-    Proved { record, proof: bytes(&format!("{dir}/proof.bin")), k: 0, payee, words: w }
+    Proved { record, proof: bytes(&format!("{dir}/proof.bin")), idx: vec![], payee, words: w }
 }
 
 fn word(x: u128) -> String {
@@ -84,22 +84,29 @@ fn the_real_withdrawals_operation_is_what_the_pool_validates() {
     assert_eq!(hex(&op.call_data), claim);
     assert_eq!(op.call_data.len(), 68);
 
-    // signature = abi.encode(record, call, k), call = verify(proof, words).
-    let s = &op.signature;
+    // signature = abi.encode(record, call, idx), call = verify(proof, words),
+    // idx the queue indices inserted: the record at 96, the call at 1664, idx
+    // after the padded call.
     let call = proved.call();
     let (rl, cl) = (proved.record.len(), call.len());
-    assert_eq!(hex(&s[..96]), format!("{}{}{}", word(96), word(96 + 32 + 1536), word(0)));
-    assert_eq!(hex(&s[96..128]), word(rl as u128));
-    assert_eq!(&s[128..128 + rl], proved.record.as_slice());
-    assert_eq!(&s[128 + rl..128 + 1536], &[0u8; 30]);
-    assert_eq!(hex(&s[1664..1696]), word(cl as u128));
-    assert_eq!(&s[1696..1696 + cl], call.as_slice());
-    assert_eq!(s.len(), 1696 + cl.next_multiple_of(32));
+    let at = 1696 + cl.next_multiple_of(32);
     let call_max = 4 + 32 + 2560 + 32 + 70_000usize.next_multiple_of(32);
-    assert!(
-        s.len() <= 160 + 1536 + call_max.next_multiple_of(32),
-        "within the SIGNATURE_MAX of the pool"
-    );
+    let signature_max = 96 + 32 + 1536 + 32 + call_max.next_multiple_of(32) + 32 + 32 * 4;
+    for idx in [vec![], vec![7u64], vec![3, 0, 9, 1]] {
+        let s = signature(&proved.record, &call, &idx);
+        let head = format!("{}{}{}", word(96), word(96 + 32 + 1536), word(at as u128));
+        assert_eq!(hex(&s[..96]), head);
+        assert_eq!(hex(&s[96..128]), word(rl as u128));
+        assert_eq!(&s[128..128 + rl], proved.record.as_slice());
+        assert_eq!(&s[128 + rl..128 + 1536], &[0u8; 30]);
+        assert_eq!(hex(&s[1664..1696]), word(cl as u128));
+        assert_eq!(&s[1696..1696 + cl], call.as_slice());
+        assert_eq!(hex(&s[at..at + 32]), word(idx.len() as u128));
+        let items: String = idx.iter().map(|&i| word(u128::from(i))).collect();
+        assert_eq!(hex(&s[at + 32..]), items);
+        assert!(s.len() <= signature_max, "within the SIGNATURE_MAX of the pool");
+    }
+    assert_eq!(op.signature, signature(&proved.record, &call, &[]));
 
     // Gas words: verification << 128 | call, and priority << 128 | max fee.
     let pair = |hi: u128, lo: u128| format!("{hi:032x}{lo:032x}");
@@ -164,10 +171,12 @@ fn the_pay_and_settle_calls_are_abi_encoded() {
     assert_eq!(hex(&call[228..260]), word(1186));
     assert_eq!(&call[260..260 + 1186], p.payment.as_slice());
     assert_eq!(call.len(), 4 + 256 + 1216);
-    let s = Proved { k: 2, ..fixture("settle_t1", [0x70; 20]) };
-    let call = settle_call(&s.record, &s.call(), &[0x70; 20], 2);
+    let s = Proved { idx: vec![0, 1], ..fixture("settle_t1", [0x70; 20]) };
+    let call = settle_call(&s.record, &s.call(), &[0x70; 20], &[0, 1]);
     assert_eq!(call, s.settle_call());
-    assert_eq!(call[..4], selector("settle(bytes,bytes,address,uint256)"));
+    assert_eq!(call[..4], selector("settle(bytes,bytes,address,uint256[])"));
+    let n = s.call().len();
+    let at = 128 + 32 + 1536 + 32 + n.next_multiple_of(32);
     assert_eq!(
         hex(&call[4..132]),
         format!(
@@ -175,12 +184,13 @@ fn the_pay_and_settle_calls_are_abi_encoded() {
             word(128),
             word(128 + 32 + 1536),
             "0".repeat(24) + &"70".repeat(20),
-            word(2)
+            word(at as u128)
         )
     );
     assert_eq!(hex(&call[132..164]), word(1506));
-    assert_eq!(hex(&call[1700..1732]), word(s.call().len() as u128));
-    assert_eq!(&call[1732..1732 + s.call().len()], s.call().as_slice());
+    assert_eq!(hex(&call[1700..1732]), word(n as u128));
+    assert_eq!(&call[1732..1732 + n], s.call().as_slice());
+    assert_eq!(hex(&call[4 + at..]), format!("{}{}{}", word(2), word(0), word(1)));
 }
 
 #[test]

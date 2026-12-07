@@ -14,9 +14,14 @@ PROOF_MAX: constant(uint256) = 70000
 # The calldata of the verifier call (check.vy): the selector, the offset, the
 # 80 words, the proof length, and a proof of at most PROOF_MAX bytes padded to 32.
 CALL_MAX: constant(uint256) = 4 + 32 + 2560 + 32 + (PROOF_MAX + 31) // 32 * 32
-# abi_encode(record, call, k): two offsets, k, two lengths, both padded to 32 bytes.
-SIGNATURE_MAX: constant(uint256) = 160 + 1536 + (CALL_MAX + 31) // 32 * 32
-# Its one layout: the length word of the record at 96, of the call at 1664.
+# The queue indices a transfer inserts, at most four (queue.vy).
+IDX: constant(uint256) = 4
+# abi_encode(record, call, idx): three offsets, then each part as its length
+# word and its data padded to 32 bytes: the record, the call, and idx, at most
+# IDX words.
+SIGNATURE_MAX: constant(uint256) = 96 + 32 + 1536 + 32 + (CALL_MAX + 31) // 32 * 32 + 32 + 32 * IDX
+# Its one layout: the length word of the record at 96, of the call at 1664,
+# of idx right after the padded call.
 SIG_RECORD: constant(uint256) = 96
 SIG_CALL: constant(uint256) = SIG_RECORD + 32 + 1536
 CLAIM_CALL: constant(uint256) = 68
@@ -70,17 +75,27 @@ def claim_call(who: address, asset: address) -> Bytes[CLAIM_CALL]:
 
 @internal
 @pure
-def call_length(record_at: bytes32, call_at: bytes32, record_length: bytes32, call_length: bytes32,
-                size: uint256) -> uint256:
+def layout(record_at: bytes32, call_at: bytes32, idx_at: bytes32, record_length: bytes32, n: uint256) -> uint256:
     """
-    The length of the call in a signature of `size` bytes whose first two
-    words are `record_at` and `call_at` and whose length words are
-    `record_length` and `call_length`. Refused unless the signature is
-    abi_encode(record, call, k) in its one layout, nothing after the call.
-    The pool reads the parts in place: decoding would copy the call twice.
+    Where the length word of idx stands in a signature whose three offsets
+    are `record_at`, `call_at` and `idx_at`, whose record length word is
+    `record_length` and whose call is `n` bytes. Refused unless the offsets
+    are those of abi_encode(record, call, idx) in its one layout. The pool
+    reads the parts in place: decoding would copy the call twice.
     """
-    n: uint256 = convert(call_length, uint256)
     assert convert(record_at, uint256) == SIG_RECORD and convert(call_at, uint256) == SIG_CALL, "signature"
-    assert convert(record_length, uint256) == sr.RECORD, "signature"
-    assert n <= CALL_MAX and size == SIG_CALL + 32 + (n + 31) // 32 * 32, "signature"
-    return n
+    assert convert(record_length, uint256) == sr.RECORD and n <= CALL_MAX, "signature"
+    at: uint256 = SIG_CALL + 32 + (n + 31) // 32 * 32
+    assert convert(idx_at, uint256) == at, "signature"
+    return at
+
+
+@internal
+@pure
+def count(idx_length: bytes32, at: uint256, size: uint256) -> uint256:
+    """The number of indices in a signature of `size` bytes whose idx length
+    word `idx_length` stands at `at`; refused above IDX or unless idx ends the
+    signature, nothing after it."""
+    m: uint256 = convert(idx_length, uint256)
+    assert m <= IDX and size == at + 32 + 32 * m, "signature"
+    return m

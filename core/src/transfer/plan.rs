@@ -5,10 +5,21 @@
 //! A note is spent in the transfer asset (input 0) when the outputs and payout
 //! need more than the deposit brings, and an ETH note (input 1) pays the relay
 //! and the tip. Each input is the smallest unspent note that covers its side;
-//! an ETH transfer that no single note covers spends the two largest. A queued
-//! payment the next transfer inserts is spendable in that same transfer.
+//! an ETH transfer that no single note covers spends the two largest.
+//!
+//! Every transfer also inserts up to four pending paid notes, named by queue
+//! index ([`cover`]): those of this wallet first, then the others with the
+//! lowest indices as cover, in ascending order of index so the place of a leaf
+//! says nothing of whose
+//! note it is. An observer sees which payments a transfer inserts, never which
+//! of them, if any, the spender owns. With [`Speed::Private`], the default, a
+//! note is never spent by the transfer that inserts it: only notes already in
+//! the tree are inputs, proved against the root at the index n of the transfer,
+//! which every note inserted before it shares. [`Speed::Fast`] spends a note
+//! in the transfer that inserts it, and so tells everyone that the spender
+//! owns one of the notes it inserts.
 
-use super::intent::{Action, Intent, Recipient, Spend};
+use super::intent::{Action, Intent, Recipient, Speed, Spend};
 use super::QUEUE;
 use crate::note::{is_token, Asset, ETH};
 use crate::scan::View;
@@ -35,8 +46,9 @@ pub struct Plan {
     pub amount_out: u64,
     /// The public account of the deposit or payout.
     pub counterparty: [u8; 20],
-    /// The queued leaves the transfer inserts.
-    pub k: usize,
+    /// The queue indices of the pending notes the transfer inserts, in the
+    /// order of its leaves q0..q3.
+    pub idx: Vec<u64>,
 }
 
 fn value(s: &Option<Spend>) -> u128 {
@@ -75,15 +87,42 @@ fn as_u64(x: u128) -> Result<u64, Error> {
     u64::try_from(x).map_err(|_| Error::Range)
 }
 
-/// The plan of `intent` against the wallet's view of the pool.
+/// The queue indices the next transfer inserts by default: the pending notes
+/// of this wallet, lowest index first, then the pending notes of others with
+/// the lowest indices as
+/// cover, up to four in all, in ascending order. With no pending note of its
+/// own a transfer still inserts up to four, so inserting marks no transfer as
+/// one that carries a payment to the wallet.
+pub fn cover(view: &View) -> Vec<u64> {
+    let mine: Vec<u64> = view.queued().iter().map(|(i, _)| *i).collect();
+    let others = view.waiting().into_iter().filter(|i| !mine.contains(i));
+    let mut idx: Vec<u64> = mine.iter().copied().chain(others).take(QUEUE).collect();
+    idx.sort_unstable();
+    idx
+}
+
+/// The plan of `intent` against the view of the pool, inserting the
+/// pending notes [`cover`] names.
 pub fn plan(view: &View, intent: &Intent) -> Result<Plan, Error> {
+    plan_inserting(view, intent, &cover(view))
+}
+
+/// The plan of `intent`, inserting the pending notes at the queue indices
+/// `idx`, in that order: at most four distinct pending indices. With
+/// [`Speed::Private`] its inputs are notes already in the tree; with
+/// [`Speed::Fast`] they may be notes of this wallet among `idx`.
+pub fn plan_inserting(view: &View, intent: &Intent, idx: &[u64]) -> Result<Plan, Error> {
+    view.window(idx).ok_or(Error::Shape)?;
     let (out0, a_in, a_out, recipient, counterparty) = match &intent.action {
         Action::Send { to, units } => (*units, 0, 0, Recipient::To(to.clone()), [0u8; 20]),
         Action::Withdraw { to, units } => (0, 0, *units, Recipient::Own, *to),
         Action::Deposit { from, units } => (0, *units, 0, Recipient::Own, *from),
+        Action::Insert => (0, 0, 0, Recipient::Own, [0u8; 20]),
     };
-    let k = view.ready().min(QUEUE);
-    let notes = view.spendable(k);
+    let notes = match intent.speed {
+        Speed::Private => view.spendable(&[]),
+        Speed::Fast => view.spendable(idx),
+    };
     let fees = sum(&[u128::from(intent.relay), u128::from(intent.tip)]).ok_or(Error::Range)?;
     let pays = sum(&[u128::from(out0), u128::from(a_out)]).ok_or(Error::Range)?;
     let mut inputs = [None, None];
@@ -122,7 +161,7 @@ pub fn plan(view: &View, intent: &Intent) -> Result<Plan, Error> {
         amount_in: a_in,
         amount_out: a_out,
         counterparty,
-        k,
+        idx: idx.to_vec(),
     };
     plan.balanced().then_some(plan).ok_or(Error::Unbalanced)
 }

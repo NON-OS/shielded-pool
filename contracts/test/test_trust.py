@@ -3,7 +3,8 @@
 # Copyright (C) 2026 NONOS Contributors
 """No one is needed. The pool has no role, keeper, oracle or upgrade path:
 every state-changing entry is open to any account, and nothing it holds can
-be changed after deployment. And one user alone, with every other user
+be changed after deployment, nor any verifier code but the pinned build
+run. And one user alone, with every other user
 gone, deposits, pays, transfers, withdraws and claims."""
 
 import json
@@ -15,6 +16,7 @@ import boa
 
 import kit as K
 import ref_record as sr
+import verifiers
 from conftest import load
 
 U = sr.UNIT
@@ -67,9 +69,9 @@ def test_one_user_alone():
     for _ in range(20):
         settle(relay=1, root_index=max(0, pool.count() - 8191))
     pool.pay(K.EMPTY, 3, [5, 6, 7, 8], os.urandom(1186), value=K.gross(3), sender=alone)
-    K.settle(pool, K.record(pool), k=1, payee=alone, sender=alone)
+    K.settle(pool, K.record(pool), idx=[0], payee=alone, sender=alone)
     K.new_tx()
-    assert pool.tail() == 1 and pool.head() == 1
+    assert pool.tail() == 1 and pool.queued(0) == bytes(32)
     out = os.urandom(20)
     settle(amount_out=4 * 10**6, to=out)
     settle(amount_out=10**6, asset=tok, to=out)
@@ -98,3 +100,24 @@ def test_honest_roots_rebuild_from_the_records_alone():
     assert pool.root(0) == tree.root()
     for i, raw in enumerate(sent):
         assert pool.root(i + 1) == tree.insert(*(raw[sr.span(f"cm{j}")] for j in range(3)))
+
+
+def test_no_pool_takes_another_entry_or_verifier_code():
+    """The pool checks the code hash of the entry, and the entry refuses any
+    part or verifier but the pinned build, so no pool runs other code."""
+    parts, v = verifiers.yul_parts()
+    entry = boa.load(verifiers.ENTRY, v, parts)
+    args = list(K.pool_args(entry))
+    args[1] = b"\x01" * 32
+    with boa.reverts("entry code"):
+        boa.load(os.path.join(K.SRC, "ShieldedPool.vy"), *args)
+    swapped = list(parts)
+    swapped[0], swapped[1] = swapped[1], swapped[0]
+    with boa.reverts("part code"):
+        boa.load(verifiers.ENTRY, v, swapped)
+    other = verifiers.yul_parts()[1]
+    boa.env.set_code(other, boa.env.get_code(other) + b"\x00")
+    with boa.reverts():
+        boa.load(verifiers.ENTRY, other, parts)
+    pool, _ = K.deploy(verifier=entry)
+    assert pool.VERIFIER() == v == entry.VERIFIER()

@@ -8,7 +8,7 @@ offset or length word, a short call, a byte past the padded proof or a
 non-zero padding byte is refused as "shape", other words as "words", and an
 answer of the verifier other than exactly the 32-byte true as "proof". An
 ERC-4337 signature is read in place and accepted only in the one layout of
-abi_encode(record, call, k)."""
+abi_encode(record, call, idx)."""
 
 import os
 from types import SimpleNamespace
@@ -68,7 +68,7 @@ def test_a_proof_of_any_length_settles_in_its_padded_call(stub):
         w, proof = stand_in(stub, raw, extra)
         call = K.call(proof, w)
         assert len(call) == HEAD + -(-len(proof) // 32) * 32
-        stub.settle(raw, call, boa.env.eoa, 0)
+        stub.settle(raw, call, boa.env.eoa, [])
         K.new_tx()
 
 
@@ -92,7 +92,7 @@ def test_a_call_not_exactly_verify_proof_words_is_refused(stub, bad):
         "empty": lambda c: b"",
     }[bad](call)
     with boa.reverts("shape"):
-        stub.settle(raw, call, boa.env.eoa, 0)
+        stub.settle(raw, call, boa.env.eoa, [])
 
 
 def test_a_call_with_other_words_is_refused(stub):
@@ -101,13 +101,13 @@ def test_a_call_with_other_words_is_refused(stub):
     raw = K.record(stub)
     other = K.words(stub, raw, BUNDLER)
     with boa.reverts("words"):
-        stub.settle(raw, K.call(sr.stand_in_proof(other), other), boa.env.eoa, 0)
+        stub.settle(raw, K.call(sr.stand_in_proof(other), other), boa.env.eoa, [])
     w = K.words(stub, raw, boa.env.eoa)
     for i in (0, 23, 79):
         moved = list(w)
         moved[i] += 1
         with boa.reverts("words"):
-            stub.settle(raw, K.call(sr.stand_in_proof(w), moved), boa.env.eoa, 0)
+            stub.settle(raw, K.call(sr.stand_in_proof(w), moved), boa.env.eoa, [])
 
 
 @pytest.mark.parametrize("out,ok", [
@@ -119,11 +119,11 @@ def test_only_exactly_true_from_the_verifier_is_an_acceptance(out, ok):
     raw = K.record(pool)
     call = K.proof(pool, raw, boa.env.eoa)
     if ok:
-        pool.settle(raw, call, boa.env.eoa, 0)
+        pool.settle(raw, call, boa.env.eoa, [])
         assert pool.count() == 1
         return
     with boa.reverts(*(() if out is None else ("proof",))):
-        pool.settle(raw, call, boa.env.eoa, 0)
+        pool.settle(raw, call, boa.env.eoa, [])
 
 
 def test_the_verifier_gets_the_call_byte_for_byte_and_no_more(stub):
@@ -133,7 +133,7 @@ def test_the_verifier_gets_the_call_byte_for_byte_and_no_more(stub):
     raw = K.record(stub)
     w, proof = stand_in(stub, raw, os.urandom(40))
     call = K.call(proof, w)
-    stub.settle(raw, call, boa.env.eoa, 0)
+    stub.settle(raw, call, boa.env.eoa, [])
     done = stub._computation
     at = stub.VERIFIER().lower()
     sent = [c for c in done.children if "0x" + c.msg.code_address.hex() == at]
@@ -154,7 +154,7 @@ def test_validation_reads_the_same_call_from_the_signature(pool, bad, reason):  
         call = K.call(sr.stand_in_proof(other), other)
     elif bad == "answer":
         call = K.call(os.urandom(32), w)
-    op = list(operation(pool.address, raw, call, 0))
+    op = list(operation(pool.address, raw, call, []))
     if bad == "record first":
         op[8] = encode(["bytes", "uint256", "bytes"], [raw, 0, call])
     elif bad == "trailing":

@@ -2,17 +2,23 @@
 
 //! The note tree as a wallet rebuilds it from the chain.
 //!
-//! Poseidon2 over Goldilocks, binary over 4-limb digests, height 32:
+//! Poseidon2 over Goldilocks, binary over 4-limb digests, height [`DEPTH`]:
 //! `node(l, r)` is the first four lanes of `perm(l || r)` and the empty leaf is
 //! `[0, 0, 0, 0]`. Transfer n, n being the pool's count when it settles, inserts
 //! the 8-leaf subtree `[q0, q1, q2, q3, cm0, cm1, cm2, 0]` at leaves 8n to
 //! 8n + 7: the queued leaves it takes (zero past the last), then its three
 //! outputs. `root_n`, the root after n transfers, is what the pool keeps in its
-//! ring, and `root_0` is [`EMPTY_ROOT`].
+//! ring, and `root_0` is [`empty_root`].
 //!
-//! The wallet keeps every subtree's root and every interior node above them, 29
-//! hashes an insert, and the eight leaves only of the subtrees it holds a note
-//! in: a path needs its subtree's leaves and nothing else below the subtrees.
+//! [`DEPTH`] and [`SUB_HEIGHT`] are those of the transfer statement the pool
+//! verifies (`air8::shield::layout`), so the tree a wallet proves against is
+//! the one the proof checks; every bound below follows from them, and
+//! `tests/vectors.rs` holds them to `contracts/src/tree.vy`.
+//!
+//! The wallet keeps the root of every subtree and every interior node above
+//! them, [`INSERT_DEPTH`] hashes an insert, and the eight leaves only of the
+//! subtrees it holds a note in: a path needs the leaves of its subtree and
+//! nothing else below the subtrees.
 
 use std::collections::BTreeMap;
 
@@ -21,19 +27,22 @@ use stark8::poseidon2::zeros;
 
 use crate::field::{digest, from_word, limbs, to_word, Limbs, Word};
 
-/// The tree's height.
-pub const DEPTH: usize = 32;
-/// The height of the subtree each transfer inserts.
-pub const SUB_HEIGHT: usize = 3;
+/// The height of the tree: that of the transfer statement.
+pub const DEPTH: usize = air8::shield::layout::DEPTH;
+/// The height of the subtree each transfer inserts: that of the statement.
+pub const SUB_HEIGHT: usize = air8::shield::layout::SUB_HEIGHT;
 /// Leaves in a subtree.
 pub const LEAVES: usize = 1 << SUB_HEIGHT;
 /// Levels above the subtrees.
 pub const INSERT_DEPTH: usize = DEPTH - SUB_HEIGHT;
-/// The empty tree's root, the pool's `EMPTY_ROOT`.
-pub const EMPTY_ROOT: Word = [
-    0x19, 0x9a, 0x78, 0xe0, 0xa5, 0x08, 0x30, 0x83, 0x60, 0x86, 0xc5, 0x38, 0xcf, 0x06, 0xdc, 0x58,
-    0xd2, 0xaf, 0x40, 0x10, 0xfc, 0x7b, 0x73, 0x5a, 0xbf, 0x8a, 0x09, 0xa5, 0xd8, 0xc1, 0x29, 0xd0,
-];
+/// Subtrees in the tree: every subtree index, and so every transfer count, is
+/// below it.
+pub const SUBTREES: u64 = 1 << INSERT_DEPTH;
+
+/// The root of the empty tree, `ZEROS[DEPTH]`: the `EMPTY_ROOT` of the pool.
+pub fn empty_root() -> Word {
+    Tree::default().root()
+}
 
 /// The note tree.
 #[derive(Clone)]
@@ -96,7 +105,7 @@ impl Tree {
     /// and returns the new root. None when the tree is full.
     pub fn insert(&mut self, leaves: &[Word; LEAVES], keep: bool) -> Option<Word> {
         let n = self.count();
-        if n >= 1 << INSERT_DEPTH {
+        if n >= SUBTREES {
             return None;
         }
         let leaves = leaves.map(|w| digest(&from_word(&w)));
@@ -123,7 +132,7 @@ impl Tree {
         Some(self.root())
     }
 
-    /// The siblings above subtree `g`, lowest first: 29 of them.
+    /// The siblings above subtree `g`, lowest first: [`INSERT_DEPTH`] of them.
     fn above(&self, g: u64) -> Vec<Limbs> {
         (0..INSERT_DEPTH)
             .map(|l| {
@@ -135,7 +144,7 @@ impl Tree {
             .collect()
     }
 
-    /// The 32 siblings of the leaf at `position`, lowest first; None for a leaf
+    /// The [`DEPTH`] siblings of the leaf at `position`, lowest first; None for a leaf
     /// whose subtree is not kept.
     pub fn path(&self, position: u64) -> Option<Vec<Limbs>> {
         let g = position >> SUB_HEIGHT;
@@ -151,7 +160,8 @@ impl Tree {
         Some(out)
     }
 
-    /// The 29 siblings above the next transfer's subtree, as the insert proves them.
+    /// The [`INSERT_DEPTH`] siblings above the subtree of the next transfer, as
+    /// the insert proves them.
     pub fn insert_siblings(&self) -> Vec<Limbs> {
         self.above(self.count())
     }

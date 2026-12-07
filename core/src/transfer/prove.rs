@@ -46,8 +46,9 @@ pub struct Proved {
     pub record: Vec<u8>,
     /// The proof bytes.
     pub proof: Vec<u8>,
-    /// The queued leaves the settlement takes.
-    pub k: usize,
+    /// The queue indices of the pending notes the settlement inserts, in the
+    /// order of its leaves.
+    pub idx: Vec<u64>,
     /// The payee bound in the proof.
     pub payee: [u8; 20],
     /// The 80 public words the proof is for.
@@ -64,7 +65,7 @@ impl Proved {
 
     /// The `settle` call that settles this transfer directly.
     pub fn settle_call(&self) -> Vec<u8> {
-        settle_call(&self.record, &self.call(), &self.payee, self.k)
+        settle_call(&self.record, &self.call(), &self.payee, &self.idx)
     }
 }
 
@@ -109,7 +110,7 @@ pub fn prove_with_entropy(
     Ok(Proved {
         record: built.record.clone(),
         proof,
-        k: built.k,
+        idx: built.idx.clone(),
         payee: built.payee,
         words: built.words.clone(),
     })

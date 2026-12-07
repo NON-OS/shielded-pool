@@ -3,14 +3,16 @@
 //! The pool as one wallet sees it, rebuilt from public chain data in order.
 //!
 //! Two kinds of event make the pool's history. A `Pay(index, cm, payment hash)`
-//! log queues a commitment; its call carries the asset and the payment
-//! ciphertext. A `Transfer(index, record hash)` log settles a record; its call
-//! (`settle`, or `handleOps` for an ERC-4337 withdrawal) carries the record and
-//! k, the queued leaves it inserts. The shell reads the calls, checks each
+//! log queues a commitment at its queue index; its call carries the asset and
+//! the payment ciphertext. A `Transfer(index, record hash)` log settles a
+//! record; its call (`settle`, or `handleOps` for an ERC-4337 withdrawal)
+//! carries the record and idx, the queue indices of the pending notes it
+//! inserts, in the order of its leaves. The shell reads the calls, checks each
 //! carried byte string against its logged keccak256 hash, and hands the core
 //! the [`Event`]s in chain order.
 //!
-//! From them the view keeps the note tree, the queue, every note this wallet
+//! From them the view keeps the note tree, the pending notes by queue index
+//! (a set: any transfer inserts any of them), every note this wallet
 //! holds (payments sealed to its X-Wing key, and its own change, found through
 //! its outgoing seals), the nullifiers the pool has spent, and the wallet's own
 //! sent history. Each record's new root is checked against the tree, so a view
@@ -20,7 +22,7 @@
 
 mod read;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::field::Word;
 use crate::note::{Asset, Note};
@@ -45,8 +47,9 @@ pub struct Paid {
 pub struct Settled {
     /// The 1,506-byte record, from the call.
     pub record: Vec<u8>,
-    /// The queued leaves it inserted, from the call.
-    pub k: usize,
+    /// The queue indices of the notes it inserted, in the order of its
+    /// leaves q0..q3, from the call.
+    pub idx: Vec<u64>,
 }
 
 /// One event of the pool's history.
@@ -90,8 +93,8 @@ pub struct Sent {
 #[derive(Debug, Clone, Default)]
 pub struct View {
     tree: Tree,
-    queue: Vec<Word>,
-    head: u64,
+    queue: BTreeMap<u64, Word>,
+    paid: u64,
     owned: Vec<Owned>,
     pending: Vec<(u64, Note)>,
     spent: BTreeSet<Word>,
@@ -104,34 +107,48 @@ impl View {
         &self.tree
     }
 
-    /// Queued leaves not yet inserted, up to the four a transfer takes.
-    pub fn ready(&self) -> usize {
-        let waiting = u64::try_from(self.queue.len()).unwrap_or(u64::MAX).saturating_sub(self.head);
-        usize::try_from(waiting).unwrap_or(QUEUE).min(QUEUE)
+    /// The queue index of every paid note not yet inserted, lowest first:
+    /// those of this wallet and of every other.
+    pub fn waiting(&self) -> Vec<u64> {
+        self.queue.keys().copied().collect()
     }
 
-    /// The four queue words the next transfer inserts when it takes `k`.
-    pub fn window(&self, k: usize) -> Option<[Word; QUEUE]> {
-        let head = usize::try_from(self.head).ok()?;
-        let taken = self.queue.get(head..head.checked_add(k)?)?;
+    /// The four leaves q0..q3 of a transfer that inserts the pending notes at
+    /// `idx`, in that order, zero past the last; None unless `idx` names at
+    /// most four distinct pending indices, as the pool requires.
+    pub fn window(&self, idx: &[u64]) -> Option<[Word; QUEUE]> {
         let mut out = [[0u8; 32]; QUEUE];
-        for (slot, q) in out.iter_mut().zip(taken) {
-            *slot = *q;
+        if idx.len() > QUEUE {
+            return None;
         }
-        (k <= QUEUE).then_some(out)
+        for (j, i) in idx.iter().enumerate() {
+            if idx.get(..j)?.contains(i) {
+                return None;
+            }
+            *out.get_mut(j)? = *self.queue.get(i)?;
+        }
+        Some(out)
     }
 
-    /// The notes the next transfer may spend when it takes `k` queued leaves: every
-    /// unspent note in the tree, and this wallet's payments among those leaves.
-    pub fn spendable(&self, k: usize) -> Vec<Spend> {
+    /// The notes of this wallet among the pending ones at `idx`, each at the leaf
+    /// position the next transfer gives it when it inserts `idx`: 8n + j for
+    /// the j-th index named.
+    pub fn inserting(&self, idx: &[u64]) -> Vec<Spend> {
+        let base = self.tree.count().saturating_mul(LEAVES as u64);
+        let at = |i: &u64| idx.iter().position(|x| x == i);
+        let mine = self.pending.iter().filter_map(|(i, n)| at(i).map(|j| (j, n)));
+        mine.map(|(j, note)| Spend { note: note.clone(), position: base.saturating_add(j as u64) })
+            .collect()
+    }
+
+    /// The notes the next transfer may spend when it inserts `idx`: every
+    /// unspent note in the tree, and the notes of this wallet among those it
+    /// inserts. Spending one of the latter links its payment to the spend
+    /// ([`crate::transfer::Speed::Fast`]).
+    pub fn spendable(&self, idx: &[u64]) -> Vec<Spend> {
         let mut out: Vec<Spend> =
             self.unspent().map(|o| Spend { note: o.note.clone(), position: o.position }).collect();
-        let base = self.tree.count().saturating_mul(LEAVES as u64);
-        let end = self.head.saturating_add(u64::try_from(k).unwrap_or(0));
-        for (index, note) in self.pending.iter().filter(|(i, _)| (self.head..end).contains(i)) {
-            let position = base.saturating_add(index.saturating_sub(self.head));
-            out.push(Spend { note: note.clone(), position });
-        }
+        out.extend(self.inserting(idx));
         out
     }
 
@@ -140,7 +157,7 @@ impl View {
         self.owned.iter().filter(|o| !self.spent.contains(&o.nullifier))
     }
 
-    /// This wallet's payments still in the queue, with their queue indices.
+    /// The payments to this wallet not yet inserted, with their queue indices.
     pub fn queued(&self) -> &[(u64, Note)] {
         &self.pending
     }

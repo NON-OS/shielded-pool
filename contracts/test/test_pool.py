@@ -39,7 +39,7 @@ def bad(pool, rec, reason, **kw):
 
 def test_deployment(env):
     _, pool = env
-    assert pool.count() == 0 and pool.head() == 0 and pool.tail() == 0
+    assert pool.count() == 0 and pool.tail() == 0 and pool.queued(0) == bytes(32)
     assert pool.root(0) == K.EMPTY_ROOT and pool.EMPTY_ROOT() == K.EMPTY_ROOT
     assert boa.env.get_code(pool.POSEIDON()) == K.POSEIDON_CODE and pool.ENTRY_POINT() == K.ENTRY_POINT
     names = {e["name"] for e in pool.abi if e.get("type") == "function"}
@@ -55,13 +55,16 @@ def test_deployment_refuses_other_pinned_code(at, reason):
 
 
 def test_the_empty_root_is_the_poseidon2_reference():
-    """root_0 is a constant: NON-OS/STARKs' Poseidon2 empty tree at height 32."""
+    """root_0 is a constant: the Poseidon2 empty tree of NON-OS/STARKs at the
+    height tree.DEPTH, and every entry of the zero table of tree.vy is the
+    empty node of the reference at its height."""
+    import re
     import ref_poseidon as pos
     pos.check_vectors()
     pool, _ = K.deploy()
-    assert pool.EMPTY_ROOT() == pos.to_word(pos.ZEROS[32]) == pool.root(0)
-    assert pos.from_word(pool.EMPTY_ROOT()) == [13801854615941097936, 15181423310588834650,
-                                                 6955463522302483544, 1844919903598424195]
+    assert pool.EMPTY_ROOT() == pos.to_word(pos.ZEROS[pos.DEPTH]) == pool.root(0)
+    table = re.findall(r"^    (0x[0-9a-f]{64}),  # (\d+)$", pos.TREE_VY, re.M)
+    assert [(w, int(h)) for w, h in table] == [("0x" + pos.to_word(z).hex(), h) for h, z in enumerate(pos.ZEROS)]
 
 
 def test_eth_deposit_transfer_withdrawal(env):
@@ -148,9 +151,9 @@ def test_refusals(env):
         t = bytearray(good)
         t[sr.span(name).stop - 1] ^= 1
         bad(pool, bytes(t), "words", proof_bytes=K.proof(pool, good, boa.env.eoa))
-    bad(pool, good, "words", k=0, proof_bytes=K.proof(pool, good, boa.env.eoa, r_mem=K.word()))
+    bad(pool, good, "words", proof_bytes=K.proof(pool, good, boa.env.eoa, r_mem=K.word()))
     with boa.reverts("record shape"):
-        pool.settle(good[:-1], K.proof(pool, good, boa.env.eoa), boa.env.eoa, 0)
+        pool.settle(good[:-1], K.proof(pool, good, boa.env.eoa), boa.env.eoa, [])
     assert pool.count() == 1
     K.settle(pool, K.record(pool, asset=b"\x02" * 20))
     assert pool.count() == 2
@@ -160,9 +163,9 @@ def test_a_racing_transfer_is_refused_as_stale(env):
     _, pool = env
     a, b = K.record(pool), K.record(pool)
     pa, pb = K.proof(pool, a, boa.env.eoa), K.proof(pool, b, boa.env.eoa)
-    pool.settle(a, pa, boa.env.eoa, 0)
+    pool.settle(a, pa, boa.env.eoa, [])
     with boa.reverts("stale"):
-        pool.settle(b, pb, boa.env.eoa, 0)
+        pool.settle(b, pb, boa.env.eoa, [])
 
 
 @pytest.mark.parametrize("later,ok", [(8191, True), (8192, False)])

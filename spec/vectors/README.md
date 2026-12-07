@@ -1,10 +1,11 @@
 # Vectors
 
 Copied unchanged from the pool's tests (`contracts/`), except `pay.json`, which `pay.py` writes
-from the Python reference of the pool, and the two settlements, which the core writes:
-`cargo run --release --example fixtures -- <settle|withdraw> <dir>` writes `settle.json` and
-`proof.bin` of `settle_t1` and `withdraw_t1`, the same bytes as `contracts/test/vectors/settle`
-and `withdraw`. `core/tests` holds the core to each, byte for byte.
+from the Python reference of the pool, and the three settlements, which the core writes:
+`cargo run --release --example fixtures -- <settle|withdraw|self_insert> <dir>...` writes
+`settle.json` and `proof.bin` of `settle_t1`, `withdraw_t1` and `self_insert_t1` into every
+directory named, the same bytes as `contracts/test/vectors/settle`, `withdraw` and
+`self_insert`. `core/tests` holds the core to each, byte for byte.
 
 | File | What it pins | SHA-256 |
 |---|---|---|
@@ -15,3 +16,4 @@ and `withdraw`. `core/tests` holds the core to each, byte for byte.
 | `pay.json` | owner tags and the commitments `pay` queues, ETH and tokens | `881d3f1368540a062f28f7141450d373c29ad9da6cbf18a3b9c18e1025e80d1a` |
 | `settle_t1/settle.json`, `proof.bin` | a T1 settlement with two queued payments, accepted by the real pool | `8c1c4f4d96ff8c5142a1ab88f06bffb0e3be899750072203470e79a6b50ecb2a`, `5dc5f4190232a64cdd8da53e8affcce5fbca3776d2052273e5d09446d893d283` |
 | `withdraw_t1/settle.json`, `proof.bin` | a T1 ERC-4337 withdrawal, settled through the EntryPoint v0.7 | `9dc0ecd42ec5299da116c6ef5743f456940b7605ba8d9864e2fcecfc47551da5`, `695ad963a5dd0d1125d4b2a39c8213718532e5ace5ba7ea7742151458cd5c39d` |
+| `self_insert_t1/settle.json`, `proof.bin` | a T1 transfer on an empty pool that inserts its one pending payment and spends it against its own root R' | `adb970e6939e0b2a0a598dba86a9492892dd9e9266b51cf6cf23db93e4a17753`, `3a91108c19c0bd871c5236cbc7a4b5ccf5c45a9a9deefe2a39c759d618ab7a38` |

@@ -14,7 +14,7 @@
 //! | 48..51 | the asset: 56, 56 and 48 bits |
 //! | 51..56 | the counterparty: five 32-bit limbs |
 //! | 56..64 | c = keccak256 of the notes block: eight 32-bit limbs |
-//! | 64..80 | the queued leaves q0..q3 the transfer inserts, zero past the last |
+//! | 64..80 | the leaves q0..q3 of the pending notes the transfer inserts, zero past the last |
 //!
 //! Every limb is low first, and every word is below p as it stands.
 
@@ -42,7 +42,8 @@ pub struct Context {
     pub r_old: Word,
     /// The root the memberships are proved against.
     pub r_mem: Word,
-    /// The queued leaves, zero words past the number taken.
+    /// The leaves of the pending notes inserted, in the order named, zero
+    /// words past the last.
     pub queue: [Word; QUEUE],
 }
 

@@ -8,6 +8,8 @@ these words as its public input."""
 
 from eth_hash.auto import keccak
 
+import ref_poseidon as pos
+
 WORDS = ("insert_index", "root_index", "new_root", "nf0", "nf1", "cm0", "cm1", "cm2",
          "relay", "tip", "asset", "amount_in", "amount_out", "counterparty")
 SIZES = (4, 4, 32, 32, 32, 32, 32, 32, 8, 8, 20, 8, 8, 20)
@@ -17,7 +19,7 @@ SEAL = 48  # the sender's outgoing seal of the output values (ref_change.py)
 NOTES = PAYMENT + SEAL
 RECORD = HEADER + NOTES
 VALUE_LIMIT = 2**61
-INDEX_LIMIT = 2**29
+INDEX_LIMIT = 2 ** (pos.DEPTH - pos.SUB_HEIGHT)  # tree.INDEX_LIMIT: the subtrees of the tree
 UNIT = 10**9
 P = 2**64 - 2**32 + 1
 VALUES = ("relay", "tip", "amount_in", "amount_out")

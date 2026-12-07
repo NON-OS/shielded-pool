@@ -6,9 +6,11 @@
 //! The order follows the dependencies. Each input's nullifier comes first (a
 //! dummy's from a fresh seed); then output 0 under a fresh blinding, the change
 //! blindings from the outgoing key and `nf0 || nf1 || cm0`, and the subtree
-//! `[q0..q3, cm0, cm1, cm2, 0]`; then the paths, in the tree after the insert
-//! when an input is a queued leaf this transfer inserts (the record then names
-//! root index n + 1); then the header, the outgoing seal under the header's key,
+//! `[q0..q3, cm0, cm1, cm2, 0]`, q0..q3 the pending notes the plan names; then
+//! the paths, in the tree after the insert when an input is a note this
+//! transfer inserts (the record then names root index n + 1, which only a
+//! [`super::Speed::Fast`] plan does); then the header, the outgoing seal under
+//! the key of the header,
 //! and the payment ciphertext. The build refuses unless the record's public
 //! words are exactly the witness's.
 
@@ -33,8 +35,8 @@ pub struct Built {
     pub record: Vec<u8>,
     /// Its 80 public words, which the witness gives too.
     pub words: Vec<u64>,
-    /// The queued leaves the settlement takes.
-    pub k: usize,
+    /// The queue indices of the pending notes the settlement inserts.
+    pub idx: Vec<u64>,
     /// The account the relay and tip go to.
     pub payee: [u8; 20],
     pub(super) witness: Witness,
@@ -100,7 +102,7 @@ pub fn build(
     }
     let tree = view.tree();
     let n = tree.count();
-    let queue = view.window(plan.k).ok_or(Error::Shape)?;
+    let queue = view.window(&plan.idx).ok_or(Error::Shape)?;
     let (nf0, seed0) = nullifier(keys, plan, 0)?;
     let (nf1, seed1) = nullifier(keys, plan, 1)?;
     let to = match &plan.recipient {
@@ -165,5 +167,5 @@ pub fn build(
     if witness.words() != words {
         return Err(Error::Words);
     }
-    Ok(Built { record, words, k: plan.k, payee, witness })
+    Ok(Built { record, words, idx: plan.idx.clone(), payee, witness })
 }

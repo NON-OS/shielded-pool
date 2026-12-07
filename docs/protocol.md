@@ -28,16 +28,50 @@ which refuses a lane of `t` at or above p, a value at or above `2^61` and a limb
 ## The tree
 
 The note tree has height 32. Each transfer inserts one 8-leaf subtree at index `n`, the number
-of transfers before it: `[q0, q1, q2, q3, o0, o1, o2, 0]`, the four queued leaves it takes from
-the pool's queue (zero past `k`) and its three outputs. A tree holds `2^29` subtrees. The pool
-keeps the root after each transfer in a ring of 8,192 slots and accepts a membership root from
-the last 8,192, or the transfer's own new root when it spends a queued leaf it inserts.
+of transfers before it: `[q0, q1, q2, q3, o0, o1, o2, 0]`, the commitments of the pending notes
+it names by queue index, in the order named (zero past the last), and its three outputs. A tree
+holds `2^29` subtrees. The pool keeps the root after each transfer in a ring of 8,192 slots and
+accepts a membership root from the last 8,192, or the new root of the transfer itself when it
+spends a queued leaf it inserts.
 
 ## Paying a private address
 
 `pay(asset, units, t, payment)` takes the value plus the 0.3% fee from any account, computes
-`cm` and appends it to the queue. `payment` is the 1,186-byte X-Wing ciphertext that carries the
-three lanes of `r` and `v` to the recipient (`core/src/payment`); the pool logs its hash.
+`cm` and writes it at the next queue index, which the `Pay` event logs. `payment` is the
+1,186-byte X-Wing ciphertext that carries the three lanes of `r` and `v` to the recipient
+(`core/src/payment`); the pool logs its hash.
+
+## The queue
+
+The queue is a map from queue index to commitment (`contracts/src/queue.vy`). `pay` writes at
+index `tail` and increments it. A transfer names up to four queue indices, `idx`; the pool reads
+their commitments into words 64..79 in the order named and clears each slot. An index is pending
+while its slot holds a commitment, so each paid note enters the tree once, and a repeated,
+unpaid or inserted index is refused. No order holds between pending notes: any transfer inserts
+any of them.
+
+Liveness: any recipient alone inserts its own pending note in one call, whatever else is
+pending, with a transfer that names its index; that transfer may have two dummy inputs and move
+no value. Spam costs the attacker the gas of each payment and locks the value it pays, plus
+0.3%, in notes of its own until it inserts and spends them; it delays no one, since no transfer
+has to name a spam note.
+
+## What an observer learns
+
+- **From a pay:** the paying account, the amount, the asset, the commitment and its queue index
+  (and the hash of the payment ciphertext). Never the recipient: the owner tag is a compression
+  of the recipient key with a fresh 192-bit `r`, and only the recipient opens the X-Wing
+  ciphertext.
+- **From an insert:** which queue indices a transfer inserts, in which order, so the link from
+  each pay to the transfer that inserts it is public. The inserting transfer itself hides its
+  spender, the values of its notes and its recipients, as every transfer does; its public words
+  (relay, tip, a deposit or withdrawal and its counterparty) are public as for every transfer.
+  Any transfer may name any pending index, so naming one says nothing of who owns the note.
+- **From a spend:** a nullifier, unlinkable to the note it spends among all notes of the
+  membership root. The one exception is a transfer that spends a note against its own root R'
+  (root index `n + 1`): only a spend of a note the transfer inserts uses that root, so it
+  reveals that the spender owns one of the notes just inserted, and so which pay paid it, among
+  at most four. The wallet default never does it ([wallet.md](wallet.md)).
 
 ## A transfer
 
@@ -68,7 +102,7 @@ deposit, withdrawal, fee and tip; every value below `2^61`; each input's positio
 | 48..50 | the asset's limbs |
 | 51..55 | the counterparty of a deposit or withdrawal |
 | 56..63 | `keccak256` of the notes block, 32-bit limbs |
-| 64..79 | the four queued leaves |
+| 64..79 | the four leaves `q0..q3`: the pending notes named by `idx`, zero past the last |
 
 The pool builds these words from its own state and the record (`contracts/src/statement.vy`);
 nothing in them is taken from the caller unchecked. The transcript is domain-separated by

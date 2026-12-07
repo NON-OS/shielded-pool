@@ -25,7 +25,7 @@ use shielded_pool_core::note::ETH;
 use shielded_pool_core::payment::pay;
 use shielded_pool_core::pool::Pool;
 use shielded_pool_core::scan::{Event, Paid, View};
-use shielded_pool_core::transfer::{build, plan, prove, Action, Intent};
+use shielded_pool_core::transfer::{build, plan, prove, Action, Intent, Speed};
 
 fn keys(words: &str) -> Keys {
     Keys::from_seed(&Phrase::parse(words).unwrap().seed("").unwrap(), 0).unwrap()
@@ -65,8 +65,10 @@ fn main() {
     let event = Event::Paid(Paid { index: 0, cm: p.cm, asset: ETH, payment: p.payment });
     let view = View::recover(&alice, [event]).unwrap();
     let to = bob.address().unwrap();
-    let intent =
-        Intent { asset: ETH, action: Action::Send { to, units: 1_000 }, relay: 10, tip: 0 };
+    // The one note is pending, so the bench spends it in the transfer that
+    // inserts it: the statement and its cost are those of any transfer.
+    let send = Action::Send { to, units: 1_000 };
+    let intent = Intent { asset: ETH, action: send, relay: 10, tip: 0, speed: Speed::Fast };
     let planned = plan(&view, &intent).unwrap();
     let pool = Pool { chain_id: 1, address: [0x5e; 20] };
 

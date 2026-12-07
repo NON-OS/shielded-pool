@@ -30,6 +30,7 @@ from test_verifier import load_fixture, pinned, record
 
 SUPPLY = 795_461_437_198_953_677_663_408_004  # the old token's supply at the snapshot block
 U = sr.UNIT
+SETTLE, SETTLE_TYPES = "settle(bytes,bytes,address,uint256[])", ["bytes", "bytes", "address", "uint256[]"]
 
 pytestmark = pytest.mark.skipif(not ANVIL, reason="anvil not installed")
 
@@ -55,19 +56,16 @@ def test_lone_transfer_end_to_end(node):
     roots = [K.EMPTY_ROOT]
     pool_b, me_b, tok = bytes.fromhex(pool[2:]), bytes.fromhex(me[2:]), bytes.fromhex(nox[2:])
 
-    def settle(value=0, root_index=None, k=0, **kw):
+    def settle(value=0, root_index=None, idx=(), **kw):
         n = len(roots) - 1
         i = n if root_index is None else root_index
         rec = sr.encode({"insert_index": n, "root_index": i, "new_root": K.word(), "nf0": K.word(), "nf1": K.word(),
                          "cm0": K.word(), "cm1": K.word(), "cm2": K.word(), "relay": 0, "tip": 0, "amount_in": 0,
                          "amount_out": 0, "asset": bytes(20), "counterparty": bytes(20),
                          "notes": os.urandom(sr.NOTES), **kw})
-        head = node.call(pool, "head()", [], [], ["uint256"])[0]
-        q = [node.call(pool, "queued(uint256)", ["uint256"], [head + j], ["bytes32"])[0] if j < k else bytes(32)
-             for j in range(4)]
+        q = [node.call(pool, "queued(uint256)", ["uint256"], [i], ["bytes32"])[0] for i in idx] + [bytes(32)] * (4 - len(idx))
         words = sr.public_words(rec, node.chain_id, pool_b, me_b, roots[n], roots[i], q)
-        receipt = node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
-                          [rec, K.call(sr.stand_in_proof(words), words), me, k], value)
+        receipt = node.tx(pool, SETTLE, SETTLE_TYPES, [rec, K.call(sr.stand_in_proof(words), words), me, list(idx)], value)
         roots.append(rec[sr.span("new_root")])
         return int(receipt["gasUsed"], 16)
 
@@ -84,8 +82,8 @@ def test_lone_transfer_end_to_end(node):
     table["pay NOX, no proof"] = int(paid["gasUsed"], 16)
     assert node.call(pool, "queued(uint256)", ["uint256"], [0], ["bytes32"])[0] == K.word(K.commit(t, 10**8, bytes(20)))
     table["private transfer"] = settle(root_index=1)
-    table["private transfer inserting 2 payments"] = settle(root_index=1, k=2)
-    assert node.call(pool, "head()", [], [], ["uint256"])[0] == 2
+    table["private transfer inserting 2 payments"] = settle(root_index=1, idx=[1, 0])
+    assert node.call(pool, "queued(uint256)", ["uint256"], [0], ["bytes32"])[0] == bytes(32)
     empty_eth, empty_nox = os.urandom(20), os.urandom(20)
     table["withdraw ETH to an empty address"] = settle(amount_out=10**9, counterparty=empty_eth)
     table["withdraw NOX to an empty address"] = settle(amount_out=4 * 10**8, asset=tok, counterparty=empty_nox)
@@ -123,8 +121,8 @@ def test_fresh_sync_from_chain_data_alone(node):
                          "notes": bytes(sr.NOTES), **kw})
         rec = rec[: sr.HEADER] + os.urandom(sr.PAYMENT) + ch.sealed(nk, rec[: sr.HEADER], [k, 100 + k, 200 + k])
         words = sr.public_words(rec, node.chain_id, pool_b, me_b, roots[n], roots[max(0, n - 2)])
-        node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
-                [rec, K.call(sr.stand_in_proof(words), words), me, 0], K.gross(10**9) if k == 0 else 0)
+        node.tx(pool, SETTLE, SETTLE_TYPES, [rec, K.call(sr.stand_in_proof(words), words), me, []],
+                K.gross(10**9) if k == 0 else 0)
         roots.append(rec[sr.span("new_root")])
         sent.append(rec)
 
@@ -134,7 +132,7 @@ def test_fresh_sync_from_chain_data_alone(node):
     rebuilt, rebuilt_roots = [], [node.call(pool, "root(uint256)", ["uint256"], [0], ["bytes32"])[0]]
     for log in logs:
         tx = node.rpc("eth_getTransactionByHash", log["transactionHash"])
-        record, _, _, _ = decode(["bytes", "bytes", "address", "uint256"], bytes.fromhex(tx["input"][10:]))
+        record, _, _, _ = decode(SETTLE_TYPES, bytes.fromhex(tx["input"][10:]))
         assert int(log["topics"][1], 16) == len(rebuilt), "events arrive in index order"
         assert keccak(record) == bytes.fromhex(log["data"][2:]), "calldata is the record the pool accepted"
         rebuilt.append(record)
@@ -175,8 +173,7 @@ def test_a_real_settlement_through_the_yul_verifier():
         for p in fx["pays"]:
             node.tx(pool, "pay(address,uint256,uint256[4],bytes)", ["address", "uint256", "uint256[4]", "bytes"],
                     [K.EMPTY, p["units"], p["t"], os.urandom(1186)], K.gross(p["units"]))
-        r = node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
-                    [record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], 2])
+        r = node.tx(pool, SETTLE, SETTLE_TYPES, [record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], [0, 1]])
         assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
         assert int(node.rpc("eth_getBalance", "0x" + fx["payee"], "latest"), 16) == 15 * sr.UNIT
         print(f"\nlocal anvil, real settle through the Yul verifier: {int(r['gasUsed'], 16):,} gas")

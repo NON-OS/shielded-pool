@@ -23,8 +23,8 @@ use shielded_pool_core::note::hash::{commit, dummy_nullifier, nk, nullifier, pk,
 use shielded_pool_core::note::{asset_limbs, ETH};
 use shielded_pool_core::payment::seal;
 use shielded_pool_core::pool::Pool;
-use shielded_pool_core::record::{Record, HEADER};
-use shielded_pool_core::tree::{Tree, EMPTY_ROOT};
+use shielded_pool_core::record::{Record, HEADER, INDEX_LIMIT};
+use shielded_pool_core::tree::{empty_root, Tree, DEPTH, INSERT_DEPTH, SUBTREES, SUB_HEIGHT};
 use shielded_pool_core::words::{word_at, words, Context};
 
 #[test]
@@ -58,7 +58,7 @@ fn a_record_the_pool_refuses_does_not_decode() {
     short.pop();
     assert!(Record::decode(&short).is_err());
     let mut index = raw.clone();
-    index[0] = 0x20; // insert index 2^29
+    index[..4].copy_from_slice(&INDEX_LIMIT.to_be_bytes()); // the insert index at its bound
     assert!(Record::decode(&index).is_err());
     let mut field = raw.clone();
     field[8..16].copy_from_slice(&u64::MAX.to_be_bytes()); // a limb of R' at or above p
@@ -92,15 +92,33 @@ fn keys_tags_commitments_and_nullifiers_match_the_statements_vectors() {
     }
 }
 
+/// A `name: constant(uint256) = <decimal>` of `contracts/src/tree.vy`.
+fn tree_vy(name: &str) -> u64 {
+    let path = format!("{}/../contracts/src/tree.vy", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let head = format!("{name}: constant(uint256) = ");
+    let line = text.lines().find_map(|l| l.strip_prefix(head.as_str())).unwrap();
+    line.parse().unwrap()
+}
+
 #[test]
-fn the_empty_tree_is_the_pools_empty_root() {
+fn the_empty_tree_is_the_empty_root_of_the_pool_at_its_depth() {
     let v = vector("poseidon2.json");
-    assert_eq!(to_word(&limbs(&v["empty_root_height_32"])), EMPTY_ROOT);
-    assert_eq!(Tree::default().root(), EMPTY_ROOT);
-    assert_eq!(
-        hex(&EMPTY_ROOT),
-        "199a78e0a50830836086c538cf06dc58d2af4010fc7b735abf8a09a5d8c129d0"
-    );
+    let zeros = v["zeros"].as_array().unwrap();
+    assert_eq!(to_word(&limbs(&zeros[DEPTH])), empty_root());
+    assert_eq!(Tree::default().root(), empty_root());
+    // The pool reads its empty root from the same table, at the same depth.
+    let pool_empty = format!("0x{},  # {DEPTH}", hex(&empty_root()));
+    let path = format!("{}/../contracts/src/tree.vy", env!("CARGO_MANIFEST_DIR"));
+    assert!(std::fs::read_to_string(path).unwrap().contains(&pool_empty));
+}
+
+#[test]
+fn the_depth_is_one_constant_for_the_proof_the_wallet_and_the_pool() {
+    assert_eq!((tree_vy("DEPTH"), tree_vy("SUB_HEIGHT")), (DEPTH as u64, SUB_HEIGHT as u64));
+    assert_eq!(SUBTREES, 1 << INSERT_DEPTH);
+    assert_eq!(u64::from(INDEX_LIMIT), SUBTREES);
+    assert!(tree_vy("ZERO_TOP") >= DEPTH as u64);
 }
 
 #[test]

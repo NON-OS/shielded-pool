@@ -70,3 +70,4 @@ pub fn keys(phrase: &str) -> Keys {
 pub const ALICE: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon \
                          abandon abandon about";
 pub const BOB: &str = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+pub const CAROL: &str = "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong";

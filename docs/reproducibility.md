@@ -16,10 +16,16 @@
 
 ## The real proofs
 
-The two settlements the pool's tests run (`contracts/test/vectors/settle`, `withdraw`) are
-proved at the T1 set from fixed entropy. `cargo run --release --example fixtures -- <settle|withdraw>
-<dir>` writes each `settle.json` and `proof.bin`, the same bytes at any thread count, and
-`core/tests/fixtures.rs` holds the copies in `spec/vectors` to them byte for byte.
+The three settlements the tests of the pool run (`contracts/test/vectors/settle`, `withdraw`,
+`self_insert`) are proved at the T1 set from fixed entropy. `cargo run --release --example
+fixtures -- <settle|withdraw|self_insert> <dir>...` writes `settle.json` and `proof.bin` into
+each directory named, the same bytes at any thread count, and `core/tests/fixtures.rs` holds the
+copies in `spec/vectors` to them byte for byte. One command rewrites both copies of a fixture,
+for example after a change of the proof parameters:
+
+```
+cargo run --release --example fixtures -- self_insert contracts/test/vectors/self_insert spec/vectors/self_insert_t1
+```
 
 ## Vectors
 

@@ -2,7 +2,8 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """The note hashes of the wallet against the pinned vectors of NON-OS/STARKs,
-and the commitment of the Poseidon2 runtime the pool calls against both."""
+the commitment of the Poseidon2 runtime the pool calls against both, and
+the roots of the real proof fixtures rebuilt from their leaves."""
 
 import json
 import os
@@ -15,6 +16,7 @@ import kit as K
 import ref_notes as sn
 import ref_poseidon as pos
 from conftest import HERE
+from test_verifier import load_fixture, word
 
 COMMIT_ABI = json.dumps([{"type": "function", "name": "commit", "stateMutability": "pure", "inputs": [
     {"type": "uint256[4]", "name": "t"}, {"type": "uint256", "name": "v"}, {"type": "uint256[3]", "name": "a"}],
@@ -68,3 +70,37 @@ def test_the_poseidon2_commit_is_the_reference_and_refuses_a_wide_input():
                     ([0] * 4, 0, [0, 1 << 56, 0]), ([0] * 4, 0, [0, 0, 1 << 48])]:
         with boa.reverts():
             p2.commit(t, v, a)
+
+
+@pytest.mark.parametrize("name,inputs,outputs", [
+    ("settle", (500, 300), (200, 300, 285)),
+    ("withdraw", (100_000_000, 1_000), (200, 300, 500)),
+])
+def test_the_tree_model_gives_the_proofs_roots(name, inputs, outputs):
+    """The tree of the wallet (ref_poseidon.Tree) rebuilds R_old and R' of
+    both fixtures from their leaves: the two spent notes at positions 5 and 9 (owner
+    tags of sk [1, 2, 3, 4] with the three-lane r [pos, 1, 2]), then the
+    subtree of the transfer: its queued leaves and its outputs."""
+    fx, _ = load_fixture(os.path.join(HERE, "vectors", name))
+    w, zero = fx["words"], bytes(32)
+    _, pk = sn.keys([1, 2, 3, 4])
+    spent = [K.word(K.commit(sn.owner_tag(pk, [p, 1, 2]), v, bytes(20))) for p, v in zip((5, 9), inputs)]
+    tree = pos.Tree()
+    tree.insert(zero, spent[0], zero)
+    tree.insert(zero, zero, zero, q=[zero, spent[1]])
+    assert tree.root() == word(w, 11)
+    outs = [K.word(K.commit([s, s + 1, s + 2, s + 3], v, bytes(20))) for s, v in zip((20, 40, 60), outputs)]
+    assert outs == [word(w, 32 + 4 * j) for j in range(3)]
+    assert tree.insert(*outs, q=[word(w, 64 + 4 * j) for j in range(4)]) == word(w, 19)
+
+
+def test_the_tree_model_gives_the_self_insert_roots():
+    """vectors/self_insert: the empty tree, then one subtree whose first leaf
+    is the paid note and whose outputs are those of the transfer."""
+    fx, _ = load_fixture(os.path.join(HERE, "vectors", "self_insert"))
+    w, p = fx["words"], fx["pays"][0]
+    tree = pos.Tree()
+    assert tree.root() == word(w, 11) == K.EMPTY_ROOT
+    q = K.word(K.commit(p["t"], p["units"], bytes(20)))
+    assert q == word(w, 64)
+    assert tree.insert(*(word(w, 32 + 4 * j) for j in range(3)), q=[q]) == word(w, 19) == word(w, 15)

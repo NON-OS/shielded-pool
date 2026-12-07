@@ -8,11 +8,11 @@
         private address with `pay`, from any wallet, with no proof: the pool
         computes the note's commitment and queues it. A transfer is one
         record, one transparent proof and one transaction, sent by anyone who
-        holds the proof; it inserts up to four queued notes with its own
-        three outputs. The pool is also an ERC-4337 account, so a withdrawal
-        can be submitted by any bundler with no ETH anywhere. No owner,
-        pause, upgrade or setter; the verifier, the Poseidon2 contract and
-        the EntryPoint (each pinned by code hash) and the fee receiver are
+        holds the proof; it inserts up to four pending notes, named by queue
+        index, and its three outputs. The pool is also an ERC-4337 account, so
+        a withdrawal can be submitted by any bundler with no ETH anywhere. No
+        owner, pause, upgrade or setter; the verifier, the Poseidon2 contract
+        and the EntryPoint (each pinned by code hash) and the fee receiver are
         fixed at deployment, the empty tree's root and the 0.3% fee rate in
         the source.
 """
@@ -41,8 +41,7 @@ initializes: exits[payout := payout, fee_mod := fee_mod]
 initializes: check
 
 exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, fee_mod.fees, queue.queued,
-          queue.head, queue.tail, exits.claim, exits.send_fees, exits.FEE_RECEIVER,
-          check.VERIFIER)
+          queue.tail, exits.claim, exits.send_fees, exits.FEE_RECEIVER, check.VERIFIER)
 
 event Transfer:
     index: indexed(uint256)
@@ -76,7 +75,7 @@ def __init__(entry: address, entry_codehash: bytes32, poseidon: address, poseido
 @external
 @payable
 @nonreentrant
-def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, k: uint256,
+def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx: DynArray[uint256, aa.IDX],
            permit: intake.Permit = empty(intake.Permit)):
     """
     @notice Settles one proven transfer.
@@ -88,13 +87,14 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, k: u
            selector, the offset 2592, the 80 public words of the record, the
            length of the format 8 proof and the proof padded to 32 bytes.
     @param payee Receives relay and tip; bound in the proof.
-    @param k The queued notes this transfer inserts, at most four.
+    @param idx The queue indices of the pending notes this transfer inserts,
+           at most four, in the order of its leaves q0..q3.
     @param permit An optional EIP-2612 permit for a token deposit.
     """
     o: op_mod.Opened = op_mod.open(record, msg.sender)
     assert msg.value == (o.a_in + o.cut_in if o.asset == empty(address) else 0), "value"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
-    pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(k))
+    pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(idx))
     assert len(call) >= check.HEAD, "shape"
     last: uint256 = len(call) - 32
     check.shape(slice(call, 0, check.HEAD), len(call), extract32(call, last), pub)
@@ -121,8 +121,9 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
          by the operation's call, `claim(who, asset)`. The relay and tip go to
          the EntryPoint as the prefund; relay alone must cover the operation's
          maximum cost, so `missing` never exceeds what the notes paid in.
-    @param op The operation; `op.signature` is abi_encode(record, call, k),
-           with `call` the verifier calldata, as in `settle`.
+    @param op The operation; `op.signature` is abi_encode(record, call, idx),
+           with `call` the verifier calldata and `idx` the queue indices, as
+           in `settle`.
     @param op_hash Unused: every field the pool acts on is bound in the proof.
     @param missing The prefund the EntryPoint asks for.
     @return 0, valid with no time range; any failure reverts.
@@ -130,10 +131,12 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     assert msg.sender == ENTRY_POINT, "entry point"
     assert len(op.initCode) == 0 and len(op.paymasterAndData) == 0, "account only"
     # op.signature is read in place, its call sliced out once, for the verifier.
-    n: uint256 = aa.call_length(extract32(op.signature, 0), extract32(op.signature, 32),
-                                extract32(op.signature, aa.SIG_RECORD), extract32(op.signature, aa.SIG_CALL),
-                                len(op.signature))
-    k: uint256 = convert(extract32(op.signature, 64), uint256)
+    n: uint256 = convert(extract32(op.signature, aa.SIG_CALL), uint256)
+    at: uint256 = aa.layout(extract32(op.signature, 0), extract32(op.signature, 32), extract32(op.signature, 64),
+                            extract32(op.signature, aa.SIG_RECORD), n)
+    idx: DynArray[uint256, aa.IDX] = []
+    for j: uint256 in range(aa.count(extract32(op.signature, at), at, len(op.signature)), bound=aa.IDX):
+        idx.append(convert(extract32(op.signature, at + 32 + 32 * j), uint256))
     record: Bytes[sr.RECORD] = slice(op.signature, aa.SIG_RECORD + 32, sr.RECORD)
     o: op_mod.Opened = op_mod.open(record, ENTRY_POINT)
     assert o.a_in == 0 and o.a_out > 0, "withdrawals only"
@@ -142,7 +145,7 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     assert op.callData == aa.claim_call(o.who, o.asset), "call"
     assert o.relay * sr.UNIT >= aa.max_cost(op.accountGasLimits, op.preVerificationGas, op.gasFees), "relay below cost"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
-    pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.take(k))
+    pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.take(idx))
     assert n >= check.HEAD, "shape"
     check.shape(slice(op.signature, aa.SIG_CALL + 32, check.HEAD), n, extract32(op.signature, aa.SIG_CALL + n), pub)
     assert check.accepted(raw_call(check.VERIFIER, slice(op.signature, aa.SIG_CALL + 32, n), max_outsize=check.ANSWER,
@@ -162,8 +165,8 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
     """
     @notice Pays `units` of `asset` into a private note, from any account,
             with no proof. The pool takes the amount and 0.3% on top,
-            computes the note's commitment and queues it; a later transfer
-            inserts it into the tree.
+            computes the commitment of the note and queues it; any later
+            transfer that names its queue index inserts it into the tree.
     @param asset ETH (the zero address) or a token.
     @param units The note's value, in units of 10**9 base units.
     @param t The owner tag of the recipient, compress(pk, [r0, r1, r2, 6]),

@@ -38,6 +38,25 @@ payments and notes blocks addressed to the wallet, follows its nullifiers and re
 The same scan from the seed alone recovers every note, the change, and the sent history from the
 outgoing seal.
 
+## Inserting and spending a payment
+
+A paid note waits in the queue of the pool until a transfer names its queue index. By default
+(`Speed::Private`) the planner of `core/src/transfer`:
+
+- names the pending notes of the wallet, lowest queue index first, and fills the insert with
+  the pending notes of others with the lowest indices as cover, up to four indices in all, in
+  ascending order, so the place of a leaf says nothing of whose note it is (`cover`);
+- never spends a note in the transfer that inserts it: its inputs are notes already in the tree,
+  proved against the root of the index of the transfer, a root that every note inserted before
+  it shares. A wallet whose only notes are pending first inserts them with `Action::Insert`,
+  which moves no value, and spends them in a later transfer.
+
+`Speed::Fast` spends a pending note in the transfer that inserts it, against the root R' of
+that transfer (root index `n + 1`). It saves a transfer and links the payment to the spend: only
+a transfer that spends a note it inserts names that root, so everyone learns that the spender
+owns one of the notes it inserts, among at most four ([protocol.md](protocol.md)).
+`plan_inserting` takes the queue indices to insert from the caller.
+
 ## Proving
 
 `core/src/transfer` plans a transfer, builds the witness and proves it at the T1 set with
@@ -47,9 +66,9 @@ never waits on it.
 
 | Measure | Value |
 |---|---|
-| median, p99, min, max over 20 proofs | 740.7 ms, 815.8 ms, 643.7 ms, 815.8 ms |
-| peak resident memory | 438.6 MB (438,636 kB) |
-| proof size | 55,544 bytes (the last run; it varies by a few hundred bytes with the entropy) |
+| median, p99, min, max over 20 proofs | 727.0 ms, 855.3 ms, 655.6 ms, 855.3 ms |
+| peak resident memory | 438.9 MB (438,860 kB) |
+| proof size | 54,844 bytes (the last run; it varies by a few hundred bytes with the entropy) |
 
 `cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz with AVX-512, 4 threads, 16 GB.
 

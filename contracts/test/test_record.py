@@ -52,8 +52,8 @@ def cases():
                      (fword("q0"), fword("q1"), sr.EMPTY_LEAF, sr.EMPTY_LEAF)),
         "deposit-eth": (1, record("b", amount_in=3 * 10**9, counterparty=b"\x0b" * 20), b"\x0b" * 20, fword("e"),
                         fword("e"), none),
-        "withdraw-token": (1, record("c", n=2**29 - 1, i=2**29 - 8192, amount_out=7 * 10**9, asset=nox,
-                                     counterparty=b"\x0c" * 20), b"\x0d" * 20, fword("o"), fword("m"),
+        "withdraw-token": (1, record("c", n=sr.INDEX_LIMIT - 1, i=sr.INDEX_LIMIT - 8192, amount_out=7 * 10**9,
+                                     asset=nox, counterparty=b"\x0c" * 20), b"\x0d" * 20, fword("o"), fword("m"),
                            tuple(fword(f"w{j}") for j in range(4))),
         "edge-values": (1, record("d", relay=sr.VALUE_LIMIT - 1, tip=sr.VALUE_LIMIT - 1, amount_out=sr.VALUE_LIMIT - 1,
                                   asset=b"\xff" * 20, counterparty=b"\xff" * 20, **edge), b"\xff" * 20, fword("x"),
@@ -111,7 +111,7 @@ def test_values_at_the_limit_are_refused(name):
 @pytest.mark.parametrize("name", sr.INDICES)
 def test_indices_past_the_tree_are_refused(name):
     raw = bytearray(record("i"))
-    _put(raw, name, 2**29)
+    _put(raw, name, sr.INDEX_LIMIT)
     _refused(raw, "index range")
 
 

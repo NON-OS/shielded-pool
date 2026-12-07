@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The Solidity ABI encodings of the pool's calls, written out by hand: every
-//! argument is a static word, an address or a `bytes`, so a few lines cover
-//! them.
+//! argument is a static word, an address, a `bytes` or a `uint256[]`, so a few
+//! lines cover them.
 
 use stark8::keccak::keccak256;
 
@@ -37,10 +37,17 @@ fn tail(b: &[u8]) -> Vec<u8> {
     out
 }
 
+/// A dynamic `uint256[]` tail: its length, then one word per element.
+fn array(xs: &[u64]) -> Vec<u8> {
+    let mut out = uint(xs.len() as u128).to_vec();
+    xs.iter().for_each(|&x| out.extend_from_slice(&uint(u128::from(x))));
+    out
+}
+
 /// Head words then tails, each `None` head slot the offset of the next tail.
-fn encode(head: &[Option<Word>], tails: &[&[u8]]) -> Vec<u8> {
+fn encode(head: &[Option<Word>], tails: Vec<Vec<u8>>) -> Vec<u8> {
     let mut offset = head.len().saturating_mul(32);
-    let mut tails = tails.iter().map(|t| tail(t));
+    let mut tails = tails.into_iter();
     let mut out = Vec::new();
     let mut rest = Vec::new();
     for slot in head {
@@ -66,7 +73,7 @@ fn call(signature: &str, args: Vec<u8>) -> Vec<u8> {
 
 /// `claim(who, asset)`: the one call an ERC-4337 withdrawal makes.
 pub fn claim_call(who: &[u8; 20], asset: &[u8; 20]) -> Vec<u8> {
-    call("claim(address,address)", encode(&[Some(address(who)), Some(address(asset))], &[]))
+    call("claim(address,address)", encode(&[Some(address(who)), Some(address(asset))], vec![]))
 }
 
 /// The offset of the proof in the verifier calldata: the offset word and the
@@ -80,22 +87,29 @@ pub const VERIFY_OFFSET: usize = 32 * (1 + 80);
 pub fn verify_call(proof: &[u8], words: &[u64]) -> Vec<u8> {
     let mut head = vec![None];
     head.extend(words.iter().map(|&w| Some(uint(u128::from(w)))));
-    call("verify(bytes,uint256[80])", encode(&head, &[proof]))
+    call("verify(bytes,uint256[80])", encode(&head, vec![tail(proof)]))
 }
 
-/// `abi.encode(record, call, k)`: the signature field of an ERC-4337
-/// withdrawal, `call` the verifier calldata of [`verify_call`].
-pub fn signature(record: &[u8], call: &[u8], k: usize) -> Vec<u8> {
-    encode(&[None, None, Some(uint(k as u128))], &[record, call])
+/// `abi.encode(record, call, idx)`: the signature field of an ERC-4337
+/// withdrawal, `call` the verifier calldata of [`verify_call`] and `idx` the
+/// queue indices of the pending notes it inserts. Its one layout: the three
+/// offsets 96, 1664 and 1696 plus the padded call, then the record, the call
+/// and idx, each a length word and its data.
+pub fn signature(record: &[u8], call: &[u8], idx: &[u64]) -> Vec<u8> {
+    encode(&[None, None, None], vec![tail(record), tail(call), array(idx)])
 }
 
-/// `settle(record, call, payee, k)`: a settlement sent directly, `call` the
-/// verifier calldata of [`verify_call`]. A deposit is sent by its
-/// counterparty, with `pool::gross(amount_in)` as the value for ETH or that
-/// much approved for a token.
-pub fn settle_call(record: &[u8], call_data: &[u8], payee: &[u8; 20], k: usize) -> Vec<u8> {
-    let head = [None, None, Some(address(payee)), Some(uint(k as u128))];
-    call("settle(bytes,bytes,address,uint256)", encode(&head, &[record, call_data]))
+/// `settle(record, call, payee, idx)`: a settlement sent directly, `call` the
+/// verifier calldata of [`verify_call`] and `idx` the queue indices of the
+/// pending notes it inserts, in the order of its leaves. A deposit is sent by
+/// its counterparty, with `pool::gross(amount_in)` as the value for ETH or
+/// that much approved for a token.
+pub fn settle_call(record: &[u8], call_data: &[u8], payee: &[u8; 20], idx: &[u64]) -> Vec<u8> {
+    let head = [None, None, Some(address(payee)), None];
+    call(
+        "settle(bytes,bytes,address,uint256[])",
+        encode(&head, vec![tail(record), tail(call_data), array(idx)]),
+    )
 }
 
 /// `pay(asset, units, t, payment)`: a public payment to a private address. For
@@ -105,5 +119,5 @@ pub fn pay_call(pay: &Pay) -> Vec<u8> {
     let mut head = vec![Some(address(&pay.asset)), Some(uint(u128::from(pay.units)))];
     head.extend(pay.t.iter().map(|&l| Some(uint(u128::from(l)))));
     head.push(None);
-    call("pay(address,uint256,uint256[4],bytes)", encode(&head, &[&pay.payment]))
+    call("pay(address,uint256,uint256[4],bytes)", encode(&head, vec![tail(&pay.payment)]))
 }

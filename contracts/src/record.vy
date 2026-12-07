@@ -18,6 +18,8 @@
         limbs, each below the modulus, so no value has two encodings.
 """
 
+import tree as tree
+
 WORDS: constant(uint256) = 14
 NOTES: constant(uint256) = 1234
 RECORD: constant(uint256) = 1506
@@ -57,10 +59,10 @@ def value_ok(v: bytes32) -> uint256:
 @internal
 @pure
 def index_ok(v: bytes32) -> uint256:
-    """A transfer's index, the 8-leaf subtree it inserts: below 2**29, the
-    number of subtrees in a tree of height 32."""
+    """A transfer index, the 8-leaf subtree it inserts: below
+    tree.INDEX_LIMIT, the number of subtrees in the tree."""
     x: uint256 = convert(v, uint256)
-    assert x < 2**29, "index range"
+    assert x < tree.INDEX_LIMIT, "index range"
     return x
 
 

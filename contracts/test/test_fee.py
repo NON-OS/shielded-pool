@@ -119,7 +119,7 @@ def test_neither_the_rate_nor_the_receiver_has_a_slot():
     layout = json.loads(out)
     slots = {m: set(names) for m, names in layout["storage_layout"].items()}
     assert slots == {"ring": {"ring", "count"}, "spend": {"spent"}, "payout": {"owed"}, "fee_mod": {"fees"},
-                     "queue": {"ring", "head", "tail"}}
+                     "queue": {"queued", "tail"}}
 
     def names(d):
         return {k for k, v in d.items() if "type" in v} | {n for v in d.values() if "type" not in v for n in names(v)}

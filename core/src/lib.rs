@@ -6,9 +6,9 @@
 //! transfer spends up to two notes and creates three, and its transparent STARK
 //! proof (format 8, the T1 parameter set) is verified by the pool in the same
 //! transaction. Anyone pays a private address with the pool's public `pay`; the
-//! pool computes that note's commitment and queues it, and each proved transfer
-//! inserts up to four queued leaves with its own three outputs as one 8-leaf
-//! subtree.
+//! pool computes the commitment of that note and queues it at the next queue index,
+//! and each proved transfer inserts up to four pending notes, named by queue
+//! index, with its own three outputs as one 8-leaf subtree.
 //!
 //! The modules follow the life of a note:
 //!

@@ -14,7 +14,7 @@
 //! | cm0, cm1, cm2 | 32 each | | amount out | 8 |
 //! | | | | counterparty | 20 |
 //!
-//! Indices are below 2^29, values below 2^61 units, digests canonical words, and
+//! Indices are below [`INDEX_LIMIT`], values below 2^61 units, digests canonical words, and
 //! a record deposits or pays out, never both. `decode` refuses every byte string
 //! the pool refuses for its shape, and `encode` is its inverse.
 
@@ -28,8 +28,9 @@ use crate::Error;
 pub const HEADER: usize = 272;
 /// Bytes in a record.
 pub const RECORD: usize = HEADER + NOTES;
-/// Every index is below 2^29, the number of 8-leaf subtrees in a tree of height 32.
-pub const INDEX_LIMIT: u32 = 1 << 29;
+/// Every index is below the number of 8-leaf subtrees in the tree,
+/// [`crate::tree::SUBTREES`].
+pub const INDEX_LIMIT: u32 = 1 << crate::tree::INSERT_DEPTH;
 
 /// A record's fields.
 #[derive(Debug, Clone, PartialEq, Eq)]

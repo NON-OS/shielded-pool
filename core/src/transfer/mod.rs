@@ -10,6 +10,11 @@
 //! are the sender's change. In the transfer asset,
 //! `in0 + amount_in = out0 + out1 + amount_out`; in ETH, `in1 = out2 + relay + tip`.
 //!
+//! A transfer also inserts up to four pending paid notes, named by queue
+//! index. [`plan`] names the pending notes of this wallet and pending notes of
+//! others as cover ([`cover`]) and, by default ([`Speed::Private`]), never
+//! spends a note in the transfer that inserts it.
+//!
 //! [`plan`] chooses the notes and values, [`build`] makes the record and the
 //! witness and checks that the record's 80 public words are the witness's, and
 //! [`prove`] proves at T1, verifies its own proof and returns it with its
@@ -23,8 +28,8 @@ mod plan;
 mod prove;
 
 pub use build::{build, Built};
-pub use intent::{Action, Intent, Recipient, Spend};
-pub use plan::{plan, Plan};
+pub use intent::{Action, Intent, Recipient, Speed, Spend};
+pub use plan::{cover, plan, plan_inserting, Plan};
 pub use prove::{prove, prove_with_entropy, prove_witness, spawn, Proved, Stage};
 
 use stark8::stark::Params;

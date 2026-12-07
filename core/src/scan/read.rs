@@ -35,10 +35,11 @@ impl View {
     }
 
     fn read_paid(&mut self, keys: &Keys, paid: &Paid) -> Result<(), Error> {
-        if usize::try_from(paid.index).ok() != Some(self.queue.len()) {
+        if paid.index != self.paid || paid.cm == [0u8; 32] {
             return Err(Error::History);
         }
-        self.queue.push(paid.cm);
+        self.paid = paid.index.checked_add(1).ok_or(Error::History)?;
+        self.queue.insert(paid.index, paid.cm);
         if let Some(note) = find(&paid.payment, keys, &paid.cm, &paid.asset) {
             if note.value > 0 {
                 self.pending.push((paid.index, note));
@@ -50,10 +51,10 @@ impl View {
     fn read_settled(&mut self, keys: &Keys, settled: &Settled) -> Result<(), Error> {
         let rec = Record::decode(&settled.record)?;
         let n = self.tree.count();
-        if u64::from(rec.insert_index) != n || settled.k > QUEUE {
+        if u64::from(rec.insert_index) != n {
             return Err(Error::History);
         }
-        let q = self.window(settled.k).ok_or(Error::History)?;
+        let q = self.window(&settled.idx).ok_or(Error::History)?;
         let base = n.checked_mul(LEAVES as u64).ok_or(Error::History)?;
         let outputs = base.checked_add(OUTPUT_AT).ok_or(Error::History)?;
         let mut found: Vec<(Note, u64, Word)> = Vec::new();
@@ -69,12 +70,8 @@ impl View {
             found.extend(change);
             sent = entry;
         }
-        let k = u64::try_from(settled.k).map_err(|_| Error::History)?;
-        let end = self.head.checked_add(k).ok_or(Error::History)?;
-        let inserted = |i: &u64| (self.head..end).contains(i);
-        for (i, note) in self.pending.iter().filter(|(i, _)| inserted(i)) {
-            let position = base.checked_add(i.saturating_sub(self.head)).ok_or(Error::History)?;
-            found.push((note.clone(), position, note.commitment(keys.pk())));
+        for s in self.inserting(&settled.idx) {
+            found.push((s.note.clone(), s.position, s.note.commitment(keys.pk())));
         }
         let [q0, q1, q2, q3] = q;
         let leaves = [q0, q1, q2, q3, rec.cm[0], rec.cm[1], rec.cm[2], [0u8; 32]];
@@ -83,8 +80,8 @@ impl View {
             return Err(Error::History);
         }
         self.tree = tree;
-        self.pending.retain(|(i, _)| !(self.head..end).contains(i));
-        self.head = end;
+        self.pending.retain(|(i, _)| !settled.idx.contains(i));
+        self.queue.retain(|i, _| !settled.idx.contains(i));
         self.sent.extend(sent);
         self.spent.extend(rec.nf);
         for (note, position, cm) in found.into_iter().filter(|(n, _, _)| n.value > 0) {

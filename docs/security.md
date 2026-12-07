@@ -16,7 +16,9 @@ A transfer settles only if the verifier accepts its proof for the 80 words the p
 - the values balance in the transfer's asset and in ETH, and every value is below `2^61`, so no
   sum wraps;
 - the new root is the old root with exactly this subtree inserted at index `n`, the pool's count;
-- the queued leaves inserted are the next `k` in the pool's queue, in order;
+- the leaves `q0..q3` are the commitments of the pending notes at the queue indices `idx` the
+  transfer names, in that order, each slot cleared as it is read, so each paid note enters the
+  tree at most once and no transfer inserts a note that was never paid;
 - a deposit comes from its counterparty, with the 0.3% fee, in exactly the amount bound.
 
 ## Assumptions, stated exactly
@@ -48,6 +50,41 @@ Over every state a run of the pool reaches ([formal/](../formal/)):
 | `ShieldedPool.Ring.push_full` | a push to a full ring of 4,096 slots is refused |
 
 Each depends only on Lean's `propext` and `Quot.sound`.
+
+The Lean model still describes the ordered queue: a ring of 4,096 slots (`queue_in_order`,
+`Ring.push_full`), and its remodel as the indexed map belongs to `formal/`. The queue of the
+contract is the indexed map of [protocol.md](protocol.md#the-queue), with no order and no bound,
+which the model does not describe; for it, the checks are
+`contracts/test/test_queue.py` (each index inserted once, a repeated, unpaid or fifth index
+refused, the leaves in the order named) and the conservation model of
+`contracts/test/test_conservation.py`, which holds the pending notes as a set.
+
+## Privacy, stated exactly
+
+What an observer of the chain learns, and nothing more:
+
+- **A pay** shows the paying account, the amount, the asset, the commitment and its queue index,
+  and the hash of the payment ciphertext. It never shows the recipient.
+- **An insert** shows which queue indices a transfer inserts, so the link from a pay to the
+  transfer that inserts it is public. The inserting transfer itself hides its spender, the
+  values of its notes and its recipients; its relay, tip, deposit or withdrawal are public as in
+  every transfer.
+- **A spend** shows a nullifier, unlinkable to the note it spends among all notes of its
+  membership root. A transfer that spends a note against its own root R' (root index `n + 1`)
+  is the exception: it reveals that its spender owns one of the notes it inserts, among at most
+  four. The wallet never does it by default: it inserts its own pending note with up to three
+  other pending notes as cover and spends it in a later transfer, against a root that every note
+  inserted before that transfer shares (`core/src/transfer`). The same-transfer spend is the
+  explicit `Speed::Fast`, whose documentation states the link.
+
+## Liveness
+
+Any recipient alone inserts its own pending note in one call, whatever else is pending: the
+pool imposes no order between pending notes, so a transfer that names only its index inserts it
+(`contracts/test/test_liveness.py`: 4,096 spam payments from another account delay a victim by
+no transfer). Spam costs the attacker gas and locks its own funds in its own notes; it delays no
+one, and no number of pending notes stops a `pay`. A transfer that names an index another
+transfer inserted first is refused, as a stale transfer is; the note is then in the tree.
 
 ## No privilege
 

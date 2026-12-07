@@ -2,7 +2,7 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """Money is conserved: random sequences of deposits, public payments,
-transfers that insert the queued payments, withdrawals, refused payouts,
+transfers that insert any pending payments they name, in any order, withdrawals, refused payouts,
 claims, fee sends and refused attempts, checked after every step against a
 ghost model of the notes and the fees. Per asset:
   ETH held   = unspent ETH notes + queued ETH payments + credits owed in ETH
@@ -41,7 +41,30 @@ class Conservation(Ledger):
         self.pool.pay("0x" + asset.hex(), units, t, os.urandom(1186), value=0 if token else K.gross(units))
         K.new_tx()
         self.fees[asset] += units * K.FEE_PER_UNIT
-        self.queue.append((asset, units))
+        self.queue[self.paid] = (asset, units)
+        self.paid += 1
+
+    @precondition(lambda self: self.queue)
+    @rule(data=st.data())
+    def insert(self, data):
+        """A transfer of two dummies that inserts named pending notes, any
+        subset of at most four, in any order."""
+        idx = data.draw(st.lists(st.sampled_from(sorted(self.queue)), min_size=1, max_size=4, unique=True))
+        raw, nfs = self._record([], [], ETH)
+        self._settle(raw, idx=idx)
+        self.spent.update(nfs)
+
+    @precondition(lambda self: self.queue)
+    @rule(data=st.data())
+    def insert_refused(self, data):
+        """A repeated, inserted or unpaid index changes nothing."""
+        i = data.draw(st.sampled_from(sorted(self.queue)))
+        gone = [j for j in range(self.paid) if j not in self.queue]
+        bad = data.draw(st.sampled_from([[i, i], [self.paid]] + [[j] for j in gone[-2:]]))
+        raw, _ = self._record([], [], ETH)
+        with boa.reverts("queue"):
+            self._settle(raw, idx=bad)
+        K.new_tx()
 
     @precondition(lambda self: self.notes[ETH])
     @rule(data=st.data())
@@ -116,7 +139,7 @@ class Conservation(Ledger):
         raw = bytearray(self._record([], [], ETH)[0])
         raw[sr.span("insert_index")] = (self.pool.count() + 1).to_bytes(4, "big")
         with boa.reverts("stale"):
-            self.pool.settle(bytes(raw), b"\0" * 32, self.me, 0)
+            self.pool.settle(bytes(raw), b"\0" * 32, self.me, [])
         K.new_tx()
 
     @rule()
@@ -124,7 +147,7 @@ class Conservation(Ledger):
         raw, _ = self._record([], [], ETH)
         words = K.words(self.pool, raw, self.me)
         with boa.reverts("proof"):
-            self.pool.settle(raw, K.call(os.urandom(32), words), self.me, 0)
+            self.pool.settle(raw, K.call(os.urandom(32), words), self.me, [])
         K.new_tx()
 
     # ---- invariants -------------------------------------------------------
@@ -153,7 +176,8 @@ class Conservation(Ledger):
             return
         for nf in list(self.spent)[-8:]:
             assert self.pool.spent(nf)
-        assert self.pool.tail() - self.pool.head() == len(self.queue)
+        assert self.pool.tail() == self.paid
+        assert all((self.pool.queued(i) != bytes(32)) == (i in self.queue) for i in range(self.paid))
         for nf, _ in (self.notes[ETH] + self.notes[self.tok])[-8:]:
             assert not self.pool.spent(nf)
 

@@ -98,8 +98,8 @@ def test_the_live_token_shields_in_one_transaction_and_arrives_exactly(node):
 
     rec, call = record(amount_in=units, counterparty=me_b)
     p = permit(node, me, pool, K.gross(units), 2**40)
-    node.tx(pool, "settle(bytes,bytes,address,uint256,(uint256,uint8,bytes32,bytes32))",
-            ["bytes", "bytes", "address", "uint256", "(uint256,uint8,bytes32,bytes32)"], [rec, call, me.address, 0, p])
+    node.tx(pool, "settle(bytes,bytes,address,uint256[],(uint256,uint8,bytes32,bytes32))",
+            ["bytes", "bytes", "address", "uint256[]", "(uint256,uint8,bytes32,bytes32)"], [rec, call, me.address, [], p])
     assert node.call(NOX, "balanceOf(address)", ["address"], [pool], ["uint256"])[0] == K.gross(units)
     assert node.call(pool, "fees(address)", ["address"], [NOX], ["uint256"])[0] == units * K.FEE_PER_UNIT
     t = [31, 32, 33, 34]
@@ -111,8 +111,8 @@ def test_the_live_token_shields_in_one_transaction_and_arrives_exactly(node):
     assert node.call(pool, "queued(uint256)", ["uint256"], [0], ["bytes32"])[0] == K.word(K.commit(t, units // 4, nox_b))
     out = os.urandom(20)
     rec, call = record(amount_out=units // 2, counterparty=out)
-    node.tx(pool, "settle(bytes,bytes,address,uint256)", ["bytes", "bytes", "address", "uint256"],
-            [rec, call, me.address, 0])
+    node.tx(pool, "settle(bytes,bytes,address,uint256[])", ["bytes", "bytes", "address", "uint256[]"],
+            [rec, call, me.address, []])
     got = node.call(NOX, "balanceOf(address)", ["address"], ["0x" + out.hex()], ["uint256"])[0]
     assert got == K.net(units // 2)
 
@@ -126,7 +126,7 @@ def test_a_real_withdrawal_through_the_live_entry_point(node):
     raw = fixture_record(fx)
     to = "0x" + sr.decode(raw)["counterparty"].hex()
     before = int(node.rpc("eth_getBalance", to, "latest"), 16)
-    op = operation(pool, raw, K.call(proof, fx["words"]), 0, vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
+    op = operation(pool, raw, K.call(proof, fx["words"]), [], vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
     data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode([f"{OP}[]", "address"], [[op], node.acct.address])
     r = node.send(K.ENTRY_POINT, "0x" + data.hex())
     assert int(node.rpc("eth_getBalance", to, "latest"), 16) - before == K.net(fx["words"][47])

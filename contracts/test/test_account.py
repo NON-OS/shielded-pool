@@ -4,10 +4,10 @@
 """The pool as an ERC-4337 account, run through the EntryPoint v0.7's own
 mainnet code: a withdrawal to an address with no ETH, in ETH or any token,
 submitted by any bundler, settles in validation and pays out in execution.
-The proof is the authorisation, carried as abi(record, call, k), `call` the
-calldata of the verifier call that holds the proof; one nonce
-key per nullifier pair; relay alone covers the operation's maximum cost, so
-no operation that passes validation lowers the pool's EntryPoint deposit.
+The proof is the authorisation, carried as abi(record, call, idx), `call`
+the verifier calldata that holds the proof, `idx` the queue indices it
+inserts; one nonce key per nullifier pair; relay alone covers the maximum
+cost, so no operation that passes validation lowers the deposit of the pool.
 test_account_real.py settles a real withdrawal the same way."""
 
 import os
@@ -22,8 +22,7 @@ import ref_record as sr
 from conftest import load
 
 OP = "(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)"
-VGL, CGL, PVG = 600_000, 100_000, 60_000
-FEE = 10**9
+VGL, CGL, PVG, FEE = 600_000, 100_000, 60_000, 10**9
 BUNDLER = boa.env.generate_address("bundler")
 BENEFICIARY = boa.env.generate_address("beneficiary")
 
@@ -49,21 +48,21 @@ def withdrawal(p, units=10, relay=None, to=None, **kw):
     return K.record(p, amount_out=units, relay=relay, to=to or os.urandom(20), **kw)
 
 
-def operation(pool, raw, vcall, k, nonce=None, call=None, vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE):
+def operation(pool, raw, vcall, idx, nonce=None, call=None, vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE):
     """The PackedUserOperation that settles `raw`; its signature is
-    abi(record, vcall, k), `vcall` the verifier calldata (K.call)."""
+    abi(record, vcall, idx), `vcall` the verifier calldata (K.call)."""
     rec = sr.decode(raw)
     key = int.from_bytes(keccak(rec["nf0"] + rec["nf1"]), "big") & (2**192 - 1)
     who, asset = "0x" + rec["counterparty"].hex(), "0x" + rec["asset"].hex()
     call = keccak(b"claim(address,address)")[:4] + encode(["address", "address"], [who, asset]) if call is None else call
-    sig = encode(["bytes", "bytes", "uint256"], [raw, vcall, k])
+    sig = encode(["bytes", "bytes", "uint256[]"], [raw, vcall, list(idx)])
     return (pool, key << 64 if nonce is None else nonce, b"", call, ((vgl << 128) | cgl).to_bytes(32, "big"), pvg,
             ((fee << 128) | fee).to_bytes(32, "big"), b"", sig)
 
 
-def user_op(p, raw, nonce=None, call=None, proof=None, vgl=VGL, k=0, sig_k=None):
-    proof = K.proof(p, raw, K.ENTRY_POINT, k) if proof is None else proof
-    return operation(p.address, raw, proof, k if sig_k is None else sig_k, nonce=nonce, call=call, vgl=vgl)
+def user_op(p, raw, nonce=None, call=None, proof=None, vgl=VGL, idx=(), sig_idx=None):
+    proof = K.proof(p, raw, K.ENTRY_POINT, idx) if proof is None else proof
+    return operation(p.address, raw, proof, idx if sig_idx is None else sig_idx, nonce=nonce, call=call, vgl=vgl)
 
 
 def handle(ops):
@@ -109,13 +108,13 @@ def test_a_token_withdrawal_settles_through_the_entry_point(pool):
     assert deposit(pool) >= before
 
 
-def test_a_withdrawal_inserts_queued_payments(pool):
-    for i in range(3):
+def test_a_withdrawal_inserts_the_named_payments(pool):
+    for i in range(4):
         pool.pay(K.EMPTY, 2, [i, 1, 2, 3], os.urandom(1186), value=K.gross(2))
     K.new_tx()
     n = pool.count()
-    assert not handle([user_op(pool, withdrawal(pool, units=4), k=3)]).is_error
-    assert pool.head() == 3 and pool.count() == n + 1
+    assert not handle([user_op(pool, withdrawal(pool, units=4), idx=[3, 0, 2])]).is_error
+    assert K.pending(pool) == [1] and pool.count() == n + 1
 
 
 def test_a_burst_never_lowers_the_deposit(pool):
@@ -138,7 +137,8 @@ def refusal(ops):
 @pytest.mark.parametrize("bad,reason", [
     ("replay", b"stale"), ("reuse", b"spent"), ("nonce", b"nonce"), ("sequence", b"nonce"), ("call", b"call"),
     ("deposit", b"withdrawals only"), ("transfer", b"withdrawals only"), ("cost", b"relay below cost"),
-    ("payee", b"words"), ("gas", b"relay below cost"), ("k", b"words"), ("queue", b"queue"),
+    ("payee", b"words"), ("gas", b"relay below cost"), ("idx", b"words"), ("queue", b"queue"),
+    ("twice", b"queue"), ("five", b"signature"),
 ])
 def test_every_operation_the_pool_does_not_settle_is_refused(pool, bad, reason):
     raw = withdrawal(pool, units=5)
@@ -172,12 +172,12 @@ def test_every_operation_the_pool_does_not_settle_is_refused(pool, bad, reason):
         op = user_op(pool, raw, proof=K.proof(pool, raw, BUNDLER))
     elif bad == "gas":
         op = user_op(pool, raw, vgl=VGL * 10)
-    elif bad == "k":
-        pool.pay(K.EMPTY, 2, [1, 2, 3, 4], os.urandom(1186), value=K.gross(2))
-        K.new_tx()
-        op = user_op(pool, raw, k=0, sig_k=1)
+    elif bad in ("idx", "twice", "five"):
+        for i in range(5):
+            pool.pay(K.EMPTY, 2, [i, 2, 3, 4], os.urandom(1186), value=K.gross(2))
+        op = user_op(pool, raw, idx=[0], sig_idx={"idx": [1], "twice": [0, 0], "five": [0, 1, 2, 3, 4]}[bad])
     elif bad == "queue":
-        op = user_op(pool, raw, proof=os.urandom(32), sig_k=1)
+        op = user_op(pool, raw, proof=os.urandom(32), sig_idx=[0])
     before, n = deposit(pool), pool.count()
     out = refusal([op])
     assert b"AA23" in out and reason in out, out
@@ -185,9 +185,8 @@ def test_every_operation_the_pool_does_not_settle_is_refused(pool, bad, reason):
 
 
 def test_only_the_entry_point_may_validate(pool):
-    raw = withdrawal(pool)
     with boa.reverts("entry point"):
-        pool.validateUserOp(user_op(pool, raw), b"\0" * 32, 0)
+        pool.validateUserOp(user_op(pool, withdrawal(pool)), b"\0" * 32, 0)
 
 
 def test_anyone_stakes_and_nothing_unstakes(pool):

@@ -7,15 +7,26 @@ from any account.
 
 | Function | Effect |
 |---|---|
-| `settle(record, call, payee, k[, permit])` | checks that `call` is exactly `verify(proof, words)` with the 80 words the pool computes and forwards it to the verifier, marks both nullifiers, records the new root, inserts `k` queued leaves, takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee` |
-| `pay(asset, units, t, payment[, permit])` | takes `units` of `asset` plus 0.3%, computes the note's commitment and queues it |
+| `settle(record, call, payee, idx[, permit])` | checks that `call` is exactly `verify(proof, words)` with the 80 words the pool computes and forwards it to the verifier, marks both nullifiers, records the root R', inserts the pending notes at the queue indices `idx` (`uint256[]`, at most four, in the order of the leaves `q0..q3`), takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee` |
+| `pay(asset, units, t, payment[, permit])` | takes `units` of `asset` plus 0.3%, computes the commitment of the note and writes it at queue index `tail` |
 | `validateUserOp(op, op_hash, missing)` | ERC-4337 validation of a withdrawal: the same checks as `settle`, the payout credited, relay and tip paid to the EntryPoint as the prefund |
 | `claim(to, asset)` | pays a credited payout to `to` |
 | `send_fees(asset)` | sends the accrued fees in `asset`, but one base unit, to the fee receiver |
 | `stake()` | adds the value sent to the pool's EntryPoint stake, which nothing can unlock |
 
 Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`, `fees(asset)`,
-`queued(i)`, `head`, `tail`, `VERIFIER`, `POSEIDON`, `ENTRY_POINT`, `FEE_RECEIVER`, `FEE_BPS`.
+`queued(i)`, `tail`, `VERIFIER`, `POSEIDON`, `ENTRY_POINT`, `FEE_RECEIVER`, `FEE_BPS`.
+
+## The queue
+
+`queue.vy` is a map `queued: HashMap[uint256, bytes32]` and a counter `tail`. `pay` writes
+`queued[tail]` and increments `tail`; the `Pay` event logs the index. `settle` and
+`validateUserOp` read `queued[i]` for each `i` of `idx` into words 64..79, in that order, zero
+past the last, and clear the slot; each must be non-zero, so an unpaid, inserted or repeated
+index is refused (`"queue"`). There is no head, no order between pending notes and no bound on
+their number: `queued(i)` is the commitment while note `i` is pending and zero before and after.
+The Lean model in `formal/` still describes the ordered queue; its remodel as this map belongs to
+`formal/`, and `contracts/test/test_queue.py` and `test_conservation.py` check the map.
 
 ## Events
 
@@ -34,7 +45,14 @@ Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`, `fees(a
 | `ENTRY_POINT` | the ERC-4337 EntryPoint v0.7, its code hash checked at construction |
 | `FEE_RECEIVER` | the account `send_fees` pays; not the zero address |
 | `FEE_BPS` | 30, in the source |
-| `EMPTY_ROOT` | `0x199a78e0a50830836086c538cf06dc58d2af4010fc7b735abf8a09a5d8c129d0`, the empty tree's root |
+| `EMPTY_ROOT` | `0x199a78e0a50830836086c538cf06dc58d2af4010fc7b735abf8a09a5d8c129d0`, the root of the empty tree: `ZEROS[DEPTH]` of `tree.vy` |
+
+`contracts/src/tree.vy` is the one place the depth of the note tree is set: `DEPTH` (32, that
+of the transfer statement), `SUB_HEIGHT` (3), the subtree index bound `INDEX_LIMIT =
+2 ** (DEPTH - SUB_HEIGHT)` (the bound on every transfer count), and the table `ZEROS` of the
+empty node at every height 0 to 32, from which `EMPTY_ROOT` is read. Vyper folds each to a
+literal. The Python reference reads the same constants from that file, and the wallet core takes
+its depth from the transfer statement (`air8::shield::layout`) and checks it against the file.
 
 ## Payouts
 
@@ -43,9 +61,14 @@ recipient and paid by `claim`, so no recipient can make a transfer revert.
 
 ## ERC-4337
 
-The pool is the account. The operation of a withdrawal carries `abi.encode(record, call, k)`, in
-that one layout, as its signature, `call` the verifier calldata as in `settle`, and
-`claim(who, asset)` as its call; its nonce key is the low 192 bits of `keccak256(nf0 || nf1)`.
+The pool is the account. The operation of a withdrawal carries `abi.encode(record, call, idx)`, in
+that one layout, as its signature, `call` the verifier calldata as in `settle` and `idx` a
+`uint256[]` of at most four queue indices, and `claim(who, asset)` as its call. The layout: the
+three offsets 96, 1664 and `1696 + ceil32(len(call))`; the record length 1506 at 96, the record
+padded to 1,536 bytes; the call length at 1664 and the call padded to 32; the length of `idx` at
+its offset and its words; nothing after. `SIGNATURE_MAX` is `96 + 32 + 1536 + 32 + CALL_MAX
+rounded up to 32 + 32 + 128`, 74,528 bytes (`CALL_MAX` 72,644). Its nonce key is the low 192
+bits of `keccak256(nf0 || nf1)`.
 Validation refuses a deposit, any init code or paymaster, and a relay below the maximum cost of
 the operation, so the prefund never exceeds what the operation paid in. Validation uses no
 environment opcode, calls the verifier and the EntryPoint each with a fixed gas, reads GAS only

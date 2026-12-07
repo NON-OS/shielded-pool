@@ -44,7 +44,7 @@ def world(request):
 
 
 def op_for(fx, proof, pool):
-    return operation(pool.address, record(fx), K.call(proof, fx["words"]), 0, vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE)
+    return operation(pool.address, record(fx), K.call(proof, fx["words"]), [], vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE)
 
 
 def test_the_selector_is_validate_user_op():

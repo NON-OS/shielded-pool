@@ -70,8 +70,8 @@ def deploy_pool(node, fx):
 
 
 def user_op(fx, proof, pool):
-    """The operation of the fixture; its signature is abi(record, call, k),
-    k = 0, `call` the verifier calldata that carries the proof (K.call)."""
+    """The operation of the fixture; its signature is abi(record, call, idx),
+    idx empty, `call` the verifier calldata that carries the proof (K.call)."""
     raw = record(fx)
     rec = sr.decode(raw)
     key = int.from_bytes(keccak(rec["nf0"] + rec["nf1"]), "big") & (2**192 - 1)
@@ -80,7 +80,7 @@ def user_op(fx, proof, pool):
     return {"sender": pool, "nonce": hex(key << 64), "callData": "0x" + call.hex(),
             "callGasLimit": hex(CGL), "verificationGasLimit": hex(VGL), "preVerificationGas": hex(PVG),
             "maxFeePerGas": hex(FEE), "maxPriorityFeePerGas": hex(FEE),
-            "signature": "0x" + encode(["bytes", "bytes", "uint256"], [raw, K.call(proof, fx["words"]), 0]).hex()}
+            "signature": "0x" + encode(["bytes", "bytes", "uint256[]"], [raw, K.call(proof, fx["words"]), []]).hex()}
 
 
 def alto(binary, node_url, port):
