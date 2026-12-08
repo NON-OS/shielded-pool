@@ -10,6 +10,7 @@ every theorem below depends only on `propext` and `Quot.sound` (`#print axioms`)
 | `ShieldedPool/Queue.lean` | the queue of `queue.vy` by index: `take_ok`, `take_some` |
 | `ShieldedPool/Contract.lean` | `contracts/src/ShieldedPool.vy` call by call, and `Reach` |
 | `ShieldedPool/ContractRun.lean` | over every reachable state: `money`, `pending_exact`, `inserted_paid`, `inserted_once`, `leaves_paid`, `no_double_spend`, `same_nullifier_refused`, `count_in_range`, `reserve_refuses_pay`, `reserve_settles_only_exits`, `no_privilege`, `liveness` |
+| `ShieldedPool/Ring.lean` | `contracts/src/ring.vy`: `window_exact` (the last 8,192 roots answer, no other), `root_is_history` (every root answered is the true root after that many transfers) |
 | `soundness/t1.md` | the summed soundness of the transfer proof, 100.24 bits at rate 2^-7 |
 
 ## The contract
@@ -65,14 +66,14 @@ and the formal job regenerates it and fails when the committed file differs. Aft
 
 ```
 python3 scripts/export_graph.py --custom --cwd . --run lean --lean-path olean \
-  --prefixes ShieldedPool --imports ShieldedPool.ContractRun --src formal --out graph.json
+  --prefixes ShieldedPool --imports ShieldedPool.ContractRun,ShieldedPool.Ring --src formal --out graph.json
 ```
 
 ## Build
 
 ```
 mkdir -p olean/ShieldedPool
-for f in Notes Queue Contract ContractRun; do
+for f in Notes Queue Contract ContractRun Ring; do
   LEAN_PATH=olean lean -DautoImplicit=false -o olean/ShieldedPool/$f.olean ShieldedPool/$f.lean
 done
 ```
