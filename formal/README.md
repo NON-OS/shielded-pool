@@ -9,7 +9,7 @@ every theorem below depends only on `propext` and `Quot.sound` (`#print axioms`)
 | `ShieldedPool/Notes.lean` | notes and their values: `removeAll_val`, what a spend keeps |
 | `ShieldedPool/Queue.lean` | the queue of `queue.vy` by index: `take_ok`, `take_some` |
 | `ShieldedPool/Contract.lean` | `contracts/src/ShieldedPool.vy` call by call, and `Reach` |
-| `ShieldedPool/ContractRun.lean` | over every reachable state: `money`, `pending_exact`, `inserted_paid`, `inserted_once`, `leaves_paid`, `no_double_spend`, `same_nullifier_refused`, `count_in_range`, `no_privilege`, `liveness` |
+| `ShieldedPool/ContractRun.lean` | over every reachable state: `money`, `pending_exact`, `inserted_paid`, `inserted_once`, `leaves_paid`, `no_double_spend`, `same_nullifier_refused`, `count_in_range`, `reserve_refuses_pay`, `reserve_settles_only_exits`, `no_privilege`, `liveness` |
 | `soundness/t1.md` | the summed soundness of the transfer proof, 100.24 bits at rate 2^-7 |
 
 ## The contract

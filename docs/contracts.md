@@ -7,8 +7,8 @@ from any account.
 
 | Function | Effect |
 |---|---|
-| `settle(record, call, payee, idx[, permit])` | checks that `call` is exactly `verify(proof, words)` with the 80 words the pool computes and forwards it to the verifier, marks both nullifiers, records the root R', inserts the pending notes at the queue indices `idx` (`uint256[]`, at most four, in the order of the leaves `q0..q3`), takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee` |
-| `pay(asset, units, t, payment[, permit])` | takes `units` of `asset` plus 0.3%, computes the commitment of the note and writes it at queue index `tail` |
+| `settle(record, call, payee, idx[, permit])` | checks that `call` is exactly `verify(proof, words)` with the 80 words the pool computes and forwards it to the verifier, marks both nullifiers, records the root R', inserts the pending notes at the queue indices `idx` (`uint256[]`, at most four, in the order of the leaves `q0..q3`), takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee`; in the last `tree.RESERVE` subtrees, only a withdrawal to an outside account |
+| `pay(asset, units, t, payment[, permit])` | takes `units` of `asset` plus 0.3%, computes the commitment of the note and writes it at queue index `tail`; refused once the count reaches the last `tree.RESERVE` subtrees ([protocol.md](protocol.md#capacity)) |
 | `validateUserOp(op, op_hash, missing)` | ERC-4337 validation of a withdrawal: the same checks as `settle`, the payout credited, a tip refused, only `missing` paid to the EntryPoint and the rest of the relay credited to the counterparty in ETH |
 | `claim(to, asset)` | pays a credited payout to `to` |
 | `send_fees(asset)` | sends the accrued fees in `asset`, but one base unit, to the fee receiver |

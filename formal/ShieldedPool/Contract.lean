@@ -56,6 +56,12 @@ def DEPTH : Nat := 26
     `record.index_ok` holds every subtree index below. -/
 def INDEX_LIMIT : Nat := 2 ^ (DEPTH - 3)
 
+/-- `tree.RESERVE`: the last eighth of the subtrees, kept for exits. -/
+def RESERVE : Nat := INDEX_LIMIT / 8
+
+/-- The address of the pool itself. -/
+opaque POOL : Nat
+
 /-- `fee.of`: 0.3% of a public amount. -/
 def cut (a : Nat) : Nat := a * 30 / 10000
 
@@ -144,6 +150,10 @@ theorem balances_all {s : S} {r : Rec} (hp : r.proved s) (b : Nat) : r.balances 
     unfold Rec.balances
     simp only [valueOf_absent b _ hi, valueOf_absent b _ ho, if_neg hA, if_neg hE]
 
+/-- A withdrawal to an outside account: no deposit, a payout, not to the
+    pool. In the reserve only these settle (`_reserve`). -/
+abbrev Rec.exits (r : Rec) : Prop := r.aIn = 0 ∧ 0 < r.aOut ∧ r.who ≠ POOL
+
 /-- What a settlement adds to the holding of `b`, and what it sends out. -/
 def inflow (r : Rec) (b : Nat) : Nat := if b = r.asset then r.aIn * UNIT + cut (r.aIn * UNIT) else 0
 
@@ -168,7 +178,7 @@ def settle (s : S) (r : Rec) (idx : List Nat) (sent : Bool) : Option S :=
     match spend sp r.nf1 with
     | none => none
     | some sp' =>
-      if s.count < INDEX_LIMIT ∧ r.proved s then
+      if s.count < INDEX_LIMIT ∧ r.proved s ∧ (s.count + RESERVE < INDEX_LIMIT ∨ r.exits) then
         match Queue.take s.q idx with
         | none => none
         | some (_, q) => some (settled s r sp' q idx sent)
@@ -184,7 +194,7 @@ inductive Call
 
 def step (s : S) : Call → Option S
   | .pay cm asset units =>
-    if 0 < units ∧ units < 2 ^ 61 ∧ cm ≠ 0 then
+    if s.count + RESERVE < INDEX_LIMIT ∧ 0 < units ∧ units < 2 ^ 61 ∧ cm ≠ 0 then
       some { s with q := Queue.push s.q cm,
                     paidCm := fun j => if j = s.q.tail then cm else s.paidCm j,
                     fees := bumpA s.fees asset (cut (units * UNIT)),

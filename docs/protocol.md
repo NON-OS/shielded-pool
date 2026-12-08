@@ -34,6 +34,28 @@ holds `2^23` subtrees. The pool keeps the root after each transfer in a ring of 
 accepts a membership root from the last 8,192, or the new root of the transfer itself when it
 spends a queued leaf it inserts.
 
+## Capacity
+
+The tree holds `2^23` = 8,388,608 subtrees, one a transfer, and every transfer, a withdrawal
+included, inserts one: after the last no transfer settles, and a note still unspent then can
+never leave the pool. Each transfer proves against the current count, so about one settles a
+block: filling the tree takes 3.19 years at one a block (12 seconds), 22.97 years at 1,000 a
+day, 229.67 years at 100 a day. Someone could fill it on purpose with transfers of dummy notes
+at the cost of their gas, about 2.36 million a transfer: 1,981 ETH at 0.1 gwei, 19,815 ETH at
+1 gwei, spent at most one a block over years.
+
+The last eighth, `tree.RESERVE` = 2^20 subtrees, is kept for exits. Once the count reaches
+`2^23 - 2^20` the pool takes no payment and settles only a withdrawal to an outside account:
+no deposit, a payout, not to the pool itself, by `settle` or through the EntryPoint
+(`contracts/test/test_reserve.py`, at a tree of depth 8). What is left: a withdrawal spends at
+most two notes, so 2^20 withdrawals free at most 2^21 notes; notes beyond that, a payment
+pending when the reserve begins and any note held at the last subtree stay in the pool.
+
+A later statement can lift the limit with epochs: when a tree fills, anyone starts the next,
+the final root of the full one stays a membership root for good, and each nullifier binds its
+epoch with its position, so notes of a full tree are spent into the next. That needs a new
+transfer statement and its verifiers, so it is not part of this pool.
+
 ## Paying a private address
 
 `pay(asset, units, t, payment)` takes the value plus the 0.3% fee from any account, computes

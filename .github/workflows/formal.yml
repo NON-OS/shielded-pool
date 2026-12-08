@@ -51,7 +51,8 @@ jobs:
           printf '%s\n' 'import ShieldedPool.ContractRun' > axioms.lean
           for t in Contract.money Contract.pending_exact Contract.inserted_paid Contract.inserted_once \
                    Contract.leaves_paid Contract.no_double_spend Contract.count_in_range \
-                   Contract.same_nullifier_refused Contract.liveness Queue.take_ok Queue.take_some; do
+                   Contract.same_nullifier_refused Contract.liveness Contract.reserve_refuses_pay \
+                   Contract.reserve_settles_only_exits Queue.take_ok Queue.take_some; do
             echo "#print axioms ShieldedPool.$t" >> axioms.lean
           done
           LEAN_PATH=olean lean axioms.lean | tee axioms.out

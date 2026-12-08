@@ -30,6 +30,7 @@ import pay as pay_mod
 import intake as intake
 import exits as exits
 import check as check
+import tree as tree
 
 initializes: ring
 initializes: spend
@@ -72,6 +73,15 @@ def __init__(entry: address, entry_codehash: bytes32, poseidon: address, poseido
     ENTRY_POINT = entry_point
 
 
+@internal
+@view
+def _reserve(n: uint256, a_in: uint256, a_out: uint256, who: address):
+    """In the reserve (tree.RESERVE, the last subtrees), only a withdrawal to
+    an outside account settles: no deposit, a payout, and not to the pool."""
+    if n + tree.RESERVE >= tree.INDEX_LIMIT:
+        assert a_in == 0 and a_out > 0 and who != self, "reserve"
+
+
 @external
 @payable
 @nonreentrant
@@ -92,6 +102,7 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     @param permit An optional EIP-2612 permit for a token deposit.
     """
     o: op_mod.Opened = op_mod.open(record, msg.sender)
+    self._reserve(o.n, o.a_in, o.a_out, o.who)
     assert msg.value == (o.a_in + o.cut_in if o.asset == empty(address) else 0), "value"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
     pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(idx))
@@ -143,6 +154,7 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     record: Bytes[sr.RECORD] = slice(op.signature, aa.SIG_RECORD + 32, sr.RECORD)
     o: op_mod.Opened = op_mod.open(record, ENTRY_POINT)
     assert o.a_in == 0 and o.a_out > 0, "withdrawals only"
+    self._reserve(o.n, o.a_in, o.a_out, o.who)
     assert o.tip == 0, "tip"
     # A replay fails at the EntryPoint's nonce and again at the spent nullifiers.
     assert op.nonce == aa.nonce(o.w[sr.NF0], o.w[sr.NF1]), "nonce"
@@ -182,6 +194,7 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
     @param permit An optional EIP-2612 permit for a token payment.
     """
     assert len(payment) == PAYMENT, "payment shape"
+    assert ring.count + tree.RESERVE < tree.INDEX_LIMIT, "reserve"
     cm: bytes32 = pay_mod.commit(POSEIDON, t, units, asset)
     a: uint256 = units * sr.UNIT
     cut: uint256 = fee_mod.of(a)

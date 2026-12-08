@@ -17,11 +17,15 @@ Over every state a run reaches (`Reach`):
   and a record naming one twice reverts;
 * `count_in_range`: the count of inserted subtrees stays at most
   `INDEX_LIMIT`;
+* `reserve_refuses_pay`, `reserve_settles_only_exits`: in the last
+  `RESERVE` subtrees no payment is taken and only a withdrawal to an
+  outside account settles;
 * `no_privilege`: no call takes a caller;
 * `liveness`: from any reachable state, a settlement that names one pending
   index succeeds and inserts it, whatever else is pending, given what the
-  contract asks of the call itself: the tree not full, two fresh distinct
-  nullifiers, and a record whose proof holds at that state.
+  contract asks of the call itself: the tree not full, outside the reserve
+  or a withdrawal out, two fresh distinct nullifiers, and a record whose
+  proof holds at that state.
 -/
 import ShieldedPool.Contract
 
@@ -133,7 +137,7 @@ theorem settle_inv {s s' : S} {r : Rec} {idx : List Nat} {sent : Bool} (V : Inv'
         · cases h
         · rename_i out q' ht
           cases h
-          exact settled_inv V h0 h1 hc.1 hc.2 ht
+          exact settled_inv V h0 h1 hc.1 hc.2.1 ht
       · cases h
 
 /-- **Every call keeps the invariant.** -/
@@ -144,7 +148,7 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
     split at h
     · rename_i hu
       cases h
-      have hcm : cm ≠ 0 := hu.2.2
+      have hcm : cm ≠ 0 := hu.2.2.2
       refine ⟨?_, ?_, ?_, V.insn, V.nodup, V.count, fun b => ?_⟩
       · intro j hj
         show j < s.q.tail + 1 ∧ (if j = s.q.tail then cm else s.q.queued j) =
@@ -298,7 +302,8 @@ theorem same_nullifier_refused (s : S) (r : Rec) (idx : List Nat) (sent : Bool) 
     state (built at this count, so not stale). -/
 theorem liveness {s : S} (h : Reach s) (i : Nat) (hi : i < s.q.tail) (hni : i ∉ s.ins)
     (r : Rec) (sent : Bool) (hc : s.count < INDEX_LIMIT) (h0 : r.nf0 ∉ s.spent)
-    (h1 : r.nf1 ∉ s.spent) (hne : r.nf0 ≠ r.nf1) (hp : r.proved s) :
+    (h1 : r.nf1 ∉ s.spent) (hne : r.nf0 ≠ r.nf1) (hp : r.proved s)
+    (hb : s.count + RESERVE < INDEX_LIMIT ∨ r.exits) :
     ∃ s', settle s r [i] sent = some s' ∧ i ∈ s'.ins := by
   have V := reach_inv h
   obtain ⟨out, q', ht⟩ := Queue.take_some s.q [i] (by show 1 ≤ 4; omega) (List.nodup_cons.2 ⟨List.not_mem_nil, List.nodup_nil⟩)
@@ -310,9 +315,30 @@ theorem liveness {s : S} (h : Reach s) (i : Nat) (hi : i < s.q.tail) (hni : i �
   refine ⟨settled s r (s.spent ++ [r.nf0] ++ [r.nf1]) q' [i] sent, ?_, ?_⟩
   · unfold settle
     rw [e0]
-    simp only [e1, if_pos (And.intro hc hp), ht]
+    simp only [e1, if_pos (And.intro hc (And.intro hp hb)), ht]
   · show i ∈ s.ins ++ [i]
     simp
+
+/-- **The reserve takes no payment**: once the count reaches
+    `INDEX_LIMIT - RESERVE`, `pay` is refused. -/
+theorem reserve_refuses_pay (s : S) (cm asset units : Nat) (h : INDEX_LIMIT ≤ s.count + RESERVE) :
+    step s (.pay cm asset units) = none := by
+  simp only [step]
+  rw [if_neg (fun hc => absurd hc.1 (by omega))]
+
+/-- **In the reserve only an exit settles**: a settlement there is a
+    withdrawal to an outside account. -/
+theorem reserve_settles_only_exits {s s' : S} {r : Rec} {idx : List Nat} {sent : Bool}
+    (hr : INDEX_LIMIT ≤ s.count + RESERVE) (h : settle s r idx sent = some s') : r.exits := by
+  unfold settle at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · split at h
+      · rename_i hc
+        exact hc.2.2.resolve_left (by omega)
+      · cases h
 
 /-- **No privilege**: no call takes a caller, and the state holds no owner,
     parameter or pause, so two states that agree field by field answer every

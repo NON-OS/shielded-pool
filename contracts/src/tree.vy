@@ -20,6 +20,11 @@ SUB_HEIGHT: constant(uint256) = 3
 # Subtrees in the tree: every subtree index, and so every transfer count, is
 # below it.
 INDEX_LIMIT: constant(uint256) = 2 ** (DEPTH - SUB_HEIGHT)
+# The reserve: the last eighth of the subtrees (2^20 at depth 26). Once the
+# count reaches INDEX_LIMIT - RESERVE, the pool takes no payment and settles
+# only withdrawals to an outside account, so the subtrees left serve exits:
+# at INDEX_LIMIT nothing settles, and a note unspent then stays there.
+RESERVE: constant(uint256) = INDEX_LIMIT // 8
 # The entries of ZEROS: heights 0 to ZERO_TOP, the tallest tree it serves.
 ZERO_TOP: constant(uint256) = 32
 # ZEROS[h], the empty node at height h: the zero leaf [0, 0, 0, 0] at 0, then
