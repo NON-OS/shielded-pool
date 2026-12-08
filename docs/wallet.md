@@ -72,6 +72,15 @@ never waits on it.
 
 `cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz with AVX-512, 4 threads, 16 GB (a cloud container), at tree depth 26.
 
+## A transfer for another prover
+
+`Built::npw` writes a built transfer as NPW1 (`vendor/air8/src/shield/input.rs`), the input of
+the browser prover (`np_prove_witness` of NON-OS/STARKs `nox_prove_wasm`) and of the shield device
+API (`shield_kit`). It names the roots of its own public words, so a prover refuses it before any
+proving if a path or the key does not rebuild them, and it names the nullifiers the caller knows
+are spent. The bytes carry the spending key and every blinding: the caller zeroes them when done
+(`core/tests/npw.rs`).
+
 ## Gasless submission
 
 A withdrawal is an ERC-4337 operation that pays its gas from the note. Any public bundler, or the

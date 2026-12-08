@@ -5,10 +5,11 @@
 //! words: sk (4); the asset (3); each of 2 inputs: dummy (0 or 1), v, r (3),
 //! pos, seed (4), its 26 siblings (4 each); each of 3 outputs: t (4), v; n
 //! and its 23 insert siblings (4 each); the 4 queue leaves (4 each); the
-//! count of bound words (at most 8) and each as (offset, value); fee, tip,
-//! amount in, amount out; the note root and the insert root before (4
-//! each); the count of spent nullifiers (at most 1024) and each (4). Every
-//! word is below p; nothing follows. `check` says whether it can be proved.
+//! count of bound words (at most 80, one per public word) and each as
+//! (offset, value); fee, tip, amount in, amount out; the note root and the
+//! insert root before (4 each); the count of spent nullifiers (at most 1024)
+//! and each (4). Every word is below p; nothing follows. `check` says whether
+//! it can be proved.
 
 use super::check::wipe;
 use super::hash::Digest;
@@ -19,7 +20,7 @@ use alloc::vec::Vec;
 use stark8::Fp;
 
 pub const MAGIC: &[u8; 4] = b"NPW1";
-pub const MAX_BOUND: usize = 8;
+pub const MAX_BOUND: usize = public::WORDS;
 pub const MAX_SPENT: usize = 1024;
 
 /// A transfer to prove: the witness, the roots its paths must rebuild, and

@@ -1,7 +1,7 @@
 # Note-scheme hash vectors, for tests only
 
 `vectors.json` is copied unchanged from NON-OS/STARKs (`spec/shield/`, at
-4d61402 and unchanged at 53a85e9, the layouts its transfer AIR proves: `air8/src/shield/hash.rs`,
+4d61402 and unchanged at 63d9cbd, the layouts its transfer AIR proves: `air8/src/shield/hash.rs`,
 and `ref/shield.py`). It fixes nk = H_NK(sk), pk = H_PK(nk), the owner tag
 t = compress(pk, [r0, r1, r2, 6]) with a three-lane r, the commitment
 cm = compress(t, [v, a0, a1, a2 + 2^48]) over the three limbs of the asset

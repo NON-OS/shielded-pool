@@ -24,6 +24,7 @@
 
 mod build;
 mod intent;
+mod npw;
 mod plan;
 mod prove;
 

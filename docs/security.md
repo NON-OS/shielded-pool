@@ -27,7 +27,7 @@ A transfer settles only if the verifier accepts its proof for the 80 words the p
 
 - **Soundness of the proof.** 100.24 summed bits at the T1 parameters (rate `2^-7`, 23
   queries, 20-bit grinds), proved in Lean with no axioms (`Shield.T1.t1_summed_bits` at
-  NON-OS/STARKs `53a85e9`, between `2^-100.3` and `2^-100.2`): proven bits only, no conjecture,
+  NON-OS/STARKs `63d9cbd`, between `2^-100.3` and `2^-100.2`): proven bits only, no conjecture,
   conditional on the Johnson-radius proximity gaps of BCIKS20 for Reed-Solomon codes and on
   Keccak as a random oracle for Fiat-Shamir ([formal/soundness/t1.md](../formal/soundness/t1.md)).
 - **Poseidon2 over Goldilocks**, width 8, is collision resistant at the 2^128 level the tree and
