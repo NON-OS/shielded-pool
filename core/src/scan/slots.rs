@@ -59,9 +59,14 @@ impl View {
         // The whole pending list is read for each index, a match or not.
         let pending = |j: usize| {
             let i = idx.get(j);
-            self.pending
-                .iter()
-                .fold(None, |acc, (p, n)| if Some(p) == i { Some(n.clone()) } else { acc })
+            self.pending.iter().fold(None, |acc, (p, n)| {
+                let c = Some(n.clone());
+                if Some(p) == i {
+                    c
+                } else {
+                    acc
+                }
+            })
         };
         let at = |k: u64| outputs.saturating_add(k);
         let q = |j: usize| slot(keys, pending(j), base.saturating_add(j as u64), None, false);

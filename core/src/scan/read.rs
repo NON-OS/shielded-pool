@@ -76,8 +76,12 @@ impl View {
         self.tree = tree;
         self.pending.retain(|(i, _)| !settled.idx.contains(i));
         self.queue.retain(|i, _| !settled.idx.contains(i));
+        // Room for one entry either way, so only an opened seal writes it.
+        self.sent.reserve(1);
         self.sent.extend(values.map(|values| sent(&rec, values)));
         self.spent.extend(rec.nf);
+        // Room for every slot, so a push never allocates on its own path.
+        self.owned.reserve(slots.len());
         for s in slots {
             let fresh = !self.owned.iter().fold(false, |a, o| a | (o.nullifier == s.nullifier));
             if s.mine & (s.note.value > 0) & fresh {

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The scan on secrets, for `ci/ct_scan.py`: one settled transfer read by the
-//! wallet it pays and by a wallet it does not (`View::read`). Five payments,
-//! one of them to the wallet `own`, are read by both wallets; the wallet `own`
-//! then builds the transfer that inserts them (its note, three others as
-//! cover), and that transfer is read once, by `own` or by `other`, in
-//! `measure`. Every payment, blinding and encapsulation is fresh.
+//! The scan on secrets, for `ci/ct_scan.py`: one wallet, from one state, reads
+//! one settled transfer that is its own or one that is not (`View::read`).
+//! Five payments: four to a third wallet, one to the wallet `own` (index 4).
+//! The `own` transfer is the insert `own` builds (its note and three others as
+//! cover); the `other` transfer is the insert the third wallet builds of its
+//! own four notes, which leaves the note of `own` pending. Either is read once
+//! by `own`, from the same view, in `measure`. Every payment, blinding and
+//! encapsulation is fresh.
 //!
 //!     cargo run --release --example scan_paths -- <own|other>
 
@@ -32,23 +34,27 @@ fn keys(seed: u64) -> Result<Keys, String> {
 
 fn main() -> Result<(), String> {
     let side = std::env::args().nth(1).ok_or("usage: scan_paths <own|other>")?;
-    let (own, other, third) = (keys(1)?, keys(2)?, keys(3)?);
+    let (own, third) = (keys(1)?, keys(3)?);
     let err = |e| format!("{e:?}");
     let (own_to, third_to) = (own.address().map_err(err)?, third.address().map_err(err)?);
     let mut events = Vec::new();
     for i in 0..5u64 {
-        let to = if i == 2 { &own_to } else { &third_to };
+        let to = if i == 4 { &own_to } else { &third_to };
         let p = pay(to, &ETH, 1_000u64.saturating_add(i)).map_err(err)?;
         events.push(Event::Paid(Paid { index: i, cm: p.cm, asset: p.asset, payment: p.payment }));
     }
-    let a = View::recover(&own, events.clone()).map_err(err)?;
-    let b = View::recover(&other, events).map_err(err)?;
+    let mut view = View::recover(&own, events.clone()).map_err(err)?;
+    let (builder, from) = if side == "own" {
+        (&own, view.clone())
+    } else {
+        (&third, View::recover(&third, events).map_err(err)?)
+    };
     let intent =
         Intent { asset: ETH, action: Action::Insert, relay: 0, tip: 0, speed: Speed::Private };
-    let built = build(&own, &a, &plan(&a, &intent).map_err(err)?, POOL, [0x70; 20]).map_err(err)?;
+    let p = plan(&from, &intent).map_err(err)?;
+    let built = build(builder, &from, &p, POOL, [0x70; 20]).map_err(err)?;
     let event = Event::Settled(Settled { record: built.record.clone(), idx: built.idx.clone() });
-    let (mut view, keys) = if side == "own" { (a, own) } else { (b, other) };
-    measure(&mut view, &keys, &event)?;
-    println!("{side}: {} notes", view.unspent().count());
+    measure(&mut view, &own, &event)?;
+    println!("{side}: idx {:?}, {} notes", built.idx, view.unspent().count());
     Ok(())
 }

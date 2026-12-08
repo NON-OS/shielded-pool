@@ -1,16 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The scan on secrets, run and compared: the example scan_paths reads one
-settled transfer as the wallet it pays and as a wallet it does not, under
-callgrind, collecting in the read alone (`View::read`).
+"""The scan on secrets, run and compared: the example scan_paths reads, as one
+wallet from one state, a settled transfer that is its own or one that is not,
+under callgrind, collecting in the read alone (`View::read`).
 
 - Each side, three runs with fresh payments, blindings and encapsulations,
   runs the same number of instructions within SPREAD (the layout of the heap
   moves glibc memcpy and memset by a few instructions from run to run).
-- The own and the foreign read differ by at most BOUND instructions, a
-  fraction of the read: the keeping of what is found (a vector push, a map
-  entry, a clone) is the one part under a branch on whether the wallet
-  holds a note; every open, commitment, nullifier and tree write runs for both
-  (core/src/scan/slots.rs). Before, the own read ran 205,743 more.
+- The own and the foreign read differ by at most BOUND instructions. Every
+  open, commitment, nullifier and tree write runs for both
+  (core/src/scan/slots.rs). What differs, 2,976 on this container: the
+  outgoing seal of an own transfer is decrypted after its tag verifies
+  (nonos_seal::open, one ChaCha20 block and the copy, 2,517), and the keeping
+  of what is found (the push of a note, a kept subtree slot, the move of an
+  Option, the pending entry it removes, about 460). Before, the own read ran
+  205,743 more.
 
     python3 ci/ct_scan.py BIN
 
@@ -24,7 +27,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ct_build import load  # noqa: E402
 
-BOUND = 4_000
+BOUND = 3_500
 SPREAD = 256
 
 
@@ -53,7 +56,7 @@ def main():
         print(b)
     if bad:
         return 1
-    print(f"a settled transfer read by the wallet it pays and by another: {own:,} and {other:,} instructions "
+    print(f"one wallet reads its own settled transfer and a foreign one: {own:,} and {other:,} instructions "
           f"in three runs each (spread at most {SPREAD}), {abs(own - other):,} apart (bound {BOUND:,})")
     return 0
 
