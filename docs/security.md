@@ -171,7 +171,12 @@ The receive path runs on every incoming payment with the long-term X-Wing key
   ahead of the AEAD, while one with a bad seal ran the AEAD: the time said which. `open` now opens the seal
   whatever the view tag and picks the refusal with one branch on the result, so the two take one
   path (their only differing records are jumps inside glibc memcpy and memset, which branch on
-  sizes and addresses). Across the keys the counts differ only where ML-KEM samples its matrix
+  sizes and addresses). The view tag was there so a scan skips the AEAD for payments to other wallets; opening
+  every seal costs a scan little, as decapsulation dominates: 10,000 payments, 1 in 100 to the
+  wallet, read by `View::recover` on one thread of this container, three reads in each of two
+  runs, 3,874 payments a second before and 3,755 after on average (3%, the reads overlapping:
+  3,533 to 4,076 and 3,340 to 4,004). The trade: about that much scan time for a refusal whose
+  time does not say whether the view tag matched. Across the keys the counts differ only where ML-KEM samples its matrix
   from the bytes of the public key, a rejection sampler on public data.
 - **The opening** is parsed only after the tag verifies; a malformed one is refused with a branch
   on plaintext the payer chose.
