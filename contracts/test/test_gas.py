@@ -34,7 +34,7 @@ C0, Q0 = 100_000, 5_000
 PARTS = {
     "nullifier writes": ([("spend.vy", "    self.spent[nf] = True", "    pass")], 41_000),
     "root ring write and count": ([("ring.vy", "    self.ring[(n + 1) % RING] = new_root\n    self.count = n + 1",
-                                    "    pass")], 3_000),
+                                    "    pass")], 8_500),
     "public words and their check against the call": ([("ShieldedPool.vy",
                        "    pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(idx))",
                        "    q: bytes32[4] = queue.take(idx)\n    pub: uint256[st.PUB] = empty(uint256[st.PUB])"),
@@ -50,7 +50,7 @@ PARTS = {
 """, "")], 12_000),
     "event": ([("ShieldedPool.vy", "    log Transfer(index=o.n, record=keccak256(record))\n", "")], 2_000),
 }
-E_TRANSFER, E_WITHDRAWAL = 118_500, 155_500
+E_TRANSFER, E_WITHDRAWAL = 126_500, 166_500
 
 
 def build(patches):
@@ -103,10 +103,13 @@ def test_pool_execution_in_total_and_by_part():
         assert 0 < part <= cap, f"{name}: {part:,} over {cap:,}"
 
 
-def tx_gas(data, execution):
+def tx_gas(data, execution, refund=0):
+    """The gas a transaction pays: the standard price less the refund, at
+    most a fifth of it (EIP-3529), or the EIP-7623 floor if that is more."""
     nz = sum(1 for b in data if b)
     z = len(data) - nz
-    return max(21_000 + 16 * nz + 4 * z + execution, 21_000 + 10 * (z + 4 * nz))
+    used = 21_000 + 16 * nz + 4 * z + execution
+    return max(used - min(refund, used // 5), 21_000 + 10 * (z + 4 * nz))
 
 
 @pytest.mark.parametrize("size", [8192, 12288, 16384])

@@ -11,7 +11,8 @@ bound just above its measured cost, not a target. The real settle is also
 measured in steady state: the root ring slot already written and the payee
 an existing account, beside the first writes of the fixture as it is. Its
 queue slots are the ones its payments wrote, cleared as it reads them; their
-refund is not in the execution measured. Run with -s to print."""
+refund is not in the execution measured, and the whole transaction is less
+it. Run with -s to print."""
 
 import os
 
@@ -75,7 +76,8 @@ def real(make, steady=False):
                     data = pool.settle.prepare_calldata(raw, call, payee, idx)
                     pool.settle(raw, call, payee, idx)
                     c = pool._computation
-                    out["settle", "settle"] = (c.get_gas_used(), own(c, pool.VERIFIER()), tx_gas(data, c.get_gas_used()))
+                    out["settle", "settle"] = (c.get_gas_used(), own(c, pool.VERIFIER()),
+                                                  tx_gas(data, c.get_gas_used(), c.get_gas_refund()))
                     continue
                 op = operation(pool.address, raw, call, [], vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
                 c = handle([op])
@@ -85,7 +87,8 @@ def real(make, steady=False):
                            and bytes(x.msg.data[:4]) == bytes.fromhex("19822f7c"))
                 data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode(
                     [f"{OP}[]", "address"], [[op], boa.env.generate_address("beneficiary")])
-                out["handleOps", "validateUserOp"] = (val.get_gas_used(), own(val, pool.VERIFIER()), tx_gas(data, c.get_gas_used()))
+                out["handleOps", "validateUserOp"] = (val.get_gas_used(), own(val, pool.VERIFIER()),
+                                                    tx_gas(data, c.get_gas_used(), c.get_gas_refund()))
     finally:
         boa.env.evm.patch.chain_id = saved
     return out

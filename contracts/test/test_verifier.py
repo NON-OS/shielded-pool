@@ -35,6 +35,7 @@ from eth_hash.auto import keccak
 import kit as K
 import ref_record as sr
 import verifiers
+from test_gas import tx_gas
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIN, FIX, WITHDRAW, SELF = (os.path.join(HERE, "vectors", n) for n in ("t1_pin", "settle", "withdraw", "self_insert"))
@@ -158,8 +159,7 @@ def test_a_real_proof_settles(world):
         assert boa.env.get_balance(payee) == 15 * sr.UNIT
         data = keccak(b"settle(bytes,bytes,address,uint256[])")[:4] + encode(
             ["bytes", "bytes", "address", "uint256[]"], [raw, call, payee, [0, 1]])
-        z = data.count(0)
-        total = 21000 + max(4 * z + 16 * (len(data) - z) + e, 10 * z + 40 * (len(data) - z))
+        total = tx_gas(data, e, pool._computation.get_gas_refund())
         print(f"\nsettle with the Yul verifier: E {e:,}, calldata {len(data):,} B, EIP-7623 total {total:,}")
         K.new_tx()
         with boa.reverts("stale"):

@@ -2,6 +2,8 @@
 # in contracts/src/compiler.lock, and every suite in contracts/test, among them
 # the real proofs through the transfer verifier, the ERC-7562 scan and trace,
 # and the privilege scans. The anvil fork tests run where anvil is installed.
+# Then anvil (Foundry 1.10.1, Osaka) replays the measured transfer and
+# withdrawal as real transactions; their gas must equal the figures of the suite.
 name: contracts
 
 on:
@@ -41,3 +43,12 @@ jobs:
       - name: Every suite
         working-directory: contracts/test
         run: python3 -m pytest -q -p no:cacheprovider .
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
+        with:
+          version: v1.10.1
+      - name: The gas of docs/gas.md as real transactions on anvil (Osaka)
+        working-directory: contracts/test
+        run: |
+          set -euo pipefail
+          anvil --version
+          python3 anvil_gas.py

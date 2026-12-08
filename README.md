@@ -25,11 +25,11 @@ pinned by code hash.
 
 ## Cost
 
-| Path | Gas, steady state | First writes | Command |
+| Path, gas on Osaka (mainnet) | Steady state | First writes | Command |
 |---|---|---|---|
-| transfer, whole transaction | 2,369,536 | 2,414,436 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| the execution of the pool per transfer, verifier excluded | 131,323 | 176,223 | same |
-| gasless withdrawal, whole `handleOps` | | 2,632,673 | `pytest -s contracts/test/test_account_real.py` |
+| transfer, whole transaction | 2,373,824 | 2,415,924 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| the execution of the pool per transfer, verifier excluded | 142,523 | 184,623 | same |
+| gasless withdrawal, whole `handleOps` | | 2,618,261 | `pytest -s contracts/test/test_account_real.py` |
 | `pay` in ETH, execution | 54,896 | 89,096 | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | proving one transfer, 4 threads, median and p99 | 0.45 s, 0.68 s | | `cargo run --release --example prove_bench -- 20` |
 

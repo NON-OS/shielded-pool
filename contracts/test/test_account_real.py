@@ -16,6 +16,7 @@ import kit as K
 import ref_record as sr
 from conftest import HERE
 from test_account import BENEFICIARY, OP, deposit, handle, operation
+from test_gas import tx_gas
 from test_verifier import load_fixture, place, record, verifier
 
 REAL = os.path.join(HERE, "vectors", "withdraw")
@@ -47,9 +48,8 @@ def test_a_real_withdrawal_settles_through_the_entry_point():
             assert pool.count() == fx["count"] + 1 and pool.spent(sr.decode(raw)["nf0"])
             assert deposit(pool) >= before
             data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode([f"{OP}[]", "address"], [[op], BENEFICIARY])
-            z = data.count(0)
             e = c.get_gas_used()
-            total = 21000 + max(4 * z + 16 * (len(data) - z) + e, 10 * z + 40 * (len(data) - z))
+            total = tx_gas(data, e, c.get_gas_refund())
             print(f"\nhandleOps of the real withdrawal: E {e:,}, calldata {len(data):,} B, EIP-7623 total {total:,}")
         finally:
             boa.env.evm.patch.chain_id = saved

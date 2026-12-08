@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""Gas measured as a transaction pays it (conftest.py): the verifier call the
+"""Gas measured as a transaction pays it (as_tx.py): the verifier call the
 pool forwards and a verify through the entry each cost the same on their first
 and second call, every part cold both times. Where titanoboa keeps what a call
 warmed, the second call reads 2,500 lower for each part."""
