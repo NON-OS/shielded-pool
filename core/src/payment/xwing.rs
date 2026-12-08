@@ -122,16 +122,16 @@ pub fn open(blob: &[u8], key: &ReceiveKey, cm: &Word) -> Result<Opening, Refusal
     let derived = derive(ss.as_slice());
     ss.as_mut_slice().zeroize();
     let (mut aead_key, tag) = derived.ok_or(Refusal::Shape)?;
-    if blob.get(1) != Some(&tag) {
-        aead_key.zeroize();
-        return Err(Refusal::Tag);
-    }
+    // The seal is opened whatever the view tag, so a payment to another
+    // wallet and one with a bad seal take one path to their refusal.
+    let seen = blob.get(1) == Some(&tag);
     let sealed = blob.get(SEALED_AT..).ok_or(Refusal::Shape)?;
     let mut body = [0u8; OPENING];
-    let opened = aead_open(&aead_key, &NONCE, &aad(tag, cm), sealed, &mut body);
+    let opened = aead_open(&aead_key, &NONCE, &aad(tag, cm), sealed, &mut body) == Ok(OPENING);
     aead_key.zeroize();
-    if opened != Ok(OPENING) {
-        return Err(Refusal::Auth);
+    let missed = [Refusal::Tag, Refusal::Auth];
+    if core::hint::black_box(u8::from(seen) & u8::from(opened)) == 0 {
+        return Err(missed.get(usize::from(seen)).copied().unwrap_or(Refusal::Auth));
     }
     let mut r: Blind = [0; 3];
     r.iter_mut().zip(body.chunks_exact(8)).for_each(|(l, c)| *l = u64::from_be_bytes(be8(c)));

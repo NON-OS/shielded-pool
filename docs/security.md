@@ -164,5 +164,14 @@ The receive path runs on every incoming payment with the long-term X-Wing key
   allows it only branches on lengths and one on the result of the tag compare: none after a
   compare with a memory operand on x86-64, and at most the reviewed count (5 on x86-64, 13 in
   wasm). On the code before the change it reports the sixteen compares (21 and 28 branches).
+- **The run.** The example `open_paths` writes payments with one process and opens each in
+  another under callgrind (`ci/ct_open.py`, in the `timing` job), for three receive keys: each
+  key opens its payments, random values with fresh blindings and encapsulations, with the same
+  instructions, calls and jumps. Before, a payment to another wallet stopped at the view tag,
+  ahead of the AEAD, while one with a bad seal ran the AEAD: the time said which. `open` now opens the seal
+  whatever the view tag and picks the refusal with one branch on the result, so the two take one
+  path (their only differing records are jumps inside glibc memcpy and memset, which branch on
+  sizes and addresses). Across the keys the counts differ only where ML-KEM samples its matrix
+  from the bytes of the public key, a rejection sampler on public data.
 - **The opening** is parsed only after the tag verifies; a malformed one is refused with a branch
   on plaintext the payer chose.
