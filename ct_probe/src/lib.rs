@@ -34,6 +34,11 @@ pub extern "C" fn ct_word_index(w: &[u8; 8], len: usize) -> i32 {
 /// payment) into `out`: 0 opened, 1 refused.
 #[no_mangle]
 #[inline(never)]
-pub extern "C" fn ct_open(key: &[u8; 32], aad: &[u8; 33], sealed: &[u8; 64], out: &mut [u8; 48]) -> u32 {
+pub extern "C" fn ct_open(
+    key: &[u8; 32],
+    aad: &[u8; 33],
+    sealed: &[u8; 64],
+    out: &mut [u8; 48],
+) -> u32 {
     u32::from(nonos_seal::open(key, &[0u8; 12], aad, sealed, out).is_err())
 }
