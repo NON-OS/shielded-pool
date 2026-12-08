@@ -8,6 +8,11 @@ slot cold but its sender and target (EIP-2929, `contracts/test/conftest.py`), an
 kept warm what a deployment touched, and the entry constructor reads the code hash of the verifier
 and of each part: a verify through the entry read 37,500 low (1,364,599).
 
+The local EVM runs Prague. Ethereum mainnet runs Osaka, where EIP-7883 prices each of the four
+MODEXP calls of a verify (the field inversions) at 1,008 in place of 336: every path below that
+verifies a proof executes 2,688 more on chain (NON-OS/STARKs `evm/modexp_osaka.py`, whose Osaka
+figure equals the anvil transaction in its CI).
+
 ## Paths
 
 The pool verifier is the Yul verifier behind the thin entry (`contracts/verifier`); the Vyper
