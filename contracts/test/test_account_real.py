@@ -4,7 +4,7 @@
 """A real withdrawal through the EntryPoint v0.7's own mainnet code
 (vectors/withdraw, built and proved by the wallet core): settled in
 validation with the T1 verifier of the pool, the Yul verifier behind its entry,
-paid out in execution, the deposit never lowered."""
+paid out in execution, the deposit at most one prefund."""
 
 import os
 
@@ -15,7 +15,7 @@ from eth_utils import keccak
 import kit as K
 import ref_record as sr
 from conftest import HERE
-from test_account import BENEFICIARY, OP, deposit, handle, operation
+from test_account import BENEFICIARY, OP, deposit, handle, operation, refund
 from test_gas import tx_gas
 from test_verifier import load_fixture, place, record, verifier
 
@@ -44,9 +44,11 @@ def test_a_real_withdrawal_settles_through_the_entry_point():
             before = deposit(pool)
             c = handle([op])
             assert not c.is_error
-            assert boa.env.get_balance(to) == K.net(w[47]) and pool.owed(to, K.EMPTY) == 0
+            prefund = (REAL_VGL + REAL_CGL + REAL_PVG) * REAL_FEE
+            got = K.net(w[47]) + refund(w[44], prefund, before)
+            assert boa.env.get_balance(to) == got and pool.owed(to, K.EMPTY) == 0
             assert pool.count() == fx["count"] + 1 and pool.spent(sr.decode(raw)["nf0"])
-            assert deposit(pool) >= before
+            assert deposit(pool) <= prefund
             data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode([f"{OP}[]", "address"], [[op], BENEFICIARY])
             e = c.get_gas_used()
             total = tx_gas(data, e, c.get_gas_refund())

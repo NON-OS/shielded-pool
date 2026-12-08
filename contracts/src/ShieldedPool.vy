@@ -118,9 +118,12 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
             carried in `op.signature`, and the whole settlement happens here, so
             an operation whose execution later fails has still paid for itself.
     @dev Only instant settlements: no deposit, a payout credited here and sent
-         by the operation's call, `claim(who, asset)`. The relay and tip go to
-         the EntryPoint as the prefund; relay alone must cover the operation's
-         maximum cost, so `missing` never exceeds what the notes paid in.
+         by the operation's call, `claim(who, asset)`. The relay must cover
+         the operation's maximum cost; only `missing` goes to the EntryPoint
+         (ERC-4337 v0.7 missingAccountFunds) and the rest of the relay is
+         credited to the counterparty in ETH, so the deposit never holds more
+         than one prefund. The tip is zero: a bundler is paid through the
+         priority fee the EntryPoint already reimburses.
     @param op The operation; `op.signature` is abi_encode(record, call, idx),
            with `call` the verifier calldata and `idx` the queue indices, as
            in `settle`.
@@ -140,6 +143,7 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     record: Bytes[sr.RECORD] = slice(op.signature, aa.SIG_RECORD + 32, sr.RECORD)
     o: op_mod.Opened = op_mod.open(record, ENTRY_POINT)
     assert o.a_in == 0 and o.a_out > 0, "withdrawals only"
+    assert o.tip == 0, "tip"
     # A replay fails at the EntryPoint's nonce and again at the spent nullifiers.
     assert op.nonce == aa.nonce(o.w[sr.NF0], o.w[sr.NF1]), "nonce"
     assert op.callData == aa.claim_call(o.who, o.asset), "call"
@@ -154,7 +158,10 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     log Transfer(index=o.n, record=keccak256(record))
     fee_mod.accrue(o.asset, o.cut_out)
     payout.credit(o.asset, o.who, o.a_out - o.cut_out)
-    raw_call(ENTRY_POINT, b"", value=(o.relay + o.tip) * sr.UNIT, gas=aa.DEPOSIT_GAS)
+    # missing <= the maximum cost <= relay, checked above.
+    payout.credit(empty(address), o.who, o.relay * sr.UNIT - missing)
+    if missing > 0:
+        raw_call(ENTRY_POINT, b"", value=missing, gas=aa.DEPOSIT_GAS)
     return 0
 
 

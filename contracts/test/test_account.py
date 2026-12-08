@@ -7,10 +7,13 @@ submitted by any bundler, settles in validation and pays out in execution.
 The proof is the authorisation, carried as abi(record, call, idx), `call`
 the verifier calldata that holds the proof, `idx` the queue indices it
 inserts; one nonce key per nullifier pair; relay alone covers the maximum
-cost, so no operation that passes validation lowers the deposit of the pool.
+cost, only `missing` goes to the EntryPoint and the rest of the relay is
+credited to the counterparty, so the deposit never holds more than one
+prefund (NKA-2026-172).
 test_account_real.py settles a real withdrawal the same way."""
 
 import os
+import random
 
 import boa
 import pytest
@@ -71,6 +74,12 @@ def handle(ops):
     return boa.env.raw_call(K.ENTRY_POINT, sender=BUNDLER, data=data, gas=30_000_000)
 
 
+def refund(relay, prefund, before):
+    """The ETH credited to the counterparty: the relay less what the
+    EntryPoint lacked of the prefund, given its deposit before."""
+    return relay * sr.UNIT - max(0, prefund - before)
+
+
 def deposit(p):
     out = boa.env.raw_call(K.ENTRY_POINT, data=keccak(b"balanceOf(address)")[:4] + encode(["address"], [p.address]))
     return decode(["uint256"], out.output)[0]
@@ -87,7 +96,7 @@ def test_a_withdrawal_to_an_empty_address_settles_through_the_entry_point(pool):
     rec = sr.decode(raw)
     assert pool.spent(rec["nf0"]) and pool.spent(rec["nf1"])
     assert pool.owed("0x" + to.hex(), K.EMPTY) == 0
-    assert deposit(pool) >= before
+    assert deposit(pool) <= max_cost()
 
 
 def test_a_token_withdrawal_settles_through_the_entry_point(pool):
@@ -100,12 +109,15 @@ def test_a_token_withdrawal_settles_through_the_entry_point(pool):
     K.settle(pool, K.record(pool, amount_in=50, asset=asset, to=bytes.fromhex(boa.env.eoa[2:])))
     K.new_tx()
     to = os.urandom(20)
+    raw = withdrawal(pool, units=20, to=to, asset=asset)
     before = deposit(pool)
-    assert not handle([user_op(pool, withdrawal(pool, units=20, to=to, asset=asset))]).is_error
+    assert not handle([user_op(pool, raw)]).is_error
     assert tok.balanceOf("0x" + to.hex()) == K.net(20) and boa.env.get_balance("0x" + to.hex()) == 0
     assert pool.owed("0x" + to.hex(), tok.address) == 0
+    # The rest of the relay waits in ETH for a claim(to, ETH) by anyone.
+    assert pool.owed("0x" + to.hex(), K.EMPTY) == refund(sr.decode(raw)["relay"], max_cost(), before)
     assert pool.fees(tok.address) == 70 * K.FEE_PER_UNIT
-    assert deposit(pool) >= before
+    assert deposit(pool) <= max_cost()
 
 
 def test_a_withdrawal_inserts_the_named_payments(pool):
@@ -117,14 +129,45 @@ def test_a_withdrawal_inserts_the_named_payments(pool):
     assert K.pending(pool) == [1] and pool.count() == n + 1
 
 
-def test_a_burst_never_lowers_the_deposit(pool):
-    last = deposit(pool)
-    for _ in range(4):
-        assert not handle([user_op(pool, withdrawal(pool, units=3))]).is_error
+def test_the_deposit_never_holds_more_than_one_prefund(pool):
+    """NKA-2026-172: 100 operations of random amount, relay and gas price;
+    only `missing` reaches the EntryPoint, so its deposit for the pool stays
+    at most the largest prefund asked, and each counterparty gets the rest
+    of its relay."""
+    rng = random.Random(172)
+    # The stand-in verifier checks no balance: ETH for 100 payouts, as notes would hold.
+    boa.env.set_balance(pool.address, 10**21)
+    top = 0
+    for i in range(100):
+        fee = rng.randrange(1, 3) * FEE
+        prefund = (VGL + CGL + PVG) * fee
+        top = max(top, prefund)
+        relay = -(-prefund // sr.UNIT) + rng.randrange(0, 3) * rng.randrange(1, 10**6)
+        to = os.urandom(20)
+        raw = withdrawal(pool, units=rng.randrange(1, 4), relay=relay, to=to)
+        before = deposit(pool)
+        assert not handle([operation(pool.address, raw, K.proof(pool, raw, K.ENTRY_POINT), [], fee=fee)]).is_error, i
         K.new_tx()
-        now = deposit(pool)
-        assert now >= last
-        last = now
+        assert deposit(pool) <= top, (i, deposit(pool), top)
+        assert boa.env.get_balance("0x" + to.hex()) == K.net(sr.decode(raw)["amount_out"]) + refund(relay, prefund, before)
+
+
+def test_the_user_pays_exactly_what_the_counterparty_the_entry_point_and_the_fee_receive(pool):
+    """Conservation, to the wei: the notes pay relay and amount out; the
+    counterparty, the EntryPoint (the beneficiary and the deposit) and the
+    fee account receive exactly that, and the pool keeps nothing more."""
+    for units, extra in [(1, 0), (7, 12_345), (3, 10**6)]:
+        to = os.urandom(20)
+        relay = -(-max_cost() // sr.UNIT) + extra
+        raw = withdrawal(pool, units=units, relay=relay, to=to)
+        d0, b0, f0, p0 = deposit(pool), boa.env.get_balance(BENEFICIARY), pool.fees(K.EMPTY), boa.env.get_balance(pool.address)
+        assert not handle([user_op(pool, raw)]).is_error
+        K.new_tx()
+        got = boa.env.get_balance("0x" + to.hex())
+        entry = deposit(pool) - d0 + boa.env.get_balance(BENEFICIARY) - b0
+        fees = pool.fees(K.EMPTY) - f0
+        assert got + entry + fees == relay * sr.UNIT + units * sr.UNIT
+        assert p0 - boa.env.get_balance(pool.address) == got + entry
 
 
 def refusal(ops):
@@ -138,7 +181,7 @@ def refusal(ops):
     ("replay", b"stale"), ("reuse", b"spent"), ("nonce", b"nonce"), ("sequence", b"nonce"), ("call", b"call"),
     ("deposit", b"withdrawals only"), ("transfer", b"withdrawals only"), ("cost", b"relay below cost"),
     ("payee", b"words"), ("gas", b"relay below cost"), ("idx", b"words"), ("queue", b"queue"),
-    ("twice", b"queue"), ("five", b"signature"),
+    ("twice", b"queue"), ("five", b"signature"), ("tip", b"tip"),
 ])
 def test_every_operation_the_pool_does_not_settle_is_refused(pool, bad, reason):
     raw = withdrawal(pool, units=5)
@@ -178,6 +221,8 @@ def test_every_operation_the_pool_does_not_settle_is_refused(pool, bad, reason):
         op = user_op(pool, raw, idx=[0], sig_idx={"idx": [1], "twice": [0, 0], "five": [0, 1, 2, 3, 4]}[bad])
     elif bad == "queue":
         op = user_op(pool, raw, proof=os.urandom(32), sig_idx=[0])
+    elif bad == "tip":
+        op = user_op(pool, withdrawal(pool, units=5, tip=1))
     before, n = deposit(pool), pool.count()
     out = refusal([op])
     assert b"AA23" in out and reason in out, out

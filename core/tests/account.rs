@@ -119,6 +119,11 @@ fn an_operation_the_pool_would_refuse_is_never_built() {
     let proved = fixture("withdraw_t1", ENTRY_POINT);
     let dear = Gas::withdrawal(9_000_000_000, 1);
     assert_eq!(withdrawal(&arr(POOL), &proved, dear).err(), Some(Error::Relay));
+    // A tip has no place in an operation: the bundler is paid through the priority fee (NKA-2026-172).
+    let mut tipped = Record::decode(&proved.record).unwrap();
+    tipped.tip = 1;
+    let tipped = Proved { record: tipped.encode().unwrap(), ..proved.clone() };
+    assert_eq!(withdrawal(&arr(POOL), &tipped, Gas::withdrawal(1, 1)).err(), Some(Error::Shape));
     let other_payee = Proved { payee: [0x71; 20], ..proved };
     assert_eq!(
         withdrawal(&arr(POOL), &other_payee, Gas::withdrawal(1, 1)).err(),

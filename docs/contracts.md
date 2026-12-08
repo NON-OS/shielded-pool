@@ -9,7 +9,7 @@ from any account.
 |---|---|
 | `settle(record, call, payee, idx[, permit])` | checks that `call` is exactly `verify(proof, words)` with the 80 words the pool computes and forwards it to the verifier, marks both nullifiers, records the root R', inserts the pending notes at the queue indices `idx` (`uint256[]`, at most four, in the order of the leaves `q0..q3`), takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee` |
 | `pay(asset, units, t, payment[, permit])` | takes `units` of `asset` plus 0.3%, computes the commitment of the note and writes it at queue index `tail` |
-| `validateUserOp(op, op_hash, missing)` | ERC-4337 validation of a withdrawal: the same checks as `settle`, the payout credited, relay and tip paid to the EntryPoint as the prefund |
+| `validateUserOp(op, op_hash, missing)` | ERC-4337 validation of a withdrawal: the same checks as `settle`, the payout credited, a tip refused, only `missing` paid to the EntryPoint and the rest of the relay credited to the counterparty in ETH |
 | `claim(to, asset)` | pays a credited payout to `to` |
 | `send_fees(asset)` | sends the accrued fees in `asset`, but one base unit, to the fee receiver |
 | `stake()` | adds the value sent to the EntryPoint stake of the pool, which nothing can unlock |
@@ -71,7 +71,11 @@ its offset and its words; nothing after. `SIGNATURE_MAX` is `96 + 32 + 1536 + 32
 rounded up to 32 + 32 + 128`, 74,528 bytes (`CALL_MAX` 72,644). Its nonce key is the low 192
 bits of `keccak256(nf0 || nf1)`.
 Validation refuses a deposit, any init code or paymaster, and a relay below the maximum cost of
-the operation, so the prefund never exceeds what the operation paid in. Validation uses no
+the operation, and a tip: the bundler is paid through the priority fee inside the gas price the
+EntryPoint reimburses. The pool sends the EntryPoint only `missing` (ERC-4337 v0.7
+`missingAccountFunds`) and credits the rest of the relay to the counterparty, the withdrawal
+recipient the record names, so the EntryPoint deposit of the pool never holds more than one
+prefund and no relay is left there (NKA-2026-172). Validation uses no
 environment opcode, calls the verifier and the EntryPoint each with a fixed gas, reads GAS only
 directly before a call, and touches only the storage of the pool, as ERC-7562 requires:
 `contracts/test/test_erc7562.py` scans the opcodes of every contract, and

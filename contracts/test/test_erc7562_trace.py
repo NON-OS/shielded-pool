@@ -20,7 +20,7 @@ import kit as K
 import ref_record as sr
 import verifiers
 from tracer import tracing
-from test_account import OP, deposit, operation
+from test_account import OP, deposit, operation, refund
 from test_verifier import load_fixture, place, record
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -69,8 +69,9 @@ def test_a_real_withdrawal_passes_erc7562_at_its_verification_limit(world):
           f"{t.ops:,} opcodes, {len(t.storage)} storage slots, all in the account")
     assert t.findings == [], t.findings[:10]
     assert used < BUNDLER_CAP
-    assert boa.env.get_balance(to) == K.net(w[47])
-    assert deposit(pool) >= before
+    prefund = (VGL + CGL + PVG) * FEE
+    assert boa.env.get_balance(to) == K.net(w[47]) + refund(w[44], prefund, before)
+    assert deposit(pool) <= prefund
 
 
 def test_the_tracer_catches_a_validation_that_breaks_the_rules():

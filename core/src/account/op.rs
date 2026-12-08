@@ -71,11 +71,11 @@ pub fn nonce(nf0: &Word, nf1: &Word) -> Word {
 }
 
 /// The operation that submits the proved withdrawal to `pool`. Refused unless
-/// the record pays out with no deposit, the proof's payee is the EntryPoint, and
-/// the relay covers the operation's maximum cost.
+/// the record pays out with no deposit and no tip, the payee of the proof is the
+/// EntryPoint, and the relay covers the maximum cost of the operation.
 pub fn withdrawal(pool: &[u8; 20], proved: &Proved, gas: Gas) -> Result<UserOperation, Error> {
     let rec = Record::decode(&proved.record)?;
-    if rec.amount_in != 0 || rec.amount_out == 0 || proved.payee != ENTRY_POINT {
+    if rec.amount_in != 0 || rec.amount_out == 0 || rec.tip != 0 || proved.payee != ENTRY_POINT {
         return Err(Error::Shape);
     }
     let paid = u128::from(rec.relay).checked_mul(UNIT).ok_or(Error::Relay)?;

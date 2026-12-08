@@ -5,9 +5,10 @@
 //! The pool validates an EntryPoint v0.7 operation whose signature is the
 //! record and the verifier calldata that carries its proof. Validation verifies the proof and settles the
 //! withdrawal, crediting the payout; the operation's one call, `claim(who,
-//! asset)`, pays it out. The relay and tip go to the EntryPoint as the prefund,
-//! and the relay alone must cover the operation's maximum cost, so the proof is
-//! bound to the EntryPoint as its payee. Any bundler of the public mempool can
+//! asset)`, pays it out. The relay must cover the maximum cost of the operation;
+//! the pool sends the EntryPoint only what it lacks and credits the rest to the
+//! counterparty, and the tip is zero (the bundler is paid through the priority
+//! fee). The proof is bound to the EntryPoint as its payee. Any bundler of the public mempool can
 //! carry it; the user names the bundler, and the core holds no endpoint.
 //! A withdrawal can also be settled directly with [`abi::settle_call`].
 
