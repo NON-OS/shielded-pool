@@ -111,7 +111,7 @@ def rpc(method, *params):
 
 def on_anvil(anvil, chain, state, sender, to, data):
     node = subprocess.Popen([anvil, "--port", str(PORT), "--silent", "--hardfork", "osaka", "--chain-id", str(chain),
-                             "--base-fee", "0", "--gas-limit", str(2 * GAS)],
+                             "--gas-limit", str(2 * GAS)],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(100):
@@ -128,10 +128,16 @@ def on_anvil(anvil, chain, state, sender, to, data):
                 rpc("anvil_setStorageAt", a, "0x" + s.to_bytes(32, "big").hex(), "0x" + v.to_bytes(32, "big").hex())
         who = str(sender).lower()
         rpc("anvil_impersonateAccount", who)
+        # Anvil sets the fee: the price changes what the sender pays, not the gas used.
         h = rpc("eth_sendTransaction", {"from": who, "to": str(to).lower(), "data": "0x" + data.hex(),
-                                        "gas": hex(GAS), "gasPrice": "0x0"})
-        r = rpc("eth_getTransactionReceipt", h)
-        return int(r["status"], 16), int(r["gasUsed"], 16)
+                                        "gas": hex(GAS)})
+        for _ in range(300):
+            r = rpc("eth_getTransactionReceipt", h)
+            if r is not None:
+                return int(r["status"], 16), int(r["gasUsed"], 16)
+            rpc("evm_mine")
+            time.sleep(0.1)
+        raise RuntimeError(f"no receipt for {h}; pending: {rpc('txpool_status')}")
     finally:
         node.terminate()
         node.wait()
