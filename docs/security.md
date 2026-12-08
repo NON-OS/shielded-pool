@@ -131,4 +131,25 @@ its source:
   below p of a 64-byte expansion; a chunk is dropped with probability 2^-32, and the time then
   says which, which is not the value of any chunk kept.
 
-The X-Wing receiving key is the `x-wing` crate and is not reviewed here.
+The receive path runs on every incoming payment with the long-term X-Wing key
+(`core/src/payment/xwing.rs`, `open`):
+
+- **Decapsulation** is the `x-wing` crate 0.1.0 over `ml-kem` 0.3.4 and `x25519-dalek` 3.0.0 on
+  `curve25519-dalek` 5.1.0, as `Cargo.lock` pins them. ML-KEM implicit rejection selects between
+  the real and the rejection key with `ct_select` on a `ct_eq` of the re-encrypted ciphertext
+  (`ctutils`); `curve25519-dalek` states constant-time logic with no secret-dependent branch or
+  memory access, behind `subtle` barriers. The `x-wing` and `ml-kem` READMEs state that neither
+  has been independently audited. None of this is local code.
+- **The view tag** (one byte) is compared with a branch: by design a scan learns which payments
+  may be its own, and a mismatch ends the work.
+- **The AEAD** is the vendored `nonos_seal` (local code). Its Poly1305 tag compare is written to
+  never stop early, but the release build turned the OR of the byte differences into sixteen
+  compares that stop at the first differing byte, so the time said how many tag bytes matched.
+  Each difference now passes through `black_box` and the compare runs to the end. ChaCha20 and the
+  Poly1305 blocks branch only on their loop counters; the final reduction is a mask.
+- **The check.** `ct_probe` exports `nonos_seal::open` at the payment size, and `ci/ct_check.py`
+  allows it only branches on lengths and one on the result of the tag compare: none after a
+  compare with a memory operand on x86-64, and at most the reviewed count (5 on x86-64, 13 in
+  wasm). On the code before the change it reports the sixteen compares (21 and 28 branches).
+- **The opening** is parsed only after the tag verifies; a malformed one is refused with a branch
+  on plaintext the payer chose.

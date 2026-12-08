@@ -10,6 +10,11 @@ branch.
   length against 8); in wasm there is no `if` or `br_table`, and each
   `br_if` closes a loop or comes before the first load from memory, so
   it tests the length and not a byte of the word.
+- The AEAD open of a payment (`nonos_seal::open` at the payment size)
+  branches on lengths and once on the result of the tag compare, a
+  reviewed number of times (BUDGET): on x86-64 no `jcc` follows a compare
+  with a memory operand (a byte of the tag), and neither target has more
+  branches outside loop control than the budget.
 
     python3 ci/ct_check.py SO WASM
 
@@ -23,6 +28,9 @@ import sys
 
 NONE = ["ct_is_valid_scalar", "ct_add_mod_n"]
 LOOPS = ["ct_word_index"]
+# name: (x86-64 jcc not after a compare with a constant, wasm branches
+# outside loop control after the first load), each reviewed.
+BUDGET = {"ct_open": (5, 13)}
 
 
 def bodies(lines, start):
@@ -51,6 +59,13 @@ def x86(path):
     funcs = bodies(text, r"[0-9a-f]+ <(.+)>:")
     ops = {n: [l.split("\t", 1)[1].strip() for l in b if "\t" in l] for n, b in funcs.items()}
     bad = []
+    for key, (most, _) in BUDGET.items():
+        code = find(ops, key)
+        jumps = [(code[i - 1], c) for i, c in enumerate(code) if re.match(r"j(?!mp)[a-z]+\s", c)]
+        other = [(p, c) for p, c in jumps if not re.match(r"cmp\s+[a-z0-9]+,0x[0-9a-f]+$", p)]
+        bad += [f"x86-64 {key}: {p} / {c}" for p, c in other if "PTR" in p and re.match(r"(cmp|test)\s", p)]
+        if len(other) > most:
+            bad.append(f"x86-64 {key}: {len(other)} branches past loop control, budget {most}")
     for key in NONE + LOOPS:
         code = find(ops, key)
         for i, ins in enumerate(code):
@@ -67,6 +82,18 @@ def wasm(path):
     text = subprocess.run(tool + [path], check=True, capture_output=True, text=True).stdout.splitlines()
     funcs = bodies(text, r"\s*\(func \$(\S+)")
     bad = []
+    for key, (_, most) in BUDGET.items():
+        loops, loaded, n = set(), False, 0
+        for ins in find(funcs, key):
+            op = ins.split()[0] if ins else ""
+            loaded = loaded or ".load" in op
+            m = re.match(r"loop\b.*label = @(\d+)", ins)
+            if m:
+                loops.add(m.group(1))
+            target = re.search(r"@(\d+)", ins)
+            n += op in ("if", "br_table") or (op == "br_if" and loaded and not (target and target.group(1) in loops))
+        if n > most:
+            bad.append(f"wasm {key}: {n} branches past loop control, budget {most}")
     for key in NONE + LOOPS:
         loops, loaded = set(), False
         for ins in find(funcs, key):
@@ -90,7 +117,7 @@ def main():
     bad = x86(sys.argv[1]) + wasm(sys.argv[2])
     for b in bad:
         print("BRANCH", b)
-    names = ", ".join(NONE + LOOPS)
+    names = ", ".join(NONE + LOOPS + list(BUDGET))
     print(f"{names}: " + ("no branch on a key or a word, x86-64 and wasm32" if not bad else f"{len(bad)} branches"))
     return 1 if bad else 0
 

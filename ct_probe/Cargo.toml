@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 nonos_hd = { path = "../vendor/nonos_hd" }
+nonos_seal = { path = "../vendor/nonos_seal" }
 
 # As the wallet builds: one unit, whole-program optimisation.
 [profile.release]

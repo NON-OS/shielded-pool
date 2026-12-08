@@ -124,14 +124,16 @@ pub fn open(
 }
 
 /// Constant-time 16-byte tag comparison: never short-circuits, so tag
-/// verification does not leak how many bytes matched.
+/// verification does not leak how many bytes matched. Each byte difference
+/// passes through `black_box`; without it the compiler turns the OR of the
+/// differences into a compare that stops at the first differing byte.
 fn ct_eq(a: &[u8; 16], b: &[u8]) -> bool {
     if b.len() != 16 {
         return false;
     }
     let mut diff = 0u8;
     for i in 0..16 {
-        diff |= a[i] ^ b[i];
+        diff |= core::hint::black_box(a[i] ^ b[i]);
     }
     compiler_fence(Ordering::SeqCst);
     diff == 0

@@ -7,8 +7,13 @@ name = "ct_probe"
 version = "0.0.0"
 dependencies = [
  "nonos_hd",
+ "nonos_seal",
 ]
 
 [[package]]
 name = "nonos_hd"
+version = "0.3.0"
+
+[[package]]
+name = "nonos_seal"
 version = "0.3.0"
