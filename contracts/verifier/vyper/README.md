@@ -20,7 +20,7 @@ The pinned proof of NON-OS/STARKs, `spec/t1/proof.bin` at `63d9cbd` (52,226 byte
 `4ac01ff9ebd6525a01b6f3957c60073028d022cbdbea499466edd5d165957b4f`; tree depth 26, 37 rule sets, 251 rules), is
 copied to `contracts/test/vectors/t1_pin` with its `words.json` and `shape.txt`, and verifies
 through this copy for 2,751,714 gas of execution, and through the Yul verifier behind the entry
-for 1,364,599 (`pytest -s contracts/test/test_verifier.py -k pinned`).
+for 1,402,099 (`pytest -s contracts/test/test_verifier.py -k pinned`).
 
 The SHA-256 of the 22 files, `sha256sum *.vy | sha256sum` in this directory:
 `55937d74650776cc5b4a0aa5ea9007b98dbf2f151d6bc25f9145482b9a1e6dc8`.

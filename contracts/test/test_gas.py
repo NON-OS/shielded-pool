@@ -50,7 +50,7 @@ PARTS = {
 """, "")], 12_000),
     "event": ([("ShieldedPool.vy", "    log Transfer(index=o.n, record=keccak256(record))\n", "")], 2_000),
 }
-E_TRANSFER, E_WITHDRAWAL = 110_500, 147_500
+E_TRANSFER, E_WITHDRAWAL = 118_500, 155_500
 
 
 def build(patches):

@@ -27,9 +27,9 @@ pinned by code hash.
 
 | Path | Gas, steady state | First writes | Command |
 |---|---|---|---|
-| transfer, whole transaction | 2,328,036 | 2,372,936 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| the execution of the pool per transfer, verifier excluded | 124,823 | 169,723 | same |
-| gasless withdrawal, whole `handleOps` | | 2,593,173 | `pytest -s contracts/test/test_account_real.py` |
+| transfer, whole transaction | 2,369,536 | 2,414,436 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| the execution of the pool per transfer, verifier excluded | 131,323 | 176,223 | same |
+| gasless withdrawal, whole `handleOps` | | 2,632,673 | `pytest -s contracts/test/test_account_real.py` |
 | `pay` in ETH, execution | 54,896 | 89,096 | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | proving one transfer, 4 threads, median and p99 | 0.45 s, 0.68 s | | `cargo run --release --example prove_bench -- 20` |
 
