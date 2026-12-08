@@ -49,8 +49,8 @@ Over every state a run of the pool reaches ([formal/](../formal/)):
 | `ShieldedPool.Contract.inserted_once` | no index is inserted twice |
 | `ShieldedPool.Contract.leaves_paid` | the leaves a settlement inserts are paid commitments it names, at most four |
 | `ShieldedPool.Contract.count_in_range` | the count of inserted subtrees is at most the subtrees of the tree |
-| `ShieldedPool.Contract.no_privilege` | no call depends on its caller |
-| `ShieldedPool.Contract.liveness` | a settlement naming one pending index inserts it, whatever else is pending |
+| `ShieldedPool.Contract.no_privilege` | no call of the model takes a caller, and a step reads only the state and the call (the contract side: the bytecode scan of [No privilege](#no-privilege)) |
+| `ShieldedPool.Contract.liveness` | a settlement naming one pending index inserts it, whatever else is pending, given the tree not full, two fresh distinct nullifiers and a proof that holds at that state |
 
 Each depends only on the Lean axioms `propext` and `Quot.sound`. The model reads the queue as
 the indexed map of [protocol.md](protocol.md#the-queue), with no order and no bound; its
