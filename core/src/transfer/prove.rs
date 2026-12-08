@@ -78,11 +78,11 @@ pub fn prove_witness(
     let words = witness.words();
     let air = TransferAir::new(&words).ok_or(Error::Words)?;
     progress(Stage::Trace);
-    let columns = trace(witness);
+    let mut columns = trace(witness);
     progress(Stage::Prove);
-    let proof =
-        prove_with::<Keccak25, _>(&air, &columns, &T1, entropy).map_err(|_| Error::Prove)?;
-    drop(columns);
+    let proof = prove_with::<Keccak25, _>(&air, &columns, &T1, entropy);
+    air8::shield::wipe::wipe_trace(&mut columns);
+    let proof = proof.map_err(|_| Error::Prove)?;
     progress(Stage::Encode);
     let bytes = encode_compact::<Keccak25, _>(&air, &T1, &proof).ok_or(Error::Prove)?;
     progress(Stage::Verify);
