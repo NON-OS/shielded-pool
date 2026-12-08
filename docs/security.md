@@ -200,3 +200,34 @@ The receive path runs on every incoming payment with the long-term X-Wing key
   (the pads keyed once) belongs to the vendored crate and waits for its next pin.
 - **The opening** is parsed only after the tag verifies; a malformed one is refused with a branch
   on plaintext the payer chose.
+
+### What each check covers
+
+Each secret path of the wallet against the checks of the `timing` job: static (`ct_check.py`,
+the compiled export on x86-64 and wasm32), callgrind (the x86-64 build, instructions, calls and
+jumps the same for each input), fuel and counters (`ct_wasm.py`, the wasm build, four seeds,
+paths 0 to 7 as above). A dash: no check in CI runs it.
+
+| secret path | static | callgrind | fuel | counters |
+|---|---|---|---|---|
+| BIP-39 word lookup | `ct_word_index`: its loop and a length test | - | - | - |
+| phrase to seed (PBKDF2) | - | - | path 0, the same only among phrases of one length | path 0 |
+| BIP-32 scalar check, sum mod n | no branch | - | path 1 | path 1 |
+| seed to keys and address | - | - | path 1, less a payment to the keys | path 1, the same |
+| a payment (value, blinding, ephemeral secrets) | - | `ct_pay.py`, 3 recipients, 4 values | path 2 | path 2 |
+| an open of a payment to the key | AEAD open: 5 and 13 branches at most | `ct_open.py`, 3 keys | path 3 | path 3 |
+| the two refusals (a bad seal, another wallet) | as above | `ct_open.py`, glibc copies set aside | paths 4 and 5 together | paths 4 and 5 |
+| a build (an insert, a send) | - | `ct_build.py`, 6 seeds, the `x_wing` compare set aside | paths 6, 7 | paths 6, 7 |
+| the prover | the STARKs repository, `docs/09-constant-time.md` 9.6 | | | |
+| a spend key chunk at or above p | - | - | - | - |
+
+The keys from a seed and the matrix of ML-KEM vary with the public key, so callgrind holds the
+receive keys fixed and the wasm check takes the counts of a payment to the keys from those of
+their derivation. A chunk dropped at or above p happens with probability 2^-32 (above).
+
+What each method cannot see: static reads only the exports listed, and a jump, not a memory
+index on a value nor an instruction whose latency follows its operand; callgrind runs one x86-64
+build and the inputs it is given, counts no addresses read, and sets aside the glibc copies and
+compare named above; fuel counts wasm operators (a bulk copy by the byte), so two paths of equal
+length cost the same; the counters see every branch, table target and call, not the addresses
+read, the time of one operator, or whether an engine lowers `select` to a branch.
