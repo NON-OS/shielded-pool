@@ -6,6 +6,7 @@ folds 2
 last 32
 log_arity 1
 log_blowup 7
+zk_margin 7
 query_grind 20
 commit_grind 20
 deep_grind 20

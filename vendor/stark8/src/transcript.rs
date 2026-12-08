@@ -118,7 +118,7 @@ impl Transcript {
     pub fn draw_index(&mut self, bits: u32) -> usize {
         let b = self.squeeze();
         let w = u64::from_be_bytes(b[..8].try_into().unwrap_or([0; 8]));
-        (w & ((1u64 << bits) - 1)) as usize
+        usize::try_from(w & ((1u64 << bits) - 1)).unwrap_or(usize::MAX)
     }
 
     /// The least nonce in `lo..hi` that passes a `bits`-bit grind, `WAYS`

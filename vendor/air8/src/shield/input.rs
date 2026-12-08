@@ -90,7 +90,7 @@ fn fill(b: &[u8], w: &mut Witness) -> Option<(Digest, Digest, Vec<Digest>)> {
     let mut r = Words(rest);
     let ok = head == &[1, 0, DEPTH as u8, 0] && r.read(&mut w.sk) && r.read(&mut w.asset);
     for x in w.inputs.iter_mut().take(ok as usize * 2) {
-        x.dummy = [false, true].get(r.u()? as usize).copied()?;
+        x.dummy = [false, true].get(r.n()?).copied()?;
         x.v = r.u()?;
         let ok = r.read(&mut x.r);
         x.pos = r.u().filter(|_| ok)?;
@@ -103,9 +103,9 @@ fn fill(b: &[u8], w: &mut Witness) -> Option<(Digest, Digest, Vec<Digest>)> {
     w.insert_siblings = r.digests(INSERT_DEPTH)?;
     let q = r.digests(QUEUE)?;
     w.queue = [q[0], q[1], q[2], q[3]];
-    let nb = r.u()? as usize;
+    let nb = r.n()?;
     w.bound = (0..nb.min(MAX_BOUND + 1))
-        .map(|_| Some((r.u()? as usize, r.u()?)))
+        .map(|_| Some((r.n()?, r.u()?)))
         .collect::<Option<_>>()?;
     if nb > MAX_BOUND || w.bound.iter().any(|&(i, _)| i >= public::WORDS) {
         return None;
@@ -115,7 +115,7 @@ fn fill(b: &[u8], w: &mut Witness) -> Option<(Digest, Digest, Vec<Digest>)> {
     if !(r.read(&mut root) && r.read(&mut root_old)) {
         return None;
     }
-    let ns = r.u()? as usize;
+    let ns = r.n()?;
     let spent = r.digests(ns.min(MAX_SPENT + 1))?;
     (ns <= MAX_SPENT && r.0.is_empty()).then_some((root, root_old, spent))
 }

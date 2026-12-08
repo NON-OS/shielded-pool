@@ -8,7 +8,7 @@
         the statement; the shape of spec/t1 and its head's offsets.
 """
 
-PREFIX: constant(bytes32) = 0x9c007f79b25d251b657614478dfdd85343d9609102123c4d36da6efdd151f0e0
+PREFIX: constant(bytes32) = 0x86b530a62c8302af2101e5582c175807bd378c5bfe20becc99c56d31177e38bd
 PERIODIC_DIGEST: constant(bytes32) = 0xa79c920ecced3373c6505326ad64388ac6849ebb20717de96778ea72348760f2
 ROWSETS_DIGEST: constant(bytes32) = 0xa7403648aea3b1523b86168083903957e65d21f8c5895e0bb05e117d1a5a8c8a
 SHIFT_INV: constant(uint256) = 2635249152773512046
@@ -20,6 +20,7 @@ LOG_L: constant(uint256) = 18
 FOLDS: constant(uint256) = 2
 LAST: constant(uint256) = 32
 LOG_ARITY: constant(uint256) = 1
+ZK_MARGIN: constant(uint256) = 7
 WORDS: constant(uint256) = 80
 SETS: constant(uint256) = 37
 RULES: constant(uint256) = 251

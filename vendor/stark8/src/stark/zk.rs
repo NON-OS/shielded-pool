@@ -2,11 +2,11 @@
 
 //! Zero knowledge. Three masks, each covering what a proof reveals:
 //!
-//! - **Trace.** The last `2q + 2` rows of every column are uniform and no
-//!   transition reads them. A column is revealed at the q query points, at the
-//!   q points after them through the composition, and at z and gz: 2q + 2
-//!   points off H. The map from the random rows to those values is a scaled
-//!   Cauchy matrix, invertible, so the values are uniform.
+//! - **Trace.** The last `2q + margin` rows of every column are uniform and
+//!   no transition reads them. Over F_p a column is revealed at the q query
+//!   points, at the q points after them through the composition, and at z
+//!   and gz in F_p^3: 2q + 6 values. The map from the random rows to them has
+//!   full rank once the rows are at least 2q + 6 (`rows`).
 //! - **Composition.** H is cut at stride s = n - (q + 1), and chunk j gets
 //!   `x^s ρ_j - ρ_{j-1}` with ρ uniform of degree at most q. The masks cancel in
 //!   `Σ x^{js} H'_j = H`, every chunk stays below degree n, and the q + 1
@@ -15,16 +15,20 @@
 //!   and added to the DEEP polynomial, so every FRI opening is an opening of
 //!   a uniform polynomial of degree below n.
 //!
-//! The randomness is a Keccak stream from the caller's entropy.
+//! The randomness is a Keccak stream from the entropy of the caller.
 
 use crate::fp::{Fp, P};
 use crate::fp3::Fp3;
 use crate::keccak::Keccak;
 use alloc::vec::Vec;
 
-/// Random trace rows for q queries.
-pub fn rows(queries: usize) -> usize {
-    2 * queries + 2
+/// Random trace rows for q queries: 2q + margin. Over F_p a column shows q
+/// opened values, q more through the composition, and T(z), T(gz) in
+/// F_p^3, six base values: 2q + 6 in all, so a margin below 6 leaves the
+/// view larger than the masks (`tests/zk_rank.rs`). Format 8 keeps 2 for
+/// its public statements; T1 takes 7, one row more for leaves without salts.
+pub fn rows(queries: usize, margin: u32) -> usize {
+    2 * queries + margin as usize
 }
 
 /// Values each composition chunk reveals: the q queries and z.

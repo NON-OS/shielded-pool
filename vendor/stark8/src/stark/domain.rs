@@ -41,9 +41,10 @@ impl Domains {
         max_degree: usize,
         log_blowup: u32,
         queries: usize,
+        zk_margin: u32,
     ) -> Option<Domains> {
         let n = 1usize.checked_shl(log_rows)?;
-        let zk_rows = zk::rows(queries);
+        let zk_rows = zk::rows(queries, zk_margin);
         let stride = n
             .checked_sub(zk::chunk_reveals(queries))
             .filter(|&s| s > 0)?;

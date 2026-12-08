@@ -26,16 +26,16 @@ verifier beside it is a reference.
 
 | Path | Execution | Whole transaction | Command |
 |---|---|---|---|
-| verify the pinned 52,226-byte proof, Yul | 1,404,787 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
-| verify the pinned proof, Vyper reference | 2,754,402 | | same |
-| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,338,721 | | same |
-| the verifier call the pool forwards, Vyper reference | 2,754,402 | | same |
-| transfer, real proof, two notes inserted, steady state | 1,484,552 | 2,373,824 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| transfer, real proof, two notes inserted, first writes, 57,060 bytes of calldata | 1,526,652 | 2,415,924 | same |
-| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,536,790 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
-| gasless withdrawal, `handleOps`, 56,836 bytes of calldata | 1,747,865 | 2,618,261 | `pytest -s contracts/test/test_account_real.py` |
-| `validateUserOp` of that withdrawal, traced, Yul | 1,596,988 of the 5,000,000 bundler cap (31%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
-| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,006,450 of the 5,000,000 bundler cap (60%) | | same |
+| verify the pinned 51,626-byte proof, Yul | 1,398,364 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
+| verify the pinned proof, Vyper reference | 2,739,304 | | same |
+| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,332,412 | | same |
+| the verifier call the pool forwards, Vyper reference | 2,739,304 | | same |
+| transfer, real proof, two notes inserted, steady state | 1,481,189 | 2,362,117 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| transfer, real proof, two notes inserted, first writes, 56,516 bytes of calldata | 1,523,289 | 2,404,217 | same |
+| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,527,171 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
+| gasless withdrawal, `handleOps`, 57,444 bytes of calldata | 1,755,581 | 2,635,513 | `pytest -s contracts/test/test_account_real.py` |
+| `validateUserOp` of that withdrawal, traced, Yul | 1,604,455 of the 5,000,000 bundler cap (32%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
+| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,024,060 of the 5,000,000 bundler cap (60%) | | same |
 | `pay` in ETH, first payment of a fresh pool | 89,096 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | `pay` in ETH, steady state: a fresh queue slot, as every payment writes | 54,896 | | same |
 | the Poseidon2 `commit` inside `pay` | 15,784 | | `pytest -s contracts/test/test_notes.py -k poseidon2` |
@@ -56,7 +56,7 @@ of pending notes.
 ## The pool alone
 
 The execution of the pool without the verifier call (`pytest -s contracts/test/test_gas_real.py`):
-142,523 for a real transfer in steady state, 184,623 with its first writes, and 263,315 for the
+142,472 for a real transfer in steady state, 184,572 with its first writes, and 263,429 for the
 `validateUserOp` of a real withdrawal. With a stand-in verifier (`pytest -s
 contracts/test/test_gas.py -k total`), a transfer that inserts one pending note costs 124,672
 and a withdrawal to an account that holds nothing 164,224. The parts of a transfer:

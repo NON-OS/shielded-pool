@@ -41,7 +41,9 @@ impl Params {
             let (Some(a), Some(b), Some(v)) = (num(a), num(b), num(v)) else {
                 continue;
             };
-            let (a, b, v) = (a as usize, b as usize, Fp::new(v));
+            let (Ok(a), Ok(b), v) = (usize::try_from(a), usize::try_from(b), Fp::new(v)) else {
+                continue;
+            };
             match kind {
                 Some("mds") if a < WIDTH && b < WIDTH => p.mds[a][b] = v,
                 Some("rc") if a < ROUNDS && b < WIDTH => p.rc[a][b] = v,

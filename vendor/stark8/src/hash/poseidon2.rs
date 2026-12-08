@@ -145,7 +145,7 @@ impl Challenger for Poseidon2Challenger {
         loop {
             let v = self.take().value();
             if v != P - 1 {
-                return (v & ((1u64 << bits) - 1)) as usize;
+                return usize::try_from(v & ((1u64 << bits) - 1)).unwrap_or(usize::MAX);
             }
         }
     }

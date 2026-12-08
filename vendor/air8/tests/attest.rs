@@ -17,6 +17,7 @@ const PARAMS: P8 = P8 {
     deep_grind: 4,
     final_log: 3,
     log_arity: 1,
+    zk_margin: 2,
 };
 
 /// The fixture tree format 7's emitter builds, with the slot at `index`.

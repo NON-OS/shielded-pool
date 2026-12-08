@@ -18,10 +18,11 @@ pub const FORMAT8: Params = Params {
     deep_grind: 20,
     final_log: 3,
     log_arity: 1,
+    zk_margin: 2,
 };
 
 /// The T1 transfer set: rate 2^-7, 23 queries, every grind 20 bits, a final
-/// layer of degree below 64; 100.24 proven bits (`lean/Shield/T1.lean`).
+/// layer of degree below 64, 2q + 7 random trace rows (`zk`); 100.24 proven bits (`lean/Shield/T1.lean`).
 pub const T1: Params = Params {
     log_blowup: 7,
     queries: 23,
@@ -30,6 +31,7 @@ pub const T1: Params = Params {
     deep_grind: 20,
     final_log: 6,
     log_arity: 1,
+    zk_margin: 7,
 };
 
 /// The largest trace: 2^19 rows.
@@ -60,7 +62,7 @@ pub fn admits<A: Air>(air: &A, p: &Params) -> bool {
 /// The domains of `air` under `p`, if format 8 admits it: within the caps,
 /// periodic columns that fit, and no boundary on a random row.
 pub(crate) fn domains_of<A: Air>(air: &A, p: &Params) -> Option<Domains> {
-    let d = Domains::new(air.log_rows(), air.max_degree(), p.log_blowup, p.queries)?;
+    let d = Domains::new(air.log_rows(), air.max_degree(), p.log_blowup, p.queries, p.zk_margin)?;
     let real = d.exempt().start;
     let ok = admits(air, p)
         && super::rowsets::admitted(air, &d)

@@ -19,6 +19,7 @@ const P: Params = Params {
     deep_grind: 2,
     final_log: 3,
     log_arity: 1,
+    zk_margin: 2,
 };
 const LOG_ROWS: u32 = 9;
 const LINKS: usize = 8;

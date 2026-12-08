@@ -3,7 +3,7 @@
 The reference verifier only: the pool verifier is the Yul verifier of `../yul` behind
 `../entry.vy`. The tests verify the pinned proof through both and compare their gas.
 
-Copied unchanged from NON-OS/STARKs, `evm/vyper`, at `63d9cbd`: `t1_verifier.vy`, its seventeen
+Copied unchanged from NON-OS/STARKs, `evm/vyper`, at `6bee549` (T1 at 2q + 7 random trace rows): `t1_verifier.vy`, its seventeen
 parts, and the modules they import (`f3.vy`, `t1_consts.vy`, `t1_sort.vy`, `transfer_rules.vy`).
 It verifies a compact transfer proof of the pool statement (80 public words) at the T1 set: rate
 2^-7, 23 queries, grinds of 20 bits on the queries, the commitments and DEEP, final degree 2^6,
@@ -16,11 +16,11 @@ as immutables, so its code hash fixes them. No verifier contract, here or in `..
 state, read its caller or call out except by a static call (`contracts/test/test_privilege.py`),
 and each passes the ERC-7562 opcode scan (`contracts/test/test_erc7562.py`).
 
-The pinned proof of NON-OS/STARKs, `spec/t1/proof.bin` at `63d9cbd` (52,226 bytes, keccak256
-`4ac01ff9ebd6525a01b6f3957c60073028d022cbdbea499466edd5d165957b4f`; tree depth 26, 37 rule sets, 251 rules), is
+The pinned proof of NON-OS/STARKs, `spec/t1/proof.bin` at `6bee549` (51,626 bytes, keccak256
+`3206d96955764e3882da27d5cc33db7abec4ab84a3281f5b75672ab95e38ce03`; tree depth 26, 37 rule sets, 251 rules), is
 copied to `contracts/test/vectors/t1_pin` with its `words.json` and `shape.txt`, and verifies
-through this copy for 2,754,402 gas of execution, and through the Yul verifier behind the entry
-for 1,404,787 (`pytest -s contracts/test/test_verifier.py -k pinned`).
+through this copy for 2,739,304 gas of execution, and through the Yul verifier behind the entry
+for 1,398,364 (`pytest -s contracts/test/test_verifier.py -k pinned`).
 
 The SHA-256 of the 22 files, `sha256sum *.vy | sha256sum` in this directory:
-`55937d74650776cc5b4a0aa5ea9007b98dbf2f151d6bc25f9145482b9a1e6dc8`.
+`354743a47186b14e53f45c0edefbc623ab4934411835efdb270de873b5e0ba51`.

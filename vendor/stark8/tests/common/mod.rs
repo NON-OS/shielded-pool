@@ -19,6 +19,7 @@ pub const P: Params = Params {
     deep_grind: 2,
     final_log: 2,
     log_arity: 1,
+    zk_margin: 2,
 };
 
 /// Two columns, (a, b) → (b, a + b), a power-of-x step in a third: x' = x^7 + a.
@@ -100,7 +101,7 @@ pub fn trace(log_rows: u32, pow7: bool) -> Vec<Vec<Fp>> {
 
 /// The last row the AIR constrains; the rest are the prover's random rows.
 pub fn real_last(log_rows: u32) -> usize {
-    (1 << log_rows) - stark8::stark::zk::rows(P.queries) - 1
+    (1 << log_rows) - stark8::stark::zk::rows(P.queries, P.zk_margin) - 1
 }
 
 pub fn air(log_rows: u32, pow7: bool) -> Fib {

@@ -16,6 +16,13 @@ impl Words<'_> {
         Some(u64::from_le_bytes(*h)).filter(|&x| x < stark8::fp::P)
     }
 
+    /// The next word as a count or an index, if it fits a `usize` on this
+    /// target: on wasm32 a cast would keep its low 32 bits, so 2^32 + k would
+    /// read as k there and be refused on a 64-bit host.
+    pub(crate) fn n(&mut self) -> Option<usize> {
+        usize::try_from(self.u()?).ok()
+    }
+
     /// The next N words into `a`, in place, so no copy of them is left
     /// elsewhere; false at the first word missing or not below p.
     pub(crate) fn read<const N: usize>(&mut self, a: &mut [Fp; N]) -> bool {

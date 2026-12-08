@@ -22,7 +22,7 @@ fn blob(vals: impl Iterator<Item = Fp>) -> String {
 /// The Solidity library of the set's constants, its tables and the
 /// Poseidon MDS matrix.
 pub fn text(air: &AttestAir, p: &Poseidon, prm: &Params) -> String {
-    let d = Domains::new(9, 9, prm.log_blowup, prm.queries).expect("domains");
+    let d = Domains::new(9, 9, prm.log_blowup, prm.queries, prm.zk_margin).expect("domains");
     let s = Shape::of(air, prm).expect("shape");
     let mut t0 = Transcript::new(b"NONOS-STARK8");
     t0.absorb(&prm.identity());
@@ -74,7 +74,7 @@ pub fn text(air: &AttestAir, p: &Poseidon, prm: &Params) -> String {
     k(&mut c, "G", w(d.g()));
     k(&mut c, "OMEGA_L", w(Fp::root_of_unity(d.log_l())));
     k(&mut c, "SHIFT_INV", w(stark8::stark::domain::SHIFT.inv()));
-    k(&mut c, "ZK_ROWS", zk::rows(prm.queries).to_string());
+    k(&mut c, "ZK_ROWS", zk::rows(prm.queries, prm.zk_margin).to_string());
     k(&mut c, "T0", format!("0x{}", hex(&t0.state())));
     k(
         &mut c,

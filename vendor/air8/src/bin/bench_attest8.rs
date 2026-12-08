@@ -22,7 +22,7 @@ fn main() {
     };
     let mut level: Vec<[Fp; RATE]> = (0..1u64 << DEPTH)
         .map(|i| {
-            if i as usize == slot {
+            if usize::try_from(i) == Ok(slot) {
                 leaf.leaf(&p)
             } else {
                 [Fp::new(i), Fp::ONE, Fp::ZERO, Fp::ZERO]

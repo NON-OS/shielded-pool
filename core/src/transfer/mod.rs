@@ -40,8 +40,8 @@ pub const QUEUE: usize = 4;
 
 /// The parameter set the verifier of the pool checks: format 8 at T1, 23 queries,
 /// 20-bit grinds on the queries, the commitments and DEEP, final degree 2^6,
-/// binary Merkle trees, blowup 2^7. Proofs are Keccak-committed in the compact
-/// wire format.
+/// binary Merkle trees, blowup 2^7, 2q + 7 random trace rows. Proofs are
+/// Keccak-committed in the compact wire format.
 pub const T1: Params = Params {
     log_blowup: 7,
     queries: 23,
@@ -50,4 +50,5 @@ pub const T1: Params = Params {
     deep_grind: 20,
     final_log: 6,
     log_arity: 1,
+    zk_margin: 7,
 };

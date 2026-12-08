@@ -6,7 +6,7 @@
 //! z and gz, γ'' a chunk, then δ), and run FRI on the DEEP polynomial over L.
 
 pub mod caps;
-mod compose;
+pub mod compose;
 pub mod deep;
 pub mod domain;
 pub mod periodic;
@@ -45,12 +45,16 @@ pub struct Params {
     pub final_log: u32,
     /// Every Merkle node groups 2^log_arity children: 1 binary, 2 four-ary.
     pub log_arity: u32,
+    /// Random trace rows beyond 2q: 2 in format 8, 7 in T1 (`zk::rows`).
+    pub zk_margin: u32,
 }
 
 impl Params {
-    /// The bytes that name this set in the transcript.
-    pub fn identity(&self) -> [u8; 28] {
-        let mut b = [0u8; 28];
+    /// The bytes that name this set in the transcript: seven big-endian
+    /// words, then the random-row margin when it is not 2. Format 8 keeps
+    /// its 28 bytes; T1 names its margin, so a proof made at another margin
+    /// diverges from the first draw.
+    pub fn identity(&self) -> Vec<u8> {
         let v = [
             self.log_blowup,
             self.queries as u32,
@@ -60,8 +64,9 @@ impl Params {
             self.final_log,
             self.log_arity,
         ];
-        for (i, x) in v.iter().enumerate() {
-            b[4 * i..4 * i + 4].copy_from_slice(&x.to_be_bytes());
+        let mut b: Vec<u8> = v.iter().flat_map(|x| x.to_be_bytes()).collect();
+        if self.zk_margin != 2 {
+            b.extend_from_slice(&self.zk_margin.to_be_bytes());
         }
         b
     }

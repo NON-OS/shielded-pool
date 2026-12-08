@@ -23,6 +23,7 @@ pub const EVM8: Params = Params {
     deep_grind: 20,
     final_log: 3,
     log_arity: 2,
+    zk_margin: 2,
 };
 
 fn words(d: &[u8; 32]) -> [Fp; RATE] {
