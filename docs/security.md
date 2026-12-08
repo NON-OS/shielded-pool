@@ -178,5 +178,13 @@ The receive path runs on every incoming payment with the long-term X-Wing key
   3,533 to 4,076 and 3,340 to 4,004). The trade: about that much scan time for a refusal whose
   time does not say whether the view tag matched. Across the keys the counts differ only where ML-KEM samples its matrix
   from the bytes of the public key, a rejection sampler on public data.
+- **The pay side.** The example `pay_paths` makes a payment to the address of a key seed, its
+  value from the command line and its secrets (the note blinding, the X25519 ephemeral scalar,
+  the ML-KEM randomness) drawn fresh, under callgrind (`ci/ct_pay.py`): for each of three
+  recipients, four values from 1 to 2^61 - 1 run the same instructions, calls and jumps (2,095,243
+  instructions for the first recipient), and across recipients the counts differ only in the
+  ML-KEM matrix sampled from the public key. Each value goes in as 20 digits, as the length of
+  the arguments shifts the stack and glibc memset and memcpy branch on alignment. A branch planted
+  on the value shows.
 - **The opening** is parsed only after the tag verifies; a malformed one is refused with a branch
   on plaintext the payer chose.
