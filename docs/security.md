@@ -118,7 +118,9 @@ its source:
 - **The recovery phrase** (`vendor/nonos_hd/src/bip39/word_index.rs`): the typed word is packed
   once into eight bytes and compared with every entry of a table built at compile time, bytes and
   length, the match kept under a mask. Before, a binary search stopped at the first differing
-  byte, so the time depended on the word.
+  byte, so the time depended on the word. What still shows in the time is the length of the typed word (the
+  copy of its first eight bytes) and whether it is in the list at all, neither of which depends
+  on which word it is.
 - **The check.** The CI job `timing` builds `ct_probe` (the three functions above) for x86-64 and
   wasm32 and runs `ci/ct_check.py`: no conditional branch in the scalar check or the sum, and in
   the word lookup only its loop and a test of the length before the word is read. On the code
