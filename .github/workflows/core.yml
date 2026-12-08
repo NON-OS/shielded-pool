@@ -30,3 +30,24 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked --release
+      - name: Vendored key derivation, its BIP-32 and BIP-39 vectors
+        run: cargo test --locked --release --manifest-path vendor/nonos_hd/Cargo.toml
+  timing:
+    name: No branch on a key or a word in the compiled key derivation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Tools
+        run: rustup target add wasm32-unknown-unknown && sudo apt-get install -y wabt
+      # The scalar check, the sum mod n and the word lookup of nonos_hd,
+      # built for x86-64 and wasm32 and read instruction by instruction.
+      - name: Build
+        working-directory: ct_probe
+        run: cargo build --release && cargo build --release --target wasm32-unknown-unknown
+      - name: Check
+        run: python3 ci/ct_check.py ct_probe/target/release/libct_probe.so ct_probe/target/wasm32-unknown-unknown/release/ct_probe.wasm

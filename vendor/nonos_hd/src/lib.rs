@@ -45,4 +45,6 @@ pub use pbkdf2::pbkdf2_hmac_sha512;
 pub use sha256::sha256;
 pub use sha512::{sha512, Sha512};
 pub use wipe::wipe;
-pub use wordlist::ENGLISH_WORDLIST;
+/// The BIP-39 English list, in its order (`wordlist::WORDS`, which the
+/// word lookup packs into a table at compile time).
+pub static ENGLISH_WORDLIST: [&str; 2048] = wordlist::WORDS;

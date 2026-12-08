@@ -1,0 +1,22 @@
+[package]
+name = "ct_probe"
+version = "0.0.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+description = "The secret paths of the key derivation as exported functions, for ci/ct_check.py to read in the compiled code"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nonos_hd = { path = "../vendor/nonos_hd" }
+
+# As the wallet builds: one unit, whole-program optimisation.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+# Its own workspace: not a member of the pool workspace.
+[workspace]
+members = ["."]

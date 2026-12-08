@@ -110,17 +110,21 @@ its source:
 
 - **HKDF and SHA-2** (`core/src/keys/derive.rs`) are the RustCrypto `hkdf` and `sha2` crates,
   fixed rounds with no index on a value.
-- **The BIP-32 scalar** (`vendor/nonos_hd/src/bip32/scalar.rs`): `is_valid_scalar` compares a
-  derived key with the group order limb by limb and returns at the first limb that differs, and
-  `add_mod_n` subtracts the order under an `if` on the carry and the same comparison. The first
-  leaks almost nothing (the top limb of the order is 2^64 - 1, so the loop ends at the first limb
-  but for a chance of 2^-64); the second can leak whether the sum of the parent key and the
-  tweak reached the order, about one bit for each of the two hardened steps, once per derivation.
-  A branch-free compare (the borrow of a full subtraction) and a masked subtraction remove both.
-- **The recovery phrase** (`vendor/nonos_hd/src/bip39/word_index.rs`): each word is found by a
-  binary search of the list that compares byte by byte and stops at the first difference, so the
-  time depends on the words. A scan of all 2,048 entries that keeps the match under a mask is
-  constant in the word.
+- **The BIP-32 scalar** (`vendor/nonos_hd/src/bip32/scalar.rs`): `is_valid_scalar` reads the
+  borrow of the key minus the group order and an OR of its limbs, and `add_mod_n` always
+  subtracts the order and keeps the result under a mask, so neither returns early or branches on
+  the key. Before, an early-return compare and a subtraction under an `if` could leak whether the
+  sum of the parent key and the tweak reached the order, about one bit for each hardened step.
+- **The recovery phrase** (`vendor/nonos_hd/src/bip39/word_index.rs`): the typed word is packed
+  once into eight bytes and compared with every entry of a table built at compile time, bytes and
+  length, the match kept under a mask. Before, a binary search stopped at the first differing
+  byte, so the time depended on the word.
+- **The check.** The CI job `timing` builds `ct_probe` (the three functions above) for x86-64 and
+  wasm32 and runs `ci/ct_check.py`: no conditional branch in the scalar check or the sum, and in
+  the word lookup only its loop and a test of the length before the word is read. On the code
+  before the change it reports 66 branches. The BIP-32 and BIP-39 vectors of `nonos_hd` pass
+  unchanged, and `tests/constant_paths.rs` holds the new code to 256-bit integers and to every
+  word of the list.
 - **The spend key** (`core/src/field.rs`, `limbs_from_bytes`) keeps the first four 8-byte chunks
   below p of a 64-byte expansion; a chunk is dropped with probability 2^-32, and the time then
   says which, which is not the value of any chunk kept.

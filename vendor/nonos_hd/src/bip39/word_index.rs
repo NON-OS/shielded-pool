@@ -14,39 +14,47 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-use crate::wordlist::ENGLISH_WORDLIST;
+use crate::wordlist::WORDS;
 
-/// Look up a typed word in the BIP39 list. The list is lexicographically
-/// sorted, so binary search resolves in eleven comparisons. Case-insensitive
-/// over ASCII, since users type recovery phrases in whatever case.
-pub fn word_index(word: &[u8]) -> Option<u16> {
-    let mut lo = 0usize;
-    let mut hi = ENGLISH_WORDLIST.len();
-    while lo < hi {
-        let mid = lo + (hi - lo) / 2;
-        match cmp_ascii_ci(word, ENGLISH_WORDLIST[mid].as_bytes()) {
-            core::cmp::Ordering::Equal => return Some(mid as u16),
-            core::cmp::Ordering::Less => hi = mid,
-            core::cmp::Ordering::Greater => lo = mid + 1,
-        }
-    }
-    None
-}
+/// Each list entry as eight bytes, little-endian, zero padded (the
+/// longest has eight), and its length.
+const PACKED: [(u64, u64); 2048] = pack();
 
-fn cmp_ascii_ci(a: &[u8], b: &[u8]) -> core::cmp::Ordering {
+const fn pack() -> [(u64, u64); 2048] {
+    let mut out = [(0u64, 0u64); 2048];
     let mut i = 0;
-    loop {
-        match (a.get(i), b.get(i)) {
-            (None, None) => return core::cmp::Ordering::Equal,
-            (None, Some(_)) => return core::cmp::Ordering::Less,
-            (Some(_), None) => return core::cmp::Ordering::Greater,
-            (Some(&x), Some(&y)) => {
-                let (x, y) = (x.to_ascii_lowercase(), y.to_ascii_lowercase());
-                if x != y {
-                    return x.cmp(&y);
-                }
-            }
+    while i < 2048 {
+        let b = WORDS[i].as_bytes();
+        let mut k = 0;
+        while k < b.len() {
+            out[i].0 |= (b[k] as u64) << (8 * k);
+            k += 1;
         }
+        out[i].1 = b.len() as u64;
         i += 1;
     }
+    out
+}
+
+/// Every byte with bit 5 set: an ASCII capital becomes its small letter,
+/// and no other byte becomes a letter.
+const FOLD: u64 = 0x2020_2020_2020_2020;
+
+/// Look up a typed word in the BIP39 list, case-insensitive over ASCII,
+/// since users type recovery phrases in whatever case. The word is packed
+/// once into eight bytes; every entry is then compared with it, packed
+/// bytes and length, with no branch, and a match is kept under a mask, so
+/// the time does not depend on which word it is.
+pub fn word_index(word: &[u8]) -> Option<u16> {
+    let mut b = [0u8; 8];
+    let m = word.len().min(8);
+    b[..m].copy_from_slice(&word[..m]);
+    let (key, len) = (u64::from_le_bytes(b) | FOLD, word.len() as u64);
+    let mut found = 0u64;
+    for (i, &(entry, n)) in PACKED.iter().enumerate() {
+        let diff = (key ^ (entry | FOLD)) | (len ^ n);
+        let hit = ((diff | diff.wrapping_neg()) >> 63) ^ 1;
+        found |= (i as u64 + 1) & core::hint::black_box(0u64.wrapping_sub(hit));
+    }
+    found.checked_sub(1).map(|i| i as u16)
 }

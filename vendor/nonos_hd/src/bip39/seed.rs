@@ -16,7 +16,7 @@
 
 use crate::pbkdf2::pbkdf2_hmac_sha512;
 use crate::wipe::wipe;
-use crate::wordlist::ENGLISH_WORDLIST;
+use crate::ENGLISH_WORDLIST;
 
 use super::MAX_WORDS;
 
