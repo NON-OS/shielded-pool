@@ -186,5 +186,17 @@ The receive path runs on every incoming payment with the long-term X-Wing key
   ML-KEM matrix sampled from the public key. Each value goes in as 20 digits, as the length of
   the arguments shifts the stack and glibc memset and memcpy branch on alignment. A branch planted
   on the value shows.
+- **The wasm build.** `ct_probe` built for wasm32 runs the wallet paths under wasmtime with fuel
+  metering (`ci/ct_wasm.py`, in the `timing` job), a fresh instance for each input and the
+  entropy written by the host: a phrase to its seed, a seed to its keys and address, a payment, an
+  open (and the two refusals, together), a build of an insert and of a send. The module is
+  rewritten first so every function entry, every `br_if` (run and taken) and every `br_table`
+  target keeps a counter; for every path the fuel and the 2,469 counters are the same over eight
+  seeds. The keys are held to the counts of a payment to them, which samples the same ML-KEM
+  matrix from the public key. A branch planted on the view tag match between the two refusals
+  shows. What it found: `nonos_hd` PBKDF2 keys HMAC with the phrase text in each of its 2,048
+  rounds, and wasmtime charges a copy by the byte: the fuel grows by 2,049 for each byte of the
+  text, so the time says the length of the phrase (69 to 78 bytes over eight phrases). The fix
+  (the pads keyed once) belongs to the vendored crate and waits for its next pin.
 - **The opening** is parsed only after the tag verifies; a malformed one is refused with a branch
   on plaintext the payer chose.

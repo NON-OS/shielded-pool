@@ -6,6 +6,9 @@
 //! the scalar check and the sum mod n of a hardened BIP-32 step, the
 //! BIP-39 word lookup, and the AEAD open with its tag compare.
 
+#[cfg(target_arch = "wasm32")]
+mod wasm;
+
 use nonos_hd::bip32::{add_mod_n, is_valid_scalar};
 use nonos_hd::bip39::word_index;
 

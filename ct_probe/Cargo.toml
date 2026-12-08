@@ -21,3 +21,10 @@ codegen-units = 1
 # Its own workspace: not a member of the pool workspace.
 [workspace]
 members = ["."]
+
+# The wasm build runs the wallet paths under ci/ct_wasm.py, with the
+# entropy written by the host (getrandom, custom source).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+shielded-pool-core = { path = "../core" }
+getrandom = { version = "=0.2.17", features = ["custom"] }
+zeroize = { version = "=1.8.2", default-features = false }
