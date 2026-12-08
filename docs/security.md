@@ -97,3 +97,32 @@ writes in the verifier, caller checks and non-static calls. The one caller check
 A transfer submitted through the public ERC-4337 mempool has the pool as its sender, so no
 account of the user appears on chain. The wallet core opens no connection; the shell that sends
 its requests chooses the route.
+
+## Timing on secret values
+
+The wallet core derives keys and builds a transfer on the device of the user; a process sharing
+that device may measure it. The prover side (the field, the hash, the path of a spent note, the
+trace) is reviewed in the STARKs repository, `docs/09-constant-time.md`: the field, the hash and
+the walk up the path of a spent note compile with no branch on a value (a CI job reads the
+compiled code), while a dummy input takes a shorter path. The core vendors that prover at its
+pinned version; the walk without a branch reaches it with the next pin. The key derivation of this repository, read in
+its source:
+
+- **HKDF and SHA-2** (`core/src/keys/derive.rs`) are the RustCrypto `hkdf` and `sha2` crates,
+  fixed rounds with no index on a value.
+- **The BIP-32 scalar** (`vendor/nonos_hd/src/bip32/scalar.rs`): `is_valid_scalar` compares a
+  derived key with the group order limb by limb and returns at the first limb that differs, and
+  `add_mod_n` subtracts the order under an `if` on the carry and the same comparison. The first
+  leaks almost nothing (the top limb of the order is 2^64 - 1, so the loop ends at the first limb
+  but for a chance of 2^-64); the second can leak whether the sum of the parent key and the
+  tweak reached the order, about one bit for each of the two hardened steps, once per derivation.
+  A branch-free compare (the borrow of a full subtraction) and a masked subtraction remove both.
+- **The recovery phrase** (`vendor/nonos_hd/src/bip39/word_index.rs`): each word is found by a
+  binary search of the list that compares byte by byte and stops at the first difference, so the
+  time depends on the words. A scan of all 2,048 entries that keeps the match under a mask is
+  constant in the word.
+- **The spend key** (`core/src/field.rs`, `limbs_from_bytes`) keeps the first four 8-byte chunks
+  below p of a 64-byte expansion; a chunk is dropped with probability 2^-32, and the time then
+  says which, which is not the value of any chunk kept.
+
+The X-Wing receiving key is the `x-wing` crate and is not reviewed here.
