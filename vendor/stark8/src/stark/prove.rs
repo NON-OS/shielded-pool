@@ -52,8 +52,8 @@ pub fn prove_with<H: Hash, A: Air>(
     if trace.len() != air.width() || trace.iter().any(|c| c.len() != d.n()) {
         return Err(ProveError::Shape);
     }
-    let mut rng = zk::Rng::new(entropy);
-    let salts = Salts::new(entropy);
+    let mut rng = Wiped(zk::Rng::new(entropy));
+    let salts = Wiped(Salts::new(entropy));
     // Every buffer below that holds trace values is cleared on any return.
     let mut coeffs = Wiped(trace.to_vec());
     zk::randomize_rows(&mut coeffs, d.zk_rows, &mut rng);
@@ -68,9 +68,9 @@ pub fn prove_with<H: Hash, A: Air>(
     let alpha = powers(t.draw_fp3(), count);
     let h = Wiped(compose::quotient(air, &coeffs, &trace_lde, &d, &alpha).ok_or(ProveError::Unsatisfied)?);
     let chunks = Wiped(zk::masked_chunks(&h, d.chunks, d.stride, d.n() - d.stride, &mut rng));
-    let mask = rng.poly3(d.n());
+    let mask = Wiped(rng.poly3(d.n()));
     let mut comp = Wiped(compose::as_base_columns(&chunks));
-    comp.extend(compose::as_base_columns(core::slice::from_ref(&mask)));
+    comp.extend(compose::as_base_columns(core::slice::from_ref(&*mask)));
     let comp_lde = Wiped(rows::extend(&comp, &d));
     let comp_tree = rows::commit::<H>(&comp_lde, &d, p.log_arity, &salts, COMP);
     t.absorb_digest(&comp_tree.root());

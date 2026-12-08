@@ -117,12 +117,11 @@ pub mod public {
     pub const WORDS: usize = 80;
 }
 
-/// The rows a transfer proof under `queries` takes: 2^LOG_ROWS, or more when
-/// the schedule and the 2 queries + 2 random rows at the end, with the last
-/// real row before them, do not fit.
-pub const fn log_rows_for(queries: usize) -> u32 {
+/// The rows a transfer proof takes: 2^LOG_ROWS, or more when the schedule, its
+/// last real row and the 2 queries + margin random rows (`stark8::stark::zk::rows`) do not fit.
+pub const fn log_rows_for(queries: usize, margin: u32) -> u32 {
     let mut log = LOG_ROWS;
-    while BLOCKS * BLOCK + 2 * queries + 3 > 1 << log {
+    while BLOCKS * BLOCK + 2 * queries + margin as usize + 1 > 1 << log {
         log += 1;
     }
     log

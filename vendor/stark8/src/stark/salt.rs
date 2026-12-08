@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 /// the index, so nothing stores them.
 #[derive(Clone)]
 pub struct Salts {
-    seed: [u8; 32],
+    pub(super) seed: [u8; 32],
 }
 
 /// The trees a proof salts: trace, composition, then FRI layer l at 2 + l.
@@ -26,14 +26,15 @@ impl Salts {
         let mut k = Keccak::default();
         k.update(b"NONOS-STARK8-SALT");
         k.update(entropy);
-        Salts { seed: k.finalize() }
+        Salts { seed: k.finalize_clear() }
     }
 
     /// `salt` of each leaf in `indices`: the first draws hashed eight at a
     /// time (`keccak256_many`); a leaf whose first draw is rejected takes
     /// `salt`'s own path, so each salt is `salt`'s.
     pub fn salts(&self, tree: u8, indices: &[usize]) -> Vec<[Fp; 2]> {
-        let msgs: Vec<[u8; 45]> = indices
+        // Each message holds the seed: cleared on drop.
+        let msgs = super::wiped::Wiped(indices
             .iter()
             .map(|&i| {
                 let mut m = [0u8; 45];
@@ -42,7 +43,7 @@ impl Salts {
                 m[33..41].copy_from_slice(&(i as u64).to_be_bytes());
                 m
             })
-            .collect();
+            .collect::<Vec<[u8; 45]>>());
         let refs: Vec<&[u8]> = msgs.iter().map(|m| m.as_slice()).collect();
         crate::keccak::keccak256_many(&refs)
             .iter()
@@ -68,7 +69,7 @@ impl Salts {
             k.update(&[tree]);
             k.update(&(index as u64).to_be_bytes());
             k.update(&ctr.to_be_bytes());
-            let h = k.finalize();
+            let h = k.finalize_clear();
             for w in h.as_chunks::<8>().0 {
                 let v = u64::from_be_bytes(*w);
                 if got < 2 && v < P {

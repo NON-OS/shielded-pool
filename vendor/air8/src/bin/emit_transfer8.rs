@@ -21,7 +21,7 @@ fn main() {
     });
     let w = example();
     let words = w.words();
-    let log_rows = log_rows_for(FORMAT8.queries);
+    let log_rows = log_rows_for(FORMAT8.queries, FORMAT8.zk_margin);
     let air = TransferAir::with_log_rows(&words, log_rows).expect("words");
     let proof = prove(
         &air,

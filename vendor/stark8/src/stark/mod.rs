@@ -16,6 +16,8 @@ pub mod rows;
 pub mod rowsets;
 pub mod salt;
 mod verify;
+#[cfg(test)]
+mod draw_z_tests;
 pub mod wiped;
 pub mod zk;
 
