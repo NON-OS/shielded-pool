@@ -138,6 +138,27 @@ fn bundler_requests_go_only_to_the_users_url() {
     assert_eq!(Bundler::new("").err(), Some(Error::Bundler));
     assert_eq!(Bundler::new("ftp://bundler.example").err(), Some(Error::Bundler));
     assert_eq!(Bundler::new("https://").err(), Some(Error::Bundler));
+    // Cleartext only to this machine: a bundler elsewhere sees the address
+    // and timing of the user, so http is refused but on loopback.
+    for url in [
+        "http://bundler.example/rpc",
+        "http://10.0.0.1:4337",
+        "http://[2001:db8::1]:4337",
+        "http://localhost.example",
+        "http://127.0.0.1.example/rpc",
+        "http://[::2]/",
+    ] {
+        assert_eq!(Bundler::new(url).err(), Some(Error::Bundler), "{url}");
+    }
+    for url in [
+        "http://localhost:4337/rpc",
+        "http://127.0.0.1:3000",
+        "http://127.9.9.9/rpc",
+        "http://[::1]:4337/rpc",
+        "http://LOCALHOST",
+    ] {
+        assert!(Bundler::new(url).is_ok(), "{url}");
+    }
     let bundler = Bundler::new(" https://bundler.example/rpc ").unwrap();
     let proved = fixture("withdraw_t1", ENTRY_POINT);
     let op = withdrawal(&arr(POOL), &proved, Gas::withdrawal(8_000_000_000, 1_000)).unwrap();

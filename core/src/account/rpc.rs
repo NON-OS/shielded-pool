@@ -60,20 +60,36 @@ fn operation(op: &UserOperation) -> String {
     format!("{{{}}}", body.join(","))
 }
 
+/// Whether an authority (host and optional port) names this machine:
+/// localhost, 127.0.0.0/8 or ::1. Cleartext goes only there; elsewhere the
+/// address and timing of the user would cross the network unencrypted.
+fn loopback(authority: &str) -> bool {
+    let host = match authority.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => authority.rsplit_once(':').map_or(authority, |(h, _)| h),
+    };
+    host.eq_ignore_ascii_case("localhost")
+        || host.parse::<std::net::Ipv4Addr>().is_ok_and(|a| a.is_loopback())
+        || host.parse::<std::net::Ipv6Addr>().is_ok_and(|a| a.is_loopback())
+}
+
 impl Bundler {
     /// A bundler at `url`, which must be an `https://` or `http://` URL.
     pub fn new(url: &str) -> Result<Bundler, Error> {
         let url = url.trim();
-        let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"));
-        match rest {
-            Some(host) if !host.is_empty() && !url.contains(char::is_whitespace) => {
-                Ok(Bundler { url: url.to_string() })
-            }
-            _ => Err(Error::Bundler),
+        let (rest, clear) = match (url.strip_prefix("https://"), url.strip_prefix("http://")) {
+            (Some(r), _) => (r, false),
+            (_, Some(r)) => (r, true),
+            _ => return Err(Error::Bundler),
+        };
+        let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+        if host.is_empty() || url.contains(char::is_whitespace) || (clear && !loopback(host)) {
+            return Err(Error::Bundler);
         }
+        Ok(Bundler { url: url.to_string() })
     }
 
-    /// The bundler's URL.
+    /// The URL of the bundler.
     pub fn url(&self) -> &str {
         &self.url
     }
