@@ -25,8 +25,9 @@ Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`, `fees(a
 past the last, and clear the slot; each must be non-zero, so an unpaid, inserted or repeated
 index is refused (`"queue"`). There is no head, no order between pending notes and no bound on
 their number: `queued(i)` is the commitment while note `i` is pending and zero before and after.
-The Lean model in `formal/` still describes the ordered queue; its remodel as this map belongs to
-`formal/`, and `contracts/test/test_queue.py` and `test_conservation.py` check the map.
+The Lean model in `formal/` reads the queue as this map (`ShieldedPool/Queue.lean`: `take_ok`,
+`take_some`), and `contracts/test/test_queue.py` and `test_conservation.py` check it on the
+contract.
 
 ## Events
 
