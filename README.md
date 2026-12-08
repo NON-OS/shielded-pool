@@ -14,8 +14,9 @@ A transfer settles only if its proof verifies against the 80 public words the po
 itself: the spent notes are in the tree, each nullifier is new, the values balance in one asset,
 and the new tree root is the old one with the subtree of this transfer inserted. The proof is a
 format 8 STARK over Goldilocks with Keccak commitments, no trusted setup and no pairing, at rate
-2^-7 with 23 queries: 100.24 summed bits, between 2^-100.3 and 2^-100.2, proved in Lean under
-the Johnson-radius proximity bound ([formal/soundness/t1.md](formal/soundness/t1.md)). Over
+2^-7 with 23 queries: 100.24 summed bits, between 2^-100.3 and 2^-100.2, a sum Lean decides; the
+bound rests on the Johnson-radius proximity gaps and on Keccak as a random oracle
+([formal/soundness/t1.md](formal/soundness/t1.md)). Over
 every reachable pool state, Lean proves that money is conserved per asset and no nullifier is
 spent twice ([formal/](formal/)); a paid note enters the tree once, when any transfer names its
 queue index, so no backlog of other payments delays it ([docs/security.md](docs/security.md)).
