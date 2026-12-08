@@ -177,10 +177,20 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
         · simp only [e, Ne.symm e, ↓reduceIte] at hm ⊢; omega
     · cases h
   | settle r idx sent => exact settle_inv V h
-  | validate r idx =>
+  | validate r idx missing =>
     simp only [step] at h
     split at h
-    · exact settle_inv V h
+    · obtain ⟨s', hs, he⟩ := Option.map_eq_some_iff.1 h
+      subst he
+      have V' := settle_inv V hs
+      refine ⟨V'.qcm, V'.pend, V'.insb, V'.insn, V'.nodup, V'.count, fun b => ?_⟩
+      have hm := V'.money b
+      show bumpA s'.hold ETH (r.relay * UNIT - missing) b =
+        UNIT * valueOf b s'.notes + s'.fees b + owedIn b ((r.who, ETH, r.relay * UNIT - missing) :: s'.owed)
+      simp only [bumpA, owedIn]
+      by_cases e : b = ETH
+      · subst e; simp only [↓reduceIte]; omega
+      · simp only [e, Ne.symm e, ↓reduceIte]; omega
     · cases h
   | claim to a =>
     simp only [step] at h

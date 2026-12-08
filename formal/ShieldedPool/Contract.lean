@@ -21,7 +21,9 @@ condition of its step; `none` is a revert.
   indices into the statement and clears them; `ring.push` counts the insert.
   A deposit and its fee come in, the fee on a payout accrues, the payout goes
   out or, refused, is credited, and relay and tip go out in ETH.
-* `validateUserOp`: the same with no deposit and the payout credited.
+* `validateUserOp`: the same with no deposit, no tip and the payout
+  credited; of the relay only `missing` goes to the EntryPoint, and the rest
+  is credited in ETH to the counterparty.
 * `claim`, `send_fees`: a credit, or the fees of an asset but one base
   unit, go out. `stake` passes its value through to the EntryPoint.
 
@@ -175,7 +177,7 @@ def settle (s : S) (r : Rec) (idx : List Nat) (sent : Bool) : Option S :=
 inductive Call
   | pay (cm asset units : Nat)
   | settle (r : Rec) (idx : List Nat) (sent : Bool)
-  | validate (r : Rec) (idx : List Nat)
+  | validate (r : Rec) (idx : List Nat) (missing : Nat)
   | claim (to a : Nat)
   | sendFees (a : Nat)
   | stake
@@ -190,7 +192,12 @@ def step (s : S) : Call → Option S
                     notes := (cm, asset, units) :: s.notes }
     else none
   | .settle r idx sent => settle s r idx sent
-  | .validate r idx => if r.aIn = 0 ∧ 0 < r.aOut then settle s r idx false else none
+  | .validate r idx missing =>
+    if r.aIn = 0 ∧ 0 < r.aOut ∧ r.tip = 0 ∧ missing ≤ r.relay * UNIT then
+      (settle s r idx false).map fun s' =>
+        { s' with owed := (r.who, ETH, r.relay * UNIT - missing) :: s'.owed,
+                  hold := bumpA s'.hold ETH (r.relay * UNIT - missing) }
+    else none
   | .claim to a =>
     if 0 < owedTo to a s.owed then
       some { s with owed := dropTo to a s.owed,
