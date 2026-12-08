@@ -21,6 +21,7 @@
 //! recovers everything ([`View::recover`]).
 
 mod read;
+mod slots;
 
 use std::collections::{BTreeMap, BTreeSet};
 

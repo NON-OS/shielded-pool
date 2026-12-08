@@ -178,6 +178,14 @@ The receive path runs on every incoming payment with the long-term X-Wing key
   3,533 to 4,076 and 3,340 to 4,004). The trade: about that much scan time for a refusal whose
   time does not say whether the view tag matched. Across the keys the counts differ only where ML-KEM samples its matrix
   from the bytes of the public key, a rejection sampler on public data.
+- **The scan.** `View::read` (`core/src/scan/read.rs`, `slots.rs`) works out every note a
+  settled transfer may hold for the wallet (the payment output, two change outputs, four inserted
+  notes) whether or not it is there: each costs a commitment and a nullifier, `find` computes the
+  commitment whether the payment opens, and the tree writes one kept slot for every insert. Only
+  the keeping of what is found branches. Before, an own transfer ran 205,743 more instructions to
+  read than a foreign one, so the time said which transfers were of the wallet; now 2,790
+  (`ci/ct_scan.py`, in the `timing` job, bound 4,000). A foreign transfer costs 16% more
+  instructions to read than before.
 - **The pay side.** The example `pay_paths` makes a payment to the address of a key seed, its
   value from the command line and its secrets (the note blinding, the X25519 ephemeral scalar,
   the ML-KEM randomness) drawn fresh, under callgrind (`ci/ct_pay.py`): for each of three

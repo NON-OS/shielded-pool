@@ -3,9 +3,7 @@
 //! Reading the pool's events into a view, in chain order.
 
 use super::{Event, Owned, Paid, Sent, Settled, View};
-use crate::field::Word;
 use crate::keys::Keys;
-use crate::note::{hash, Note, ETH};
 use crate::payment::{find, seal, split};
 use crate::record::Record;
 use crate::transfer::QUEUE;
@@ -55,70 +53,53 @@ impl View {
             return Err(Error::History);
         }
         let q = self.window(&settled.idx).ok_or(Error::History)?;
-        let base = n.checked_mul(LEAVES as u64).ok_or(Error::History)?;
-        let outputs = base.checked_add(OUTPUT_AT).ok_or(Error::History)?;
-        let mut found: Vec<(Note, u64, Word)> = Vec::new();
+        // Its leaves, 8n .. 8n + 7, fit a u64 (slots.rs reads them).
+        n.checked_mul(LEAVES as u64)
+            .and_then(|b| b.checked_add(OUTPUT_AT))
+            .ok_or(Error::History)?;
         let (payment, sealed) = split(&rec.notes).ok_or(Error::History)?;
-        if let Some(note) = find(payment, keys, &rec.cm[0], &rec.asset) {
-            found.push((note, outputs, rec.cm[0]));
-        }
+        // The same work for every transfer, its notes of the wallet or not:
+        // the payment and the outgoing seal are opened, and all seven slots
+        // are worked out (slots.rs); only the keeping below is under `mine`.
+        let paid = find(payment, keys, &rec.cm[0], &rec.asset);
         let header = Record::header(&settled.record)?;
         let key = keys.outgoing().seal_key(&header).ok_or(Error::Derive)?;
-        let mut sent = None;
-        if let Some(values) = seal::open(&key, sealed) {
-            let (change, entry) = change(keys, &rec, values, outputs);
-            found.extend(change);
-            sent = entry;
-        }
-        for s in self.inserting(&settled.idx) {
-            found.push((s.note.clone(), s.position, s.note.commitment(keys.pk())));
-        }
+        let values = seal::open(&key, sealed);
+        let slots = self.slots(keys, &rec, &settled.idx, paid, values);
+        let found = slots.iter().fold(false, |a, s| a | s.mine);
         let [q0, q1, q2, q3] = q;
         let leaves = [q0, q1, q2, q3, rec.cm[0], rec.cm[1], rec.cm[2], [0u8; 32]];
         let mut tree = self.tree.clone();
-        if tree.insert(&leaves, !found.is_empty()) != Some(rec.new_root) {
+        if tree.insert(&leaves, found) != Some(rec.new_root) {
             return Err(Error::History);
         }
         self.tree = tree;
         self.pending.retain(|(i, _)| !settled.idx.contains(i));
         self.queue.retain(|i, _| !settled.idx.contains(i));
-        self.sent.extend(sent);
+        self.sent.extend(values.map(|values| sent(&rec, values)));
         self.spent.extend(rec.nf);
-        for (note, position, cm) in found.into_iter().filter(|(n, _, _)| n.value > 0) {
-            let nullifier = hash::nullifier(keys.nk(), &cm, position);
-            if !self.owned.iter().any(|o| o.nullifier == nullifier) {
-                self.owned.push(Owned { note, position, nullifier });
+        for s in slots {
+            let fresh = !self.owned.iter().fold(false, |a, o| a | (o.nullifier == s.nullifier));
+            if s.mine & (s.note.value > 0) & fresh {
+                self.owned.push(Owned {
+                    note: s.note,
+                    position: s.position,
+                    nullifier: s.nullifier,
+                });
             }
         }
         Ok(())
     }
 }
 
-/// The change of a record whose outgoing seal opened to `values`, kept only
-/// where it recomputes to the record's commitments, and the history entry.
-fn change(
-    keys: &Keys,
-    rec: &Record,
-    values: [u64; 3],
-    at: u64,
-) -> (Vec<(Note, u64, Word)>, Option<Sent>) {
-    let [_, v1, v2] = values;
-    let Some([r1, r2]) = keys.outgoing().blindings(&rec.nf[0], &rec.nf[1], &rec.cm[0]) else {
-        return (Vec::new(), None);
-    };
-    let sent = Sent {
+/// What the wallet sent in a transfer whose outgoing seal it opened.
+fn sent(rec: &Record, values: [u64; 3]) -> Sent {
+    Sent {
         index: rec.insert_index,
         asset: rec.asset,
         values,
         fees: [rec.relay, rec.tip],
         amounts: [rec.amount_in, rec.amount_out],
         counterparty: rec.counterparty,
-    };
-    let change = [(rec.asset, v1, r1, rec.cm[1], 1u64), (ETH, v2, r2, rec.cm[2], 2)];
-    let notes = change
-        .into_iter()
-        .map(|(asset, value, r, cm, slot)| (Note { asset, value, r }, at.saturating_add(slot), cm))
-        .filter(|(note, _, cm)| note.commitment(keys.pk()) == *cm)
-        .collect();
-    (notes, Some(sent))
+    }
 }

@@ -89,6 +89,9 @@ fn sub_root(leaves: &[Digest; LEAVES]) -> Digest {
     level.first().copied().unwrap_or_default()
 }
 
+/// The key of the one subtree slot written for an insert that is not kept.
+const SCRATCH: u64 = u64::MAX;
+
 impl Tree {
     /// Transfers inserted so far: the pool's count.
     pub fn count(&self) -> u64 {
@@ -126,9 +129,11 @@ impl Tree {
             h = node(&left, &right);
             i >>= 1;
         }
-        if keep {
-            self.kept.insert(n, leaves);
-        }
+        // One write a subtree, kept or not: at its index when kept, else at a
+        // scratch key no subtree has, chosen under a mask, so the time of an
+        // insert does not say whether the wallet keeps it.
+        let m = u64::from(keep).wrapping_neg();
+        self.kept.insert((n & m) | (SCRATCH & !m), leaves);
         Some(self.root())
     }
 
