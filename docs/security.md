@@ -144,8 +144,8 @@ branches follow the alignment of its pointers. The receive keys stay fixed acros
 because ML-KEM samples its matrix from the bytes of the public key. `prove_witness` now also
 clears the trace columns after proving (`wipe_trace`), and the vendored prover clears what it
 derives from the entropy when it drops it: the zero-knowledge stream and its seed, the salt seed
-and each salt message, the masks of the composition, and the hash states that held the seeds. One
-set of states is left: the eight-way Keccak that draws the salts keeps its lanes on the stack.
+and each salt message, the masks of the composition, and the hash states that held the seeds, the
+lanes of the eight-way salt draws included.
 
 The receive path runs on every incoming payment with the long-term X-Wing key
 (`core/src/payment/xwing.rs`, `open`):

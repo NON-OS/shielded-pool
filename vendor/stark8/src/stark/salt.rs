@@ -30,7 +30,7 @@ impl Salts {
     }
 
     /// `salt` of each leaf in `indices`: the first draws hashed eight at a
-    /// time (`keccak256_many`); a leaf whose first draw is rejected takes
+    /// time (`keccak256_many_clear`); a leaf whose first draw is rejected takes
     /// `salt`'s own path, so each salt is `salt`'s.
     pub fn salts(&self, tree: u8, indices: &[usize]) -> Vec<[Fp; 2]> {
         // Each message holds the seed: cleared on drop.
@@ -45,7 +45,7 @@ impl Salts {
             })
             .collect::<Vec<[u8; 45]>>());
         let refs: Vec<&[u8]> = msgs.iter().map(|m| m.as_slice()).collect();
-        crate::keccak::keccak256_many(&refs)
+        crate::keccak::keccak256_many_clear(&refs)
             .iter()
             .zip(indices)
             .map(|(h, &i)| {
