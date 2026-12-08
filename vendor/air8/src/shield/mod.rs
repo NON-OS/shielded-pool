@@ -22,6 +22,7 @@ pub mod trace;
 pub mod user;
 pub mod tree;
 pub mod values;
+pub mod wipe;
 pub mod witness;
 pub mod words;
 

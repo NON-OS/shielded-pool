@@ -4,7 +4,7 @@ The transfer statement and its proof parameters, as this tree pins them.
 
 | Item | Value | Where it is fixed |
 |---|---|---|
-| statement | `air8::shield` of NON-OS/STARKs `63d9cbd`, tree depth 26, 80 public words, 251 row rules in 37 sets, domain `NONOS-TRANSFER-8-V4` | `vendor/air8/src/shield`, [docs/protocol.md](../docs/protocol.md) |
+| statement | `air8::shield` of NON-OS/STARKs `c142107` (the statement of `63d9cbd`), tree depth 26, 80 public words, 251 row rules in 37 sets, domain `NONOS-TRANSFER-8-V4` | `vendor/air8/src/shield`, [docs/protocol.md](../docs/protocol.md) |
 | field | Goldilocks, `p = 2^64 - 2^32 + 1`; queries in `F_p^3` | `vendor/stark8` |
 | hash for commitments | Keccak, 25-byte digests (`Keccak25`) | `vendor/stark8/src/hash` |
 | hash for notes and the tree | Poseidon2, width 8, `x^7`; the owner tag `compress(pk, [r0, r1, r2, 6])` and the commitment `compress(t, [v, a0, a1, a2 + 2^48])` one permutation each | `vendor/air8/src/shield/hash.rs`, `contracts/src/poseidon2` |

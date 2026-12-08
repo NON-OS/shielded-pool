@@ -4,6 +4,7 @@
 
 use super::hash::{cm, nf, nf_dummy, nk, node, pk, tag, Asset, Blind, Digest, ETH};
 use super::layout::{public, DEPTH, INSERT_DEPTH, QUEUE, SUB_HEIGHT};
+use crate::shield::tree::pick;
 pub use crate::shield::tree::{sparse, walk};
 use alloc::vec::Vec;
 use stark8::Fp;
@@ -76,12 +77,8 @@ impl Witness {
     }
 
     pub fn nf(&self, i: usize) -> Digest {
-        let x = &self.inputs[i];
-        if x.dummy {
-            nf_dummy(&x.seed)
-        } else {
-            nf(&self.nk(), &self.cm_in(i), x.pos)
-        }
+        let (x, nk) = (&self.inputs[i], self.nk());
+        pick(x.dummy, &nf_dummy(&x.seed), &nf(&nk, &self.cm_in(i), x.pos))
     }
 
     /// The subtree [q0, q1, q2, q3, o0, o1, o2, 0]'s root.
@@ -102,14 +99,16 @@ impl Witness {
                 .enumerate()
                 .for_each(|(i, x)| w[at + i] = x.value());
         };
-        let real = if self.inputs[0].dummy { 1 } else { 0 };
-        let x = &self.inputs[real];
-        put(
-            public::R_MEM,
-            &walk(self.cm_in(real), x.pos, &x.siblings[..DEPTH]),
-        );
+        let (x, sib) = (&self.inputs, &self.insert_siblings[..INSERT_DEPTH]);
+        let r = |i: usize| {
+            walk(
+                self.cm_in(i),
+                x[i].pos,
+                x[i].siblings.get(..DEPTH).unwrap_or(&[]),
+            )
+        };
+        put(public::R_MEM, &pick(x[0].dummy, &r(1), &r(0)));
         let empty = stark8::poseidon2::zeros(SUB_HEIGHT)[SUB_HEIGHT];
-        let sib = &self.insert_siblings[..INSERT_DEPTH];
         put(public::R_OLD, &walk(empty, self.n, sib));
         put(public::R_NEW, &walk(self.subtree(), self.n, sib));
         for i in 0..2 {

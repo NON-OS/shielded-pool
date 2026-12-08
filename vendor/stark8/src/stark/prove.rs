@@ -2,9 +2,10 @@
 
 //! The prover, in transcript order.
 
-use super::domain::{Domains, SHIFT};
+use super::domain::SHIFT;
 use super::salt::{Salts, COMP, TRACE};
-use super::{compose, deep, draw_z, powers, rows, start, zk, Params, Proof};
+use super::wiped::Wiped;
+use super::{compose, deep, domains_of, draw_z, powers, rows, start, zk, Params, Proof};
 use crate::air::Air;
 use crate::fp::Fp;
 use crate::fp3::Fp3;
@@ -20,23 +21,13 @@ pub enum ProveError {
     Unsatisfied,
 }
 
-/// The domains of `air` under `p`, if format 8 admits it: within the caps,
-/// periodic columns that fit, and no boundary on a random row.
-pub(crate) fn domains_of<A: Air>(air: &A, p: &Params) -> Option<Domains> {
-    let d = Domains::new(air.log_rows(), air.max_degree(), p.log_blowup, p.queries)?;
-    let real = d.exempt().start;
-    let ok = super::caps::admits(air, p)
-        && super::rowsets::admitted(air, &d)
-        && super::periodic::fits(&air.periodic(), d.n())
-        && air
-            .boundaries()
-            .iter()
-            .all(|b| b.row <= real && b.column < air.width());
-    ok.then_some(d)
-}
-
 fn eval3(c: &[Fp3], x: Fp3) -> Fp3 {
     c.iter().rev().fold(Fp3::ZERO, |acc, &a| acc * x + a)
+}
+
+/// A base column at an Fp3 point, with no lifted copy of it.
+fn eval_base(c: &[Fp], x: Fp3) -> Fp3 {
+    c.iter().rev().fold(Fp3::ZERO, |acc, &a| acc * x + Fp3::from_base(a))
 }
 
 /// Prove that `trace` satisfies `air`. Its last `2q + 2` rows are replaced by
@@ -63,31 +54,31 @@ pub fn prove_with<H: Hash, A: Air>(
     }
     let mut rng = zk::Rng::new(entropy);
     let salts = Salts::new(entropy);
-    let mut coeffs = trace.to_vec();
+    // Every buffer below that holds trace values is cleared on any return.
+    let mut coeffs = Wiped(trace.to_vec());
     zk::randomize_rows(&mut coeffs, d.zk_rows, &mut rng);
     for c in coeffs.iter_mut() {
         intt(c);
     }
     let mut t: H::Challenger = start(air, p);
-    let trace_lde = rows::extend(&coeffs, &d);
+    let trace_lde = Wiped(rows::extend(&coeffs, &d));
     let trace_tree = rows::commit::<H>(&trace_lde, &d, p.log_arity, &salts, TRACE);
     t.absorb_digest(&trace_tree.root());
     let count = air.constraints() + air.row_constraints().len() + air.boundaries().len();
     let alpha = powers(t.draw_fp3(), count);
-    let h = compose::quotient(air, &coeffs, &trace_lde, &d, &alpha).ok_or(ProveError::Unsatisfied)?;
-    let chunks = zk::masked_chunks(&h, d.chunks, d.stride, d.n() - d.stride, &mut rng);
+    let h = Wiped(compose::quotient(air, &coeffs, &trace_lde, &d, &alpha).ok_or(ProveError::Unsatisfied)?);
+    let chunks = Wiped(zk::masked_chunks(&h, d.chunks, d.stride, d.n() - d.stride, &mut rng));
     let mask = rng.poly3(d.n());
-    let mut comp = compose::as_base_columns(&chunks);
+    let mut comp = Wiped(compose::as_base_columns(&chunks));
     comp.extend(compose::as_base_columns(core::slice::from_ref(&mask)));
-    let comp_lde = rows::extend(&comp, &d);
+    let comp_lde = Wiped(rows::extend(&comp, &d));
     let comp_tree = rows::commit::<H>(&comp_lde, &d, p.log_arity, &salts, COMP);
     t.absorb_digest(&comp_tree.root());
 
     let z = draw_z(&mut t, &d);
     let gz = z.scale(d.g());
-    let lift = |c: &Vec<Fp>| -> Vec<Fp3> { c.iter().map(|&v| Fp3::from_base(v)).collect() };
-    let trace_z: Vec<Fp3> = coeffs.iter().map(|c| eval3(&lift(c), z)).collect();
-    let trace_gz: Vec<Fp3> = coeffs.iter().map(|c| eval3(&lift(c), gz)).collect();
+    let trace_z: Vec<Fp3> = coeffs.iter().map(|c| eval_base(c, z)).collect();
+    let trace_gz: Vec<Fp3> = coeffs.iter().map(|c| eval_base(c, gz)).collect();
     let comp_z: Vec<Fp3> = chunks.iter().map(|c| eval3(c, z)).collect();
     t.absorb_fp3(&trace_z);
     t.absorb_fp3(&trace_gz);

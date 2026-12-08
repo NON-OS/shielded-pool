@@ -52,9 +52,5 @@ pub fn bounds(r: &mut Rules, words: &[u64]) {
 
 /// The value each bound segment range-checks, for the trace.
 pub fn gap(n: u64, pos: u64, dummy: bool) -> u64 {
-    if dummy {
-        0
-    } else {
-        (8 * n + 3).wrapping_sub(pos)
-    }
+    (8 * n + 3).wrapping_sub(pos) & u64::from(dummy).wrapping_sub(1)
 }

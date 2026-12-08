@@ -16,10 +16,11 @@ pub mod rows;
 pub mod rowsets;
 pub mod salt;
 mod verify;
+pub mod wiped;
 pub mod zk;
 
+pub(crate) use caps::domains_of;
 pub use caps::{FORMAT8, T1};
-pub(crate) use prove::domains_of;
 pub use prove::{prove, prove_with, ProveError};
 pub use verify::{verify, verify_with, Refusal};
 

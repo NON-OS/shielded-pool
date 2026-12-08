@@ -5,6 +5,7 @@
 //! the caps at once, so a verifier refuses an AIR beyond them rather than
 //! check a proof the statement says nothing about.
 
+use super::domain::Domains;
 use super::Params;
 use crate::air::Air;
 
@@ -54,4 +55,19 @@ pub fn admits<A: Air>(air: &A, p: &Params) -> bool {
         && air.constraints() + air.row_constraints().len() + air.boundaries().len()
             <= MAX_CONSTRAINTS
         && air.row_sets().iter().map(|s| s.len()).sum::<usize>() <= MAX_ROW_SET_ROWS
+}
+
+/// The domains of `air` under `p`, if format 8 admits it: within the caps,
+/// periodic columns that fit, and no boundary on a random row.
+pub(crate) fn domains_of<A: Air>(air: &A, p: &Params) -> Option<Domains> {
+    let d = Domains::new(air.log_rows(), air.max_degree(), p.log_blowup, p.queries)?;
+    let real = d.exempt().start;
+    let ok = admits(air, p)
+        && super::rowsets::admitted(air, &d)
+        && super::periodic::fits(&air.periodic(), d.n())
+        && air
+            .boundaries()
+            .iter()
+            .all(|b| b.row <= real && b.column < air.width());
+    ok.then_some(d)
 }

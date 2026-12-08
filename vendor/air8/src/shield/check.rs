@@ -4,14 +4,14 @@
 //! rebuild the roots it names (a wrong path, or a wrong key, which changes
 //! every commitment it owns), whose insert path does not rebuild the root
 //! before, that spends a nullifier named spent, a position past its bound,
-//! or values that do not balance as `values::values` states it. `wipe`
-//! clears the secrets of a witness once it is no longer needed.
+//! values that do not balance as `values::values` states it, or a public
+//! word past the range a proof carries. `wipe` clears the secrets of a
+//! witness once it is no longer needed.
 
 use super::input::Transfer;
-use super::layout::{public, DEPTH, INSERT_DEPTH, SUB_HEIGHT};
+use super::layout::{public, DEPTH, INSERT_DEPTH, SUB_HEIGHT, VALUE_LIMIT};
 use super::tree::walk;
-use super::witness::Witness;
-use stark8::Fp;
+pub use super::wipe::wipe;
 
 /// Why a transfer is refused. `code` is its number in the wasm export.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +28,9 @@ pub enum Refusal {
     Position(usize),
     /// The values do not balance.
     Values,
+    /// A public amount at or past 2^61, or an asset limb past its bits: a
+    /// public word no proof carries.
+    Range,
 }
 
 impl Refusal {
@@ -39,6 +42,7 @@ impl Refusal {
             Refusal::Spent(i) => 5 + i as u32,
             Refusal::Position(i) => 7 + i as u32,
             Refusal::Values => 9,
+            Refusal::Range => 11,
         }
     }
 }
@@ -50,13 +54,14 @@ pub fn check(t: &Transfer) -> Result<(), Refusal> {
         return Err(Refusal::Insert);
     }
     for (i, x) in w.inputs.iter().enumerate() {
-        if x.dummy {
-            continue;
-        }
-        if x.pos >= 1 << DEPTH || x.pos > 8 * w.n + 3 {
+        // Both checks run for a dummy too, so its time is the time of a
+        // note; only the outcome is ignored for it.
+        let far = (x.pos >= 1 << DEPTH) | (x.pos > 8 * w.n + 3);
+        let off = walk(w.cm_in(i), x.pos, &x.siblings) != t.root;
+        if !x.dummy & far {
             return Err(Refusal::Position(i));
         }
-        if walk(w.cm_in(i), x.pos, &x.siblings) != t.root {
+        if !x.dummy & off {
             return Err(Refusal::Path(i));
         }
     }
@@ -78,25 +83,21 @@ pub fn check(t: &Transfer) -> Result<(), Refusal> {
     if !balanced || w.bound.iter().any(|&(i, _)| i >= public::WORDS) {
         return Err(Refusal::Values);
     }
+    if !in_range(&w.words()) {
+        return Err(Refusal::Range);
+    }
     Ok(())
 }
 
-fn clear(d: &mut [Fp]) {
-    for x in d.iter_mut() {
-        // SAFETY: `x` is a valid, aligned, exclusive reference; a volatile
-        // write keeps the compiler from dropping the store as dead.
-        unsafe { core::ptr::write_volatile(x, Fp::ZERO) };
-    }
-}
-
-/// Clears the spending key, each blinding and seed, and each value of `w`.
-pub fn wipe(w: &mut Witness) {
-    clear(&mut w.sk);
-    for x in w.inputs.iter_mut() {
-        clear(&mut x.r);
-        clear(&mut x.seed);
-        // SAFETY: as in `clear`, for one u64.
-        unsafe { core::ptr::write_volatile(&mut x.v, 0) };
-    }
-    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+/// Whether the public words are in the range a proof carries: each amount
+/// below 2^61, each asset limb within its bits (`TransferAir::new`).
+fn in_range(words: &[u64]) -> bool {
+    let amounts = [
+        public::FEE,
+        public::TIP,
+        public::AMOUNT_IN,
+        public::AMOUNT_OUT,
+    ];
+    amounts.iter().all(|&i| words[i] < VALUE_LIMIT)
+        && (0..3).all(|i| words[public::ASSET + i] >> public::ASSET_BITS[i] == 0)
 }
