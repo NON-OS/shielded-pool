@@ -150,7 +150,7 @@ fn the_outgoing_seal_matches_the_pools_reference() {
         assert_eq!((r1, r2), (blind(&c["rho1"]), blind(&c["rho2"])));
         let header = arr::<HEADER>(c["header"].as_str().unwrap());
         let key = ovk.seal_key(&header).unwrap();
-        assert_eq!(hex(&key), c["seal_key"].as_str().unwrap());
+        assert_eq!(hex(key.as_slice()), c["seal_key"].as_str().unwrap());
         let values: [u64; 3] = nums(&c["values"]).try_into().unwrap();
         let sealed = seal::seal(&key, &values).unwrap();
         assert_eq!(hex(&sealed), c["seal"].as_str().unwrap());

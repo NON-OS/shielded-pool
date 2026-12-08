@@ -131,6 +131,8 @@ pub fn open(blob: &[u8], key: &ReceiveKey, cm: &Word) -> Result<Opening, Refusal
     aead_key.zeroize();
     let missed = [Refusal::Tag, Refusal::Auth];
     if core::hint::black_box(u8::from(seen) & u8::from(opened)) == 0 {
+        // A seal that opens under a wrong view tag left its plaintext here.
+        body.zeroize();
         return Err(missed.get(usize::from(seen)).copied().unwrap_or(Refusal::Auth));
     }
     let mut r: Blind = [0; 3];

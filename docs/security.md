@@ -135,7 +135,7 @@ The build of a transfer is checked by running it. The example `build_paths` make
 one public shape (an ETH payment inserted, then a send of part of it to a fixed recipient with a
 fixed relay and tip) with the spend key and the amounts drawn from a seed and every blinding and
 encapsulation fresh; `ci/ct_build.py` runs it under callgrind for six seeds and fails unless every
-instruction, call and conditional jump of the builds counts the same: 10,080,773 instructions for
+instruction, call and conditional jump of the builds counts the same: 10,080,098 instructions for
 each seed on this container. It found the check of the 80 public words against the witness made
 with a slice compare, which glibc runs with branches; the words are public, and they are now
 compared to the end (`words::same`) so the check needs no exception. The one difference it allows
