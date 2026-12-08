@@ -164,7 +164,7 @@ pub fn build(
         amount_in: plan.amount_in,
         amount_out: plan.amount_out,
     };
-    if witness.words() != words {
+    if !crate::words::same(&witness.words(), &words) {
         return Err(Error::Words);
     }
     Ok(Built { record, words, idx: plan.idx.clone(), payee, witness })

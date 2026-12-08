@@ -131,6 +131,19 @@ its source:
   below p of a 64-byte expansion; a chunk is dropped with probability 2^-32, and the time then
   says which, which is not the value of any chunk kept.
 
+The build of a transfer is checked by running it. The example `build_paths` makes two builds of
+one public shape (an ETH payment inserted, then a send of part of it to a fixed recipient with a
+fixed relay and tip) with the spend key and the amounts drawn from a seed and every blinding and
+encapsulation fresh; `ci/ct_build.py` runs it under callgrind for six seeds and fails unless every
+instruction, call and conditional jump of the builds counts the same: 10,080,773 instructions for
+each seed on this container. It found the check of the 80 public words against the witness made
+with a slice compare, which glibc runs with branches; the words are public, and they are now
+compared to the end (`words::same`) so the check needs no exception. The one difference it allows
+is public by design: `x_wing` compares the re-encoding of a public key with `memcmp`, whose
+branches follow the alignment of its pointers. The receive keys stay fixed across the seeds,
+because ML-KEM samples its matrix from the bytes of the public key. `prove_witness` now also
+clears the trace columns after proving (`wipe_trace`).
+
 The receive path runs on every incoming payment with the long-term X-Wing key
 (`core/src/payment/xwing.rs`, `open`):
 

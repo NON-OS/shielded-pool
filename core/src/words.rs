@@ -99,3 +99,11 @@ pub fn word_at(words: &[u64], at: usize) -> Option<Word> {
     }
     Some(out)
 }
+
+/// Whether two lists of words are equal, read to the end whatever the first
+/// difference. The words are public; reading them all keeps the time of a
+/// build the same on every secret, which `ci/ct_build.py` checks.
+pub fn same(a: &[u64], b: &[u64]) -> bool {
+    let diff = a.iter().zip(b).fold(0u64, |d, (x, y)| d | (x ^ y));
+    a.len() == b.len() && core::hint::black_box(diff) == 0
+}
