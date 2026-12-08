@@ -9,11 +9,11 @@ directory named, the same bytes as `contracts/test/vectors/settle`, `withdraw` a
 
 | File | What it pins | SHA-256 |
 |---|---|---|
-| `record.json` | four 1,506-byte records and their 80 public words, as the pool builds them | `31f8814b5cc05ce3e3a37e9b5ab879f59cf273784e943064846030a0d5d5d61e` |
-| `keys.json` | nk, pk, owner tags (three-lane r), commitments, nullifiers and dummy nullifiers of the transfer statement (NON-OS/STARKs `spec/shield/vectors.json` at `4d61402`) | `707506e8b0a0102dc4d206ac2a268a97fd68d869496ae6d2158b7562a3350c49` |
+| `record.json` | four 1,506-byte records and their 80 public words, as the pool builds them | `e14e7f90e8412b690ba0a197adc2beab222de175d6c166b9c25a876e5ab014a1` |
+| `keys.json` | nk, pk, owner tags (three-lane r), commitments, nullifiers and dummy nullifiers of the transfer statement (NON-OS/STARKs `spec/shield/vectors.json` at `4d61402`, unchanged at `53a85e9`) | `707506e8b0a0102dc4d206ac2a268a97fd68d869496ae6d2158b7562a3350c49` |
 | `poseidon2.json` | Poseidon2 permutations, compressions, the zero subtrees and the empty root | `58b80e9e491def264d9de1005b1ed77ecd133da81408ab61002f41d8dec03bd6` |
 | `seal.json` | the outgoing key, change blindings, seal keys and outgoing seals | `1de9d66346966f4a33904cf976b5efb2ff928571c72385f696193f19aeaceec0` |
 | `pay.json` | owner tags and the commitments `pay` queues, ETH and tokens | `881d3f1368540a062f28f7141450d373c29ad9da6cbf18a3b9c18e1025e80d1a` |
-| `settle_t1/settle.json`, `proof.bin` | a T1 settlement with two queued payments, accepted by the real pool | `8c1c4f4d96ff8c5142a1ab88f06bffb0e3be899750072203470e79a6b50ecb2a`, `5dc5f4190232a64cdd8da53e8affcce5fbca3776d2052273e5d09446d893d283` |
-| `withdraw_t1/settle.json`, `proof.bin` | a T1 ERC-4337 withdrawal, settled through the EntryPoint v0.7 | `9dc0ecd42ec5299da116c6ef5743f456940b7605ba8d9864e2fcecfc47551da5`, `695ad963a5dd0d1125d4b2a39c8213718532e5ace5ba7ea7742151458cd5c39d` |
-| `self_insert_t1/settle.json`, `proof.bin` | a T1 transfer on an empty pool that inserts its one pending payment and spends it against its own root R' | `adb970e6939e0b2a0a598dba86a9492892dd9e9266b51cf6cf23db93e4a17753`, `3a91108c19c0bd871c5236cbc7a4b5ccf5c45a9a9deefe2a39c759d618ab7a38` |
+| `settle_t1/settle.json`, `proof.bin` | a T1 settlement with two queued payments, accepted by the real pool | `e592e674a4fe8b1ea1290dfdcf74401017f67f76ed93240ed084d9815663cdfc`, `ec6f80a07bf13cd62f19e0af33e126e09e081f36a889e5a67996db11c2599609` |
+| `withdraw_t1/settle.json`, `proof.bin` | a T1 ERC-4337 withdrawal, settled through the EntryPoint v0.7 | `5dc4116a2b886cda5699975bb3c652eecdded51ef6141ac070d943e925c7cc14`, `d270212735b8a188c4c3e8e1c93b8d65e3e74d3e061af2929baf9f9fa0cbae6a` |
+| `self_insert_t1/settle.json`, `proof.bin` | a T1 transfer on an empty pool that inserts its one pending payment and spends it against its own root R' | `019b8bd7edfd70dafba8edcf3eb52c6838b6ceb94182261c45658345be143582`, `403dc5b037f5655e2f56505a86b7db877cb01607ed6f741e104ac67965c0e7a6` |

@@ -1,7 +1,7 @@
 // NONOS Operating System (AGPL-3.0-or-later)
 
 //! Spending one input: nk, pk, the owner tag, the note's commitment, the
-//! 32-level path to R_mem (skipped for a dummy), the position, and the
+//! 26-level path to R_mem (skipped for a dummy), the position, and the
 //! nullifier.
 
 use super::hash::{NK as TAG_NK, PK as TAG_PK, T as TAG_T};

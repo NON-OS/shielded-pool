@@ -7,7 +7,8 @@
 //! Writes `proof.bin`, `words.json` (the 80 public words) and `kat.txt`
 //! (every challenge drawn), and a manifest with the proof's size and hash.
 
-use air8::shield::{air::TransferAir, fixture::example, trace::trace};
+use air8::shield::layout::log_rows_for;
+use air8::shield::{air::TransferAir, fixture::example, trace::trace_rows};
 use stark8::hash::Keccak;
 use stark8::keccak::keccak256;
 use stark8::stark::{prove, replay::checkpoints, verify, FORMAT8};
@@ -20,8 +21,15 @@ fn main() {
     });
     let w = example();
     let words = w.words();
-    let air = TransferAir::new(&words).expect("words");
-    let proof = prove(&air, &trace(&w), &FORMAT8, b"fixture transfer").expect("proves");
+    let log_rows = log_rows_for(FORMAT8.queries);
+    let air = TransferAir::with_log_rows(&words, log_rows).expect("words");
+    let proof = prove(
+        &air,
+        &trace_rows(&w, log_rows),
+        &FORMAT8,
+        b"fixture transfer",
+    )
+    .expect("proves");
     assert_eq!(verify(&air, &proof, &FORMAT8), Ok(()));
     let bytes = encode(&proof);
     let ws: Vec<String> = words.iter().map(u64::to_string).collect();

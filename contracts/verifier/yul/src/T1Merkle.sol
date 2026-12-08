@@ -16,14 +16,14 @@ contract T1Merkle {
             if iszero(eq(out, 0x80)) { revert(0, 0) }
             let base := proof.offset
             let plen := proof.length
-            let at := 4313
+            let at := 3545
             let top := 0x1120
             {
                 mstore(add(out, shl(5, 92)), at)
             // Keys (index << 5 | query), sorted ascending; a tree as deep as
             // the one before has its keys.
                 for { let k := 0 } lt(k, 23) { k := add(k, 1) } {
-                    mstore(add(0xc80, shl(5, k)), or(shl(5, and(calldataload(add(pos, shl(5, k))), 524287)), k))
+                    mstore(add(0xc80, shl(5, k)), or(shl(5, and(calldataload(add(pos, shl(5, k))), 262143)), k))
                 }
                     { let a := mload(3200) let b := mload(3232) if gt(a, b) { mstore(3200, b) mstore(3232, a) } }
                     { let a := mload(3264) let b := mload(3296) if gt(a, b) { mstore(3264, b) mstore(3296, a) } }
@@ -165,7 +165,7 @@ contract T1Merkle {
                     if iszero(eq(v, prev)) {
                         calldatacopy(0xf60, add(base, at), 424)
                         mstore(qw, and(keccak256(0xf60, 424), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        mstore(add(qw, 32), add(524288, v))
+                        mstore(add(qw, 32), add(262144, v))
                         qw := add(qw, 64)
                         at := add(at, 424)
                         prev := v
@@ -179,22 +179,157 @@ contract T1Merkle {
                 let i := mload(0x1140)
                 let cp := add(base, at)
                 for {} gt(i, 1) {} {
-                    let b := shl(5, and(i, 1))
-                    mstore(b, mload(qr))
-                    switch eq(mload(add(qr, 96)), xor(i, 1))
-                    case 0 {
-                        mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        cp := add(cp, 25)
-                        qr := add(qr, 64)
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    default {
-                        mstore(xor(b, 32), mload(add(qr, 64)))
-                        qr := add(qr, 128)
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                    mstore(add(qw, 32), shr(1, i))
-                    qw := add(qw, 64)
-                    i := mload(add(qr, 32))
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
                 }
                 at := sub(cp, base)
                 if gt(qw, top) { top := qw }
@@ -215,7 +350,7 @@ contract T1Merkle {
                     if iszero(eq(v, prev)) {
                         calldatacopy(0xf60, add(base, at), 232)
                         mstore(qw, and(keccak256(0xf60, 232), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        mstore(add(qw, 32), add(524288, v))
+                        mstore(add(qw, 32), add(262144, v))
                         qw := add(qw, 64)
                         at := add(at, 232)
                         prev := v
@@ -229,22 +364,157 @@ contract T1Merkle {
                 let i := mload(0x1140)
                 let cp := add(base, at)
                 for {} gt(i, 1) {} {
-                    let b := shl(5, and(i, 1))
-                    mstore(b, mload(qr))
-                    switch eq(mload(add(qr, 96)), xor(i, 1))
-                    case 0 {
-                        mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        cp := add(cp, 25)
-                        qr := add(qr, 64)
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    default {
-                        mstore(xor(b, 32), mload(add(qr, 64)))
-                        qr := add(qr, 128)
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                    mstore(add(qw, 32), shr(1, i))
-                    qw := add(qw, 64)
-                    i := mload(add(qr, 32))
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
                 }
                 at := sub(cp, base)
                 if gt(qw, top) { top := qw }
@@ -255,7 +525,7 @@ contract T1Merkle {
             // Keys (index << 5 | query), sorted ascending; a tree as deep as
             // the one before has its keys.
                 for { let k := 0 } lt(k, 23) { k := add(k, 1) } {
-                    mstore(add(0xc80, shl(5, k)), or(shl(5, and(calldataload(add(pos, shl(5, k))), 65535)), k))
+                    mstore(add(0xc80, shl(5, k)), or(shl(5, and(calldataload(add(pos, shl(5, k))), 32767)), k))
                 }
                     { let a := mload(3200) let b := mload(3232) if gt(a, b) { mstore(3200, b) mstore(3232, a) } }
                     { let a := mload(3264) let b := mload(3296) if gt(a, b) { mstore(3264, b) mstore(3296, a) } }
@@ -397,7 +667,7 @@ contract T1Merkle {
                     if iszero(eq(v, prev)) {
                         calldatacopy(0xf60, add(base, at), 208)
                         mstore(qw, and(keccak256(0xf60, 208), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        mstore(add(qw, 32), add(65536, v))
+                        mstore(add(qw, 32), add(32768, v))
                         qw := add(qw, 64)
                         at := add(at, 208)
                         prev := v
@@ -411,22 +681,157 @@ contract T1Merkle {
                 let i := mload(0x1140)
                 let cp := add(base, at)
                 for {} gt(i, 1) {} {
-                    let b := shl(5, and(i, 1))
-                    mstore(b, mload(qr))
-                    switch eq(mload(add(qr, 96)), xor(i, 1))
-                    case 0 {
-                        mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        cp := add(cp, 25)
-                        qr := add(qr, 64)
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    default {
-                        mstore(xor(b, 32), mload(add(qr, 64)))
-                        qr := add(qr, 128)
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                    mstore(add(qw, 32), shr(1, i))
-                    qw := add(qw, 64)
-                    i := mload(add(qr, 32))
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
                 }
                 at := sub(cp, base)
                 if gt(qw, top) { top := qw }
@@ -437,7 +842,7 @@ contract T1Merkle {
             // Keys (index << 5 | query), sorted ascending; a tree as deep as
             // the one before has its keys.
                 for { let k := 0 } lt(k, 23) { k := add(k, 1) } {
-                    mstore(add(0xc80, shl(5, k)), or(shl(5, and(calldataload(add(pos, shl(5, k))), 8191)), k))
+                    mstore(add(0xc80, shl(5, k)), or(shl(5, and(calldataload(add(pos, shl(5, k))), 4095)), k))
                 }
                     { let a := mload(3200) let b := mload(3232) if gt(a, b) { mstore(3200, b) mstore(3232, a) } }
                     { let a := mload(3264) let b := mload(3296) if gt(a, b) { mstore(3264, b) mstore(3296, a) } }
@@ -579,7 +984,7 @@ contract T1Merkle {
                     if iszero(eq(v, prev)) {
                         calldatacopy(0xf60, add(base, at), 208)
                         mstore(qw, and(keccak256(0xf60, 208), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        mstore(add(qw, 32), add(8192, v))
+                        mstore(add(qw, 32), add(4096, v))
                         qw := add(qw, 64)
                         at := add(at, 208)
                         prev := v
@@ -593,22 +998,157 @@ contract T1Merkle {
                 let i := mload(0x1140)
                 let cp := add(base, at)
                 for {} gt(i, 1) {} {
-                    let b := shl(5, and(i, 1))
-                    mstore(b, mload(qr))
-                    switch eq(mload(add(qr, 96)), xor(i, 1))
-                    case 0 {
-                        mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                        cp := add(cp, 25)
-                        qr := add(qr, 64)
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    default {
-                        mstore(xor(b, 32), mload(add(qr, 64)))
-                        qr := add(qr, 128)
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
                     }
-                    mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
-                    mstore(add(qw, 32), shr(1, i))
-                    qw := add(qw, 64)
-                    i := mload(add(qr, 32))
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
+                    if lt(i, 2) { break }
+                    {
+                        let b := shl(5, and(i, 1))
+                        mstore(b, mload(qr))
+                        switch eq(mload(add(qr, 96)), xor(i, 1))
+                        case 0 {
+                            mstore(xor(b, 32), and(calldataload(cp), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                            cp := add(cp, 25)
+                            qr := add(qr, 64)
+                        }
+                        default {
+                            mstore(xor(b, 32), mload(add(qr, 64)))
+                            qr := add(qr, 128)
+                        }
+                        mstore(qw, and(keccak256(0, 64), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000000000))
+                        mstore(add(qw, 32), shr(1, i))
+                        qw := add(qw, 64)
+                        i := mload(add(qr, 32))
+                    }
                 }
                 at := sub(cp, base)
                 if gt(qw, top) { top := qw }

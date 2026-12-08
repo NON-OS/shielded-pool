@@ -9,7 +9,7 @@
 //! 2^128. The owner tag and the commitment keep their inputs apart from each
 //! other by lane 7: the owner tag's is `T`, the commitment's is
 //! `a2 + CM · 2^48` with a2 below 2^48, at least 2^48. A tree node is
-//! untagged, and a membership path is exactly 32 levels, so no node is
+//! untagged, and a membership path is exactly `DEPTH` levels, so no node is
 //! read as a leaf.
 //!
 //! `sponge(t, x)` starts from `[0; 8]` with lane 6 = t and lane 7 = |x|,

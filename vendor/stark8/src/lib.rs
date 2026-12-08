@@ -22,6 +22,10 @@ pub mod grind;
 pub mod par;
 pub mod hash;
 pub mod keccak;
+#[cfg(all(feature = "std", target_arch = "aarch64"))]
+mod keccak_neon;
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+mod keccak_wasm;
 pub mod merkle;
 pub mod multiproof;
 pub mod ntt;

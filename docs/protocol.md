@@ -27,10 +27,10 @@ which refuses a lane of `t` at or above p, a value at or above `2^61` and a limb
 
 ## The tree
 
-The note tree has height 32. Each transfer inserts one 8-leaf subtree at index `n`, the number
+The note tree has height 26. Each transfer inserts one 8-leaf subtree at index `n`, the number
 of transfers before it: `[q0, q1, q2, q3, o0, o1, o2, 0]`, the commitments of the pending notes
 it names by queue index, in the order named (zero past the last), and its three outputs. A tree
-holds `2^29` subtrees. The pool keeps the root after each transfer in a ring of 8,192 slots and
+holds `2^23` subtrees. The pool keeps the root after each transfer in a ring of 8,192 slots and
 accepts a membership root from the last 8,192, or the new root of the transfer itself when it
 spends a queued leaf it inserts.
 

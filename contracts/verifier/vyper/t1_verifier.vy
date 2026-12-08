@@ -52,8 +52,10 @@ interface Transitions:
     def transitions(lane0: uint256[24], lane1: uint256[24], per: uint256[42], tz: uint256[153], tgz: uint256[153], alpha: uint256[3]) -> (uint256[3], uint256[3]): view
 interface Part:
     def part(tz: uint256[153], tgz: uint256[153], words: uint256[C.WORDS], alpha: uint256[3], pw0: uint256[3], sets0: uint256[3 * C.SETS]) -> (uint256[3 * C.SETS], uint256[3]): view
-interface Inverses:
+interface Inverses1:
     def inverses(z: uint256[3]) -> uint256[C.INV1]: view
+interface Inverses2:
+    def inverses(z: uint256[3]) -> uint256[C.INV2]: view
 interface Rest:
     def rest(z: uint256[3], tz: uint256[153], acc: uint256[3], sets: uint256[3 * C.SETS], pw: uint256[3], inv1: uint256[C.INV1], inv2: uint256[C.INV2]) -> uint256[3]: view
 
@@ -101,7 +103,7 @@ def verify(proof: Bytes[70000], words: uint256[C.WORDS]) -> bool:
     sets: uint256[3 * C.SETS] = empty(uint256[3 * C.SETS])
     for k: uint256 in range(4):
         sets, pw = staticcall Part(PARTS[10 + k]).part(tz, tgz, words, alpha, pw, sets)
-    hz: uint256[3] = staticcall Rest(PARTS[16]).rest(z, tz, acc, sets, pw, staticcall Inverses(PARTS[14]).inverses(z), staticcall Inverses(PARTS[15]).inverses(z))
+    hz: uint256[3] = staticcall Rest(PARTS[16]).rest(z, tz, acc, sets, pw, staticcall Inverses1(PARTS[14]).inverses(z), staticcall Inverses2(PARTS[15]).inverses(z))
     # sum_j C_j(z) (z^stride)^j, by Horner from the last chunk.
     zs: uint256[3] = [1, 0, 0]
     for b: uint256 in range(12):

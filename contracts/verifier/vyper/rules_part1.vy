@@ -4,7 +4,7 @@
 """
 @title The transfer's row rules, part 1 of 4 (generated)
 @notice Written by ci/gen_vyper_rules.py from transfer_rules.vy: rules 0 to
-        61, each times its power of alpha, added to its row set's sum.
+        62, each times its power of alpha, added to its row set's sum.
         Every input must be below p (the caller checks): f3 is unchecked.
 """
 
@@ -15,8 +15,8 @@ P: constant(uint256) = 18446744069414584321
 
 @external
 @view
-def part(tz: uint256[153], tgz: uint256[153], words: uint256[80], alpha: uint256[3], pw0: uint256[3], sets0: uint256[114]) -> (uint256[114], uint256[3]):
-    sets: uint256[114] = sets0
+def part(tz: uint256[153], tgz: uint256[153], words: uint256[80], alpha: uint256[3], pw0: uint256[3], sets0: uint256[111]) -> (uint256[111], uint256[3]):
+    sets: uint256[111] = sets0
     p0: uint256 = pw0[0]
     p1: uint256 = pw0[1]
     p2: uint256 = pw0[2]
@@ -842,4 +842,12 @@ def part(tz: uint256[153], tgz: uint256[153], words: uint256[80], alpha: uint256
     sets[40] = unsafe_add(sets[40], u1) % P
     sets[41] = unsafe_add(sets[41], u2) % P
     p0, p1, p2 = f3.mul3(p0, p1, p2, t2_0, t2_1, t2_2)
+    t220_0: uint256 = unsafe_sub(unsafe_add(tgz[78], P), tz[78]) % P
+    t220_1: uint256 = unsafe_sub(unsafe_add(tgz[79], P), tz[79]) % P
+    t220_2: uint256 = unsafe_sub(unsafe_add(tgz[80], P), tz[80]) % P
+    u0, u1, u2 = f3.mul3(p0, p1, p2, t220_0, t220_1, t220_2)
+    sets[42] = unsafe_add(sets[42], u0) % P
+    sets[43] = unsafe_add(sets[43], u1) % P
+    sets[44] = unsafe_add(sets[44], u2) % P
+    p0, p1, p2 = f3.mul3(p0, p1, p2, alpha[0], alpha[1], alpha[2])
     return sets, [p0, p1, p2]

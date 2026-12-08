@@ -51,6 +51,15 @@ pub trait Hash {
     fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
         rows.iter().map(|r| Self::leaf(r)).collect()
     }
+    /// `leaf` of each salted row `salts[k] ‖ row(k)`, every row `width` wide.
+    fn salted_leaves<'a>(salts: &[[Fp; 2]], width: usize, row: &dyn Fn(usize) -> &'a [Fp]) -> Vec<Digest> {
+        let _ = width;
+        salts
+            .iter()
+            .enumerate()
+            .map(|(k, s)| Self::leaf(&crate::stark::salt::salted(s, row(k))))
+            .collect()
+    }
     /// `node` of each run of `w` children.
     fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
         children.chunks(w).map(Self::node).collect()

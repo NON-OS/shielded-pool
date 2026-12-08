@@ -78,7 +78,13 @@ pub(super) fn value_chunk(v: u64, a: &Asset) -> [Fp; 4] {
 
 /// The trace for `w`; the registers, accumulators and range columns too.
 pub fn trace(w: &Witness) -> Vec<Vec<Fp>> {
-    let n = 1usize << LOG_ROWS;
+    trace_rows(w, LOG_ROWS)
+}
+
+/// `trace` on 2^log_rows rows (`log_rows_for`), the blocks past the schedule
+/// idle.
+pub fn trace_rows(w: &Witness, log_rows: u32) -> Vec<Vec<Fp>> {
+    let n = 1usize << log_rows;
     let mut t = T(vec![vec![Fp::ZERO; n]; COLUMNS]);
     let mut acc_rows: [Vec<(usize, Fp, Fp)>; 2] = [Vec::new(), Vec::new()];
     for (lane, rows) in acc_rows.iter_mut().enumerate() {
@@ -114,6 +120,6 @@ pub fn trace(w: &Witness) -> Vec<Vec<Fp>> {
         let p: State = st([Fp::new(pos), Fp::ZERO, Fp::ZERO, Fp::ZERO], hi(&s));
         t.block(lane, NF_BLOCK + 2, p);
     }
-    super::fill::rest(&mut t, w, &mut acc_rows);
+    super::fill::rest(&mut t, w, &mut acc_rows, log_rows);
     t.0
 }

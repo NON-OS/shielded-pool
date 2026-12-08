@@ -2,18 +2,19 @@
 
 //! The 8-leaf subtree [q0, q1, q2, q3, o0, o1, o2, 0] and the insert.
 //!
-//! A block's rule sees only the previous block's two outputs, and the two
-//! halves need four nodes below them, so the left half Q is carried: set
-//! into the carry columns on one load row, held on the next, read on the
-//! third.
+//! The rule of a block sees only the two outputs of the previous block, so a node
+//! needed two blocks later rides in the carry columns: set on one load row,
+//! held through the block, read on the next load row. Every leaf is a
+//! public word, so the subtree starts beside the last output commitment, on
+//! lane B, which is free there.
 //!
-//! | block | lane A | lane B |
-//! |---|---|---|
-//! | s | node(q0, q1) | node(q2, q3) |
-//! | s + 1 | Q = node(A, B) | |
-//! | s + 2 | node(o0, o1), Q carried in | node(o2, 0) |
-//! | s + 3 | R = node(A, B), Q held | |
-//! | s + 4 | | node(Q, R), the subtree root |
+//! | block | lane A | lane B | carry |
+//! |---|---|---|---|
+//! | s | output 1 | node(q0, q1) | |
+//! | s + 1 | node(q2, q3) | node(o0, o1) | node(q0, q1) |
+//! | s + 2 | Q = node(carry, A) | node(o2, 0) | node(o0, o1) |
+//! | s + 3 | | R = node(carry, B) | Q |
+//! | s + 4 | | node(Q, R), the subtree root | |
 //!
 //! Then A walks the empty subtree to R_old and B the subtree root to R′,
 //! on A's siblings and bits, whose weighted sum is n.
@@ -33,32 +34,35 @@ pub fn insert(r: &mut Rules, words: &[u64]) {
     let cm = |j: usize| digest(words, public::CM[j]);
     let zero = || [k(0), k(0), k(0), k(0)];
     let win = |lane, c| Win { lane, c };
-    let both = |c: usize| {
-        let w = win(0, c);
-        cat(
-            core::array::from_fn(|i| w.out(0, i)),
-            core::array::from_fn(|i| w.out(1, i)),
-        )
-    };
     let s = SUB_BLOCK;
-    input(r, &win(0, s), cat(q(0), q(1)));
-    input(r, &win(1, s), cat(q(2), q(3)));
-    input(r, &win(0, s + 1), both(s + 1));
-    for (i, &col) in CARRY.iter().enumerate() {
-        r.at(
-            win(0, s + 2).row(),
-            E::Next(col).minus(win(0, s + 2).out(0, i)),
-        );
-        r.at(win(0, s + 3).row(), E::Next(col).minus(E::Cur(col)));
-    }
-    input(r, &win(0, s + 2), cat(cm(0), cm(1)));
+    let carry = || core::array::from_fn(|i| E::Cur(CARRY[i]));
+    // Set the carry on the load row of block c to the output of lane `lane`.
+    let set = |r: &mut Rules, c: usize, lane: usize| {
+        for (i, &col) in CARRY.iter().enumerate() {
+            r.at(win(0, c).row(), E::Next(col).minus(win(0, c).out(lane, i)));
+        }
+    };
+    input(r, &win(1, s), cat(q(0), q(1)));
+    input(r, &win(0, s + 1), cat(q(2), q(3)));
+    input(r, &win(1, s + 1), cat(cm(0), cm(1)));
+    set(r, s + 1, 1);
+    input(
+        r,
+        &win(0, s + 2),
+        cat(carry(), core::array::from_fn(|i| win(0, s + 2).out(0, i))),
+    );
     input(r, &win(1, s + 2), cat(cm(2), zero()));
-    input(r, &win(0, s + 3), both(s + 3));
-    let held = core::array::from_fn(|i| E::Cur(CARRY[i]));
+    set(r, s + 2, 1);
+    input(
+        r,
+        &win(1, s + 3),
+        cat(carry(), core::array::from_fn(|i| win(1, s + 3).out(1, i))),
+    );
+    set(r, s + 3, 0);
     input(
         r,
         &win(1, s + 4),
-        cat(held, core::array::from_fn(|i| win(1, s + 4).out(0, i))),
+        cat(carry(), core::array::from_fn(|i| win(1, s + 4).out(1, i))),
     );
     let empty = stark8::poseidon2::zeros(SUB_HEIGHT)[SUB_HEIGHT];
     for l in 0..INSERT_DEPTH {

@@ -48,7 +48,7 @@ def UNIT : Nat := 1000000000
 abbrev ETH : Nat := 0
 
 /-- `tree.DEPTH`: the height of the note tree. -/
-def DEPTH : Nat := 32
+def DEPTH : Nat := 26
 
 /-- `tree.INDEX_LIMIT`: the 8-leaf subtrees of the tree, the bound
     `record.index_ok` holds every subtree index below. -/

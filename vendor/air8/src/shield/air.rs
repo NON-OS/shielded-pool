@@ -23,9 +23,20 @@ pub struct TransferAir {
     program: super::expr::Program,
     sets: Vec<Vec<usize>>,
     which: Vec<usize>,
+    log_rows: u32,
 }
 
 impl TransferAir {
+    /// `new` on 2^log_rows rows (`layout::log_rows_for`).
+    pub fn with_log_rows(words: &[u64], log_rows: u32) -> Option<TransferAir> {
+        let mut air = TransferAir::new(words)?;
+        if log_rows < LOG_ROWS || BLOCKS > 1 << (log_rows - 5) {
+            return None;
+        }
+        air.log_rows = log_rows;
+        Some(air)
+    }
+
     /// The AIR for the 80 public words; None if any is not below p, the fee,
     /// tip or a public amount is not below 2^61 (`VALUE_LIMIT`), or an asset
     /// limb is not below its width (so the address's limbs are unique).
@@ -54,6 +65,7 @@ impl TransferAir {
             program: super::expr::Program::new(&exprs),
             sets,
             which,
+            log_rows: LOG_ROWS,
         })
     }
 }
@@ -63,7 +75,7 @@ impl Air for TransferAir {
         COLUMNS
     }
     fn log_rows(&self) -> u32 {
-        LOG_ROWS
+        self.log_rows
     }
     fn max_degree(&self) -> usize {
         8

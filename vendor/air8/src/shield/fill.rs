@@ -21,8 +21,9 @@ fn commit(t: &mut T, w: &Witness, lane: usize, c: usize, j: usize) {
     t.block(lane, c, st(o.t, value_chunk(o.v, &asset)));
 }
 
-pub(super) fn rest(t: &mut T, w: &Witness, acc: &mut [Vec<(usize, Fp, Fp)>; 2]) {
-    let mut used = [[false; 1 << (LOG_ROWS - 5)]; 2];
+pub(super) fn rest(t: &mut T, w: &Witness, acc: &mut [Vec<(usize, Fp, Fp)>; 2], log_rows: u32) {
+    let blocks = 1usize << (log_rows - 5);
+    let mut used = [alloc::vec![false; blocks], alloc::vec![false; blocks]];
     let mut mark = |lane: usize, c: usize| used[lane][c] = true;
     for c in 0..SPEND {
         mark(0, c);
@@ -37,27 +38,30 @@ pub(super) fn rest(t: &mut T, w: &Witness, acc: &mut [Vec<(usize, Fp, Fp)>; 2]) 
     }
     let (q, z): (&[Digest; 4], Digest) = (&w.queue, [Fp::ZERO; 4]);
     let s = SUB_BLOCK;
-    let a = t.block(0, s, st(q[0], q[1]));
-    let b = t.block(1, s, st(q[2], q[3]));
-    let left = lo(&t.block(0, s + 1, st(lo(&a), lo(&b))));
-    let a = t.block(0, s + 2, st(w.cm_out(0), w.cm_out(1)));
-    let b = t.block(1, s + 2, st(w.cm_out(2), z));
-    let right = lo(&t.block(0, s + 3, st(lo(&a), lo(&b))));
+    let x01 = lo(&t.block(1, s, st(q[0], q[1])));
+    let x23 = lo(&t.block(0, s + 1, st(q[2], q[3])));
+    let c01 = lo(&t.block(1, s + 1, st(w.cm_out(0), w.cm_out(1))));
+    let left = lo(&t.block(0, s + 2, st(x01, x23)));
+    let c2 = lo(&t.block(1, s + 2, st(w.cm_out(2), z)));
+    let right = lo(&t.block(1, s + 3, st(c01, c2)));
     let mut nb: State = t.block(1, s + 4, st(left, right));
     for (lane, c) in [
-        (0, s),
         (1, s),
         (0, s + 1),
+        (1, s + 1),
         (0, s + 2),
         (1, s + 2),
-        (0, s + 3),
+        (1, s + 3),
         (1, s + 4),
     ] {
         mark(lane, c);
     }
-    // The left half rides in the carry columns from block s + 2 to s + 4.
-    acc[0].push((input_row(s + 2), left[0], left[1]));
-    acc[1].push((input_row(s + 2), left[2], left[3]));
+    // The carry columns: node(q0, q1) through block s + 1, node(o0, o1)
+    // through s + 2, the left half through s + 3.
+    for (c, v) in [(s + 1, x01), (s + 2, c01), (s + 3, left)] {
+        acc[0].push((input_row(c), v[0], v[1]));
+        acc[1].push((input_row(c), v[2], v[3]));
+    }
     let mut na = stark8::poseidon2::zeros(SUB_HEIGHT)[SUB_HEIGHT];
     let (mut ac, mut wt) = (Fp::ZERO, Fp::ONE);
     for l in 0..INSERT_DEPTH {
@@ -78,13 +82,13 @@ pub(super) fn rest(t: &mut T, w: &Witness, acc: &mut [Vec<(usize, Fp, Fp)>; 2]) 
             }
         }
     }
-    registers(t, w, acc);
+    registers(t, w, acc, log_rows);
 }
 
 /// Registers on every row, accumulators held between their records, and
 /// each range-checked value's 61 bits, highest first, in its segment.
-fn registers(t: &mut T, w: &Witness, acc: &[Vec<(usize, Fp, Fp)>; 2]) {
-    let n = 1usize << LOG_ROWS;
+fn registers(t: &mut T, w: &Witness, acc: &[Vec<(usize, Fp, Fp)>; 2], log_rows: u32) {
+    let n = 1usize << log_rows;
     let vals = [
         w.inputs[0].v,
         w.inputs[1].v,

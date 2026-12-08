@@ -9,7 +9,7 @@
 //! its row. The transfer's two matrices take about 164 MB.
 
 use super::domain::{Domains, SHIFT};
-use super::salt::{salted, Salts};
+use super::salt::Salts;
 use crate::fp::Fp;
 use crate::merkle::Tree;
 use alloc::vec;
@@ -64,13 +64,8 @@ pub fn commit<H: crate::hash::Hash>(
     // Each coset's leaves on its own, in parallel (`crate::par`).
     let cosets = crate::par::map(b, |j| {
         let idx: Vec<usize> = (0..n).map(|k| j + b * k).collect();
-        let rows: Vec<Vec<Fp>> = salts
-            .salts(tree, &idx)
-            .iter()
-            .enumerate()
-            .map(|(k, s)| salted(s, lde.row(j, k)))
-            .collect();
-        H::leaves(&rows.iter().map(|r| r.as_slice()).collect::<Vec<_>>())
+        let row = |k: usize| lde.row(j, k);
+        H::salted_leaves(&salts.salts(tree, &idx), lde.width, &row)
     });
     let mut leaves = vec![[0u8; 32]; n * b];
     for (j, c) in cosets.into_iter().enumerate() {

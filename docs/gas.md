@@ -11,16 +11,16 @@ verifier beside it is a reference.
 
 | Path | Execution | Whole transaction | Command |
 |---|---|---|---|
-| verify the pinned 55,594-byte proof, Yul | 1,507,896 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
-| verify the pinned proof, Vyper reference | 2,951,009 | | same |
-| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,444,339 | | same |
-| the verifier call the pool forwards, Vyper reference | 2,908,509 | | same |
-| transfer, real proof, two notes inserted, steady state | 1,564,639 | 2,506,795 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| transfer, real proof, two notes inserted, first writes, 59,748 bytes of calldata | 1,609,539 | 2,551,695 | same |
-| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,621,140 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
-| gasless withdrawal, `handleOps`, 60,676 bytes of calldata | 1,853,519 | 2,804,583 | `pytest -s contracts/test/test_account_real.py` |
-| `validateUserOp` of that withdrawal, traced, Yul | 1,703,045 of the 5,000,000 bundler cap (34%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
-| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,212,414 of the 5,000,000 bundler cap (64%) | | same |
+| verify the pinned 52,226-byte proof, Yul | 1,364,599 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
+| verify the pinned proof, Vyper reference | 2,751,714 | | same |
+| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,301,033 | | same |
+| the verifier call the pool forwards, Vyper reference | 2,709,214 | | same |
+| transfer, real proof, two notes inserted, steady state | 1,429,164 | 2,328,036 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| transfer, real proof, two notes inserted, first writes, 57,060 bytes of calldata | 1,474,064 | 2,372,936 | same |
+| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,491,802 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
+| gasless withdrawal, `handleOps`, 56,836 bytes of calldata | 1,702,877 | 2,593,173 | `pytest -s contracts/test/test_account_real.py` |
+| `validateUserOp` of that withdrawal, traced, Yul | 1,554,000 of the 5,000,000 bundler cap (31%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
+| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,000,962 of the 5,000,000 bundler cap (60%) | | same |
 | `pay` in ETH, first payment of a fresh pool | 89,096 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | `pay` in ETH, steady state: a fresh queue slot, as every payment writes | 54,896 | | same |
 | the Poseidon2 `commit` inside `pay` | 15,784 | | `pytest -s contracts/test/test_notes.py -k poseidon2` |

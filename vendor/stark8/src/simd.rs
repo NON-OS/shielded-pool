@@ -7,15 +7,17 @@
 
 use crate::fp::Fp;
 
-/// The widest vector path to use: 2 for AVX-512, 1 for AVX2, 0 for scalar
-/// code. The processor decides, once; `NONOS_PROVER_SIMD` set to `avx2` or
-/// `scalar` lowers it, to measure or test a narrower path on a wider
-/// processor. The bytes of a proof are the same at every level.
-#[cfg(all(feature = "std", target_arch = "x86_64"))]
+/// The widest vector path to use: on x86_64 2 for AVX-512 and 1 for AVX2,
+/// on aarch64 2 for FEAT_SHA3 and 1 for NEON, and 0 for scalar code. The
+/// processor decides, once; `NONOS_PROVER_SIMD` set to `avx2` or `neon`
+/// (level 1) or `scalar` lowers it, to measure or test a narrower path on a
+/// wider processor. The bytes of a proof are the same at every level.
+#[cfg(all(feature = "std", any(target_arch = "x86_64", target_arch = "aarch64")))]
 pub fn level() -> u8 {
     extern crate std;
     static LEVEL: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
     *LEVEL.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
         let have = if std::is_x86_feature_detected!("avx512f") {
             2
         } else if std::is_x86_feature_detected!("avx2") {
@@ -23,9 +25,17 @@ pub fn level() -> u8 {
         } else {
             0
         };
+        #[cfg(target_arch = "aarch64")]
+        let have = if std::arch::is_aarch64_feature_detected!("sha3") {
+            2
+        } else if std::arch::is_aarch64_feature_detected!("neon") {
+            1
+        } else {
+            0
+        };
         let cap = match std::env::var("NONOS_PROVER_SIMD").as_deref() {
             Ok("scalar") => 0,
-            Ok("avx2") => 1,
+            Ok("avx2") | Ok("neon") => 1,
             _ => 2,
         };
         have.min(cap)

@@ -46,3 +46,26 @@ fn eight_at_a_time_hashes_as_one_at_a_time() {
     let want: Vec<[u8; 32]> = mixed.iter().map(|m| stark8::keccak::keccak256(m)).collect();
     assert_eq!(stark8::keccak::keccak256_many(&mixed), want, "unequal lengths");
 }
+
+#[test]
+fn salted_rows_absorbed_as_lanes_are_the_salted_leaves() {
+    use stark8::hash::{Hash, Keccak, Keccak25};
+    use stark8::stark::salt::salted;
+    use stark8::Fp;
+    let mut x = 5u64;
+    let mut next = || {
+        x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        Fp::new(x >> 1)
+    };
+    for width in [1usize, 15, 16, 17, 27, 51, 120] {
+        for count in [1usize, 7, 8, 9, 23] {
+            let salts: Vec<[Fp; 2]> = (0..count).map(|_| [next(), next()]).collect();
+            let rows: Vec<Vec<Fp>> = (0..count).map(|_| (0..width).map(|_| next()).collect()).collect();
+            let row = |k: usize| rows[k].as_slice();
+            let want: Vec<_> = (0..count).map(|k| Keccak::leaf(&salted(&salts[k], &rows[k]))).collect();
+            assert_eq!(Keccak::salted_leaves(&salts, width, &row), want, "width {width}, {count} rows");
+            let want25: Vec<_> = (0..count).map(|k| Keccak25::leaf(&salted(&salts[k], &rows[k]))).collect();
+            assert_eq!(Keccak25::salted_leaves(&salts, width, &row), want25);
+        }
+    }
+}

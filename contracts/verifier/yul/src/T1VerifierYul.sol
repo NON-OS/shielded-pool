@@ -259,25 +259,23 @@ contract T1VerifierYul {
             mstore(s, shl(224, 0x7e01ba88)) mcopy(add(s, 4), 0x8e00, 1536) mcopy(add(s, 1540), 0x8800, 1344)
             mcopy(add(s, 2884), 0x6000, 4896) mcopy(add(s, 7780), 0x7400, 4896) mcopy(add(s, 12676), 0x260, 96)
             part(mload(add(at, 224)), s, 12772, 0x9400, 192)
-            mstore(s, shl(224, 0xca85f931)) mcopy(add(s, 4), 0x6000, 4896) mcopy(add(s, 4900), 0x7400, 4896)
+            mstore(s, shl(224, 0xd7915237)) mcopy(add(s, 4), 0x6000, 4896) mcopy(add(s, 4900), 0x7400, 4896)
             calldatacopy(add(s, 9796), words, 2560) mcopy(add(s, 12356), 0x260, 96)
-            mcopy(add(s, 12452), 0x9460, 96) calldatacopy(add(s, 12548), calldatasize(), 3648)
+            mcopy(add(s, 12452), 0x9460, 96) calldatacopy(add(s, 12548), calldatasize(), 3552)
             for { let k := 0 } lt(k, 4) { k := add(k, 1) } {
-                part(mload(add(at, shl(5, add(8, k)))), s, 16196, 0x9500, 3744)
-                mcopy(add(s, 12548), 0x9500, 3648) mcopy(add(s, 12452), 0xa340, 96)
+                part(mload(add(at, shl(5, add(8, k)))), s, 16100, 0x9500, 3648)
+                mcopy(add(s, 12548), 0x9500, 3552) mcopy(add(s, 12452), 0xa2e0, 96)
             }
             mstore(s, shl(224, 0xe9957b1f)) mcopy(add(s, 4), 0x2c0, 96)
-            part(mload(add(at, 384)), s, 100, 0xa600, 1920)
-            part(mload(add(at, 416)), s, 100, 0xad80, 1920)
-            mstore(s, shl(224, 0xbd5ec9ae)) mcopy(add(s, 4), 0x2c0, 96) mcopy(add(s, 100), 0x6000, 4896)
-            mcopy(add(s, 4996), 0x9400, 96) mcopy(add(s, 5092), 0x9500, 3648) mcopy(add(s, 8740), 0xa340, 96)
-            mcopy(add(s, 8836), 0xa600, 3840)
-            part(mload(add(at, 448)), s, 12676, 0xb520, 96)
+            part(mload(add(at, 384)), s, 100, 0xa600, 1824)
+            part(mload(add(at, 416)), s, 100, 0xad20, 1920)
+            mstore(s, shl(224, 0x8766b71b)) mcopy(add(s, 4), 0x2c0, 96) mcopy(add(s, 100), 0x6000, 4896)
+            mcopy(add(s, 4996), 0x9400, 96) mcopy(add(s, 5092), 0x9500, 3552) mcopy(add(s, 8644), 0xa2e0, 96)
+            mcopy(add(s, 8740), 0xa600, 3744)
+            part(mload(add(at, 448)), s, 12484, 0xb4c0, 96)
             // H(z) = sum_j C_j(z) (z^stride)^j, by Horner from the last chunk.
             let z0 := mload(0x2c0) let z1 := mload(0x2e0) let z2 := mload(0x300)
             let w0 := z0 let w1 := z1 let w2 := z2
-            w0, w1, w2 := mul3(w0, w1, w2, w0, w1, w2)
-            w0, w1, w2 := mul3(w0, w1, w2, z0, z1, z2)
             w0, w1, w2 := mul3(w0, w1, w2, w0, w1, w2)
             w0, w1, w2 := mul3(w0, w1, w2, z0, z1, z2)
             w0, w1, w2 := mul3(w0, w1, w2, w0, w1, w2)
@@ -310,7 +308,7 @@ contract T1VerifierYul {
             c0 := addmod(c0, shr(192, calldataload(add(proof.offset, 2527))), 0xFFFFFFFF00000001) c1 := addmod(c1, shr(192, calldataload(add(proof.offset, 2535))), 0xFFFFFFFF00000001) c2 := addmod(c2, shr(192, calldataload(add(proof.offset, 2543))), 0xFFFFFFFF00000001)
             c0, c1, c2 := mul3(c0, c1, c2, w0, w1, w2)
             c0 := addmod(c0, shr(192, calldataload(add(proof.offset, 2503))), 0xFFFFFFFF00000001) c1 := addmod(c1, shr(192, calldataload(add(proof.offset, 2511))), 0xFFFFFFFF00000001) c2 := addmod(c2, shr(192, calldataload(add(proof.offset, 2519))), 0xFFFFFFFF00000001)
-            if iszero(and(and(eq(c0, mload(0xb520)), eq(c1, mload(0xb540))), eq(c2, mload(0xb560)))) { revert(0, 0) }
+            if iszero(and(and(eq(c0, mload(0xb4c0)), eq(c1, mload(0xb4e0))), eq(c2, mload(0xb500)))) { revert(0, 0) }
         }
         return true;
     }

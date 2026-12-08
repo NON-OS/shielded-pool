@@ -22,261 +22,197 @@ contract T1Deep is T1Replay {
             if iszero(eq(es, 0x80)) { revert(0, 0) }
             let base := add(36, calldataload(4))
             mstore(2336, 1)
-            mstore(2368, 18146160046829613826)
-            mstore(2400, 9306717745644682924)
-            mstore(2432, 7608806113260947493)
-            mstore(2464, 12380578893860276750)
-            mstore(2496, 4998280027294208343)
-            mstore(2528, 17281012580846139006)
-            mstore(2560, 8690239928605026353)
-            mstore(2592, 6115771955107415310)
-            mstore(2624, 1671967565991412557)
-            mstore(2656, 12687654034874795207)
-            mstore(2688, 5906986447115122413)
-            mstore(2720, 12103559344407486379)
-            mstore(2752, 876629917895907387)
-            mstore(2784, 9545229478712263999)
-            mstore(2816, 16260458752643962695)
-            mstore(2848, 17776499369601055404)
-            mstore(2880, 16087467763231153320)
-            mstore(2912, 6600726831211384266)
-            mstore(2944, 4165853610676623653)
-            mstore(2976, 14445062887364698470)
-            mstore(3008, 11166040183459769108)
-            mstore(3040, 10113795093619591961)
-            mstore(3072, 5325620069248821924)
-            mstore(3104, 8887890778356418594)
-            mstore(3136, 141526797686318209)
-            mstore(3168, 742357386438227972)
-            mstore(3200, 5305002462363297880)
-            mstore(3232, 6993741972983075262)
-            mstore(3264, 14848966309221191382)
-            mstore(3296, 6243461562242542626)
-            mstore(3328, 5961090861503307177)
-            mstore(3360, 16207902636198568418)
-            mstore(3392, 14353283827427960514)
-            mstore(3424, 2256595853584926736)
-            mstore(3456, 9260867847051441864)
-            mstore(3488, 12476589635029253586)
-            mstore(3520, 12473000289055684462)
-            mstore(3552, 3473919997582235372)
-            mstore(3584, 12376620553300861914)
-            mstore(3616, 15893793146607301539)
-            mstore(3648, 9773462493598853871)
-            mstore(3680, 14547801023392116010)
-            mstore(3712, 3227271811931683428)
-            mstore(3744, 17394144819286919661)
-            mstore(3776, 2454106569591253503)
-            mstore(3808, 9871521967515389117)
-            mstore(3840, 15155171500982079855)
-            mstore(3872, 3736721163568631555)
-            mstore(3904, 11096333375546330622)
-            mstore(3936, 2450377232595612657)
-            mstore(3968, 15608478352592616120)
-            mstore(4000, 13611263531302588160)
-            mstore(4032, 12643692492203297811)
-            mstore(4064, 2618088516567155702)
-            mstore(4096, 7427739150056187330)
-            mstore(4128, 18380287029711674930)
-            mstore(4160, 2723262740852587166)
-            mstore(4192, 1322314491510477580)
-            mstore(4224, 11258207739104672325)
-            mstore(4256, 8896450059169887662)
-            mstore(4288, 993654054413061252)
-            mstore(4320, 10588978387823375152)
-            mstore(4352, 13399790814817028840)
+            mstore(2368, 9306717745644682924)
+            mstore(2400, 12380578893860276750)
+            mstore(2432, 17281012580846139006)
+            mstore(2464, 6115771955107415310)
+            mstore(2496, 12687654034874795207)
+            mstore(2528, 12103559344407486379)
+            mstore(2560, 9545229478712263999)
+            mstore(2592, 17776499369601055404)
+            mstore(2624, 6600726831211384266)
+            mstore(2656, 14445062887364698470)
+            mstore(2688, 10113795093619591961)
+            mstore(2720, 8887890778356418594)
+            mstore(2752, 742357386438227972)
+            mstore(2784, 6993741972983075262)
+            mstore(2816, 6243461562242542626)
+            mstore(2848, 16207902636198568418)
+            mstore(2880, 2256595853584926736)
+            mstore(2912, 12476589635029253586)
+            mstore(2944, 3473919997582235372)
+            mstore(2976, 15893793146607301539)
+            mstore(3008, 14547801023392116010)
+            mstore(3040, 17394144819286919661)
+            mstore(3072, 9871521967515389117)
+            mstore(3104, 3736721163568631555)
+            mstore(3136, 2450377232595612657)
+            mstore(3168, 13611263531302588160)
+            mstore(3200, 2618088516567155702)
+            mstore(3232, 18380287029711674930)
+            mstore(3264, 1322314491510477580)
+            mstore(3296, 8896450059169887662)
+            mstore(3328, 10588978387823375152)
+            mstore(3360, 1532612707718625687)
+            mstore(3392, 5347611379376924937)
+            mstore(3424, 14657578906487854010)
+            mstore(3456, 4551332438677875716)
+            mstore(3488, 11843385883086786566)
+            mstore(3520, 9650885908679214179)
+            mstore(3552, 10623841833520992002)
+            mstore(3584, 4770948687875757480)
+            mstore(3616, 3333600369887534767)
+            mstore(3648, 13378231329662791026)
+            mstore(3680, 4341738444423317800)
+            mstore(3712, 7428102860801186385)
+            mstore(3744, 13419637342411329054)
+            mstore(3776, 10575919857144445438)
+            mstore(3808, 12389482590940141170)
+            mstore(3840, 8187108604538716305)
+            mstore(3872, 4070006390860377902)
+            mstore(3904, 3074773372225654686)
+            mstore(3936, 15288428400168100246)
+            mstore(3968, 5623491752533684863)
+            mstore(4000, 1443655403569851083)
+            mstore(4032, 1497175408492434448)
+            mstore(4064, 6906270239259750799)
+            mstore(4096, 4768520935846818547)
+            mstore(4128, 1735613568137834048)
+            mstore(4160, 6741902623141221104)
+            mstore(4192, 11079691723890597732)
+            mstore(4224, 16154911639713290478)
+            mstore(4256, 13607996973628958055)
+            mstore(4288, 9948346330258844481)
+            mstore(4320, 13131136460550468188)
+            mstore(4352, 11317569376173486184)
             mstore(4384, 1)
-            mstore(4416, 1532612707718625687)
-            mstore(4448, 17492915097719143606)
-            mstore(4480, 17438041681765031418)
-            mstore(4512, 455906449640507599)
-            mstore(4544, 1206500561358145487)
-            mstore(4576, 10689527585344587550)
-            mstore(4608, 13849926591026981559)
-            mstore(4640, 11353340290879379826)
-            mstore(4672, 14282915811791550780)
-            mstore(4704, 10974926054405199669)
-            mstore(4736, 9122192712482883546)
-            mstore(4768, 7929139079472734785)
-            mstore(4800, 12027568416013557427)
-            mstore(4832, 16183393328847243527)
-            mstore(4864, 3213938271397808276)
-            mstore(4896, 1803076106186727246)
-            mstore(4928, 18199395091462198657)
-            mstore(4960, 11269704827334556196)
-            mstore(4992, 3719849115786648558)
-            mstore(5024, 8816101479115663336)
-            mstore(5056, 178558417077474531)
-            mstore(5088, 11734520540418511333)
-            mstore(5120, 16303108404175910229)
-            mstore(5152, 6954937180696424269)
-            mstore(5184, 10871244069977513187)
-            mstore(5216, 7268991050965080786)
-            mstore(5248, 8160509177639196242)
-            mstore(5280, 17265430299226314567)
-            mstore(5312, 15321944861906242845)
-            mstore(5344, 16159632031839892526)
-            mstore(5376, 14416969040710282630)
-            mstore(5408, 13797081185216407910)
-            mstore(5440, 12541695210132283685)
-            mstore(5472, 5305946335104800541)
-            mstore(5504, 12058156892542744739)
-            mstore(5536, 4226351207866543317)
-            mstore(5568, 13045984396188557918)
-            mstore(5600, 9060710150749164540)
-            mstore(5632, 7787024390588049430)
-            mstore(5664, 4440654710286119610)
-            mstore(5696, 1795647164191924098)
-            mstore(5728, 16857776515782462993)
-            mstore(5760, 1446265204405253615)
-            mstore(5792, 12575777911021027989)
-            mstore(5824, 14476787347921560594)
-            mstore(5856, 9911176334082456007)
-            mstore(5888, 9328550069043482858)
-            mstore(5920, 13413385849078745835)
-            mstore(5952, 1293104827873507039)
-            mstore(5984, 4614624900365733427)
-            mstore(6016, 2718667237806841515)
-            mstore(6048, 507729239523085166)
-            mstore(6080, 2713330425988425915)
-            mstore(6112, 6027541398786258401)
-            mstore(6144, 4309983020985094988)
-            mstore(6176, 6113546424387384073)
-            mstore(6208, 16312498511397559956)
-            mstore(6240, 5560598344166914554)
-            mstore(6272, 4271821563534658837)
-            mstore(6304, 238070267178713150)
-            mstore(6336, 897786837510714454)
-            mstore(6368, 8160128829169061280)
-            mstore(6400, 14342786951297143517)
+            mstore(4416, 17492915097719143606)
+            mstore(4448, 455906449640507599)
+            mstore(4480, 10689527585344587550)
+            mstore(4512, 11353340290879379826)
+            mstore(4544, 10974926054405199669)
+            mstore(4576, 7929139079472734785)
+            mstore(4608, 16183393328847243527)
+            mstore(4640, 1803076106186727246)
+            mstore(4672, 11269704827334556196)
+            mstore(4704, 8816101479115663336)
+            mstore(4736, 11734520540418511333)
+            mstore(4768, 6954937180696424269)
+            mstore(4800, 7268991050965080786)
+            mstore(4832, 17265430299226314567)
+            mstore(4864, 16159632031839892526)
+            mstore(4896, 13797081185216407910)
+            mstore(4928, 5305946335104800541)
+            mstore(4960, 4226351207866543317)
+            mstore(4992, 9060710150749164540)
+            mstore(5024, 4440654710286119610)
+            mstore(5056, 16857776515782462993)
+            mstore(5088, 12575777911021027989)
+            mstore(5120, 9911176334082456007)
+            mstore(5152, 13413385849078745835)
+            mstore(5184, 4614624900365733427)
+            mstore(5216, 507729239523085166)
+            mstore(5248, 6027541398786258401)
+            mstore(5280, 6113546424387384073)
+            mstore(5312, 5560598344166914554)
+            mstore(5344, 238070267178713150)
+            mstore(5376, 8160128829169061280)
+            mstore(5408, 17870292113338400769)
+            mstore(5440, 7064062288245824419)
+            mstore(5472, 3755182475706961191)
+            mstore(5504, 8899490059687033645)
+            mstore(5536, 16505347069079795072)
+            mstore(5568, 15394685131369165712)
+            mstore(5600, 7652235498811113389)
+            mstore(5632, 8430977948648930609)
+            mstore(5664, 14430643036723656017)
+            mstore(5696, 6123477314712868104)
+            mstore(5728, 7907960169056120377)
+            mstore(5760, 344532292565681231)
+            mstore(5792, 5454617847800030114)
+            mstore(5824, 11179163564897949390)
+            mstore(5856, 15943337823423308033)
+            mstore(5888, 7278166453903751465)
+            mstore(5920, 281721071064741919)
+            mstore(5952, 15498750236802220867)
+            mstore(5984, 18400617802943114059)
+            mstore(6016, 9614292125881625041)
+            mstore(6048, 6665967936588919331)
+            mstore(6080, 3212056938055313712)
+            mstore(6112, 8404812978224485596)
+            mstore(6144, 1922331621588403112)
+            mstore(6176, 10773575572760153082)
+            mstore(6208, 9509660359567906370)
+            mstore(6240, 13915062534942385413)
+            mstore(6272, 1825071948891500245)
+            mstore(6304, 4156731661302306550)
+            mstore(6336, 1868719290964750033)
+            mstore(6368, 11995771582505614226)
+            mstore(6400, 6252809993925484067)
             mstore(6432, 1)
-            mstore(6464, 17870292113338400769)
-            mstore(6496, 549755813888)
-            mstore(6528, 1125917086449664)
-            mstore(6560, 70368744161280)
-            mstore(6592, 2198989700608)
-            mstore(6624, 18446744069412487169)
-            mstore(6656, 18446744065119551490)
-            mstore(6688, 17293822564807737345)
-            mstore(6720, 18410715272395620481)
-            mstore(6752, 8)
-            mstore(6784, 13835128420805115905)
-            mstore(6816, 4398046511104)
-            mstore(6848, 9007336691597312)
-            mstore(6880, 562949953290240)
-            mstore(6912, 17591917604864)
-            mstore(6944, 18446744069397807105)
-            mstore(6976, 18446744035054321673)
-            mstore(7008, 9223372032559808513)
-            mstore(7040, 18158513693262873601)
-            mstore(7072, 64)
-            mstore(7104, 562949953421314)
-            mstore(7136, 35184372088832)
-            mstore(7168, 72058693532778496)
-            mstore(7200, 4503599626321920)
-            mstore(7232, 140735340838912)
-            mstore(7264, 18446744069280366593)
-            mstore(7296, 18446743794532483137)
-            mstore(7328, 18446744052234715141)
-            mstore(7360, 16140901060200898561)
-            mstore(7392, 512)
-            mstore(7424, 4503599627370512)
-            mstore(7456, 281474976710656)
-            mstore(7488, 576469548262227968)
-            mstore(7520, 36028797010575360)
-            mstore(7552, 1125882726711296)
-            mstore(7584, 18446744068340842497)
-            mstore(7616, 18446741870357774849)
-            mstore(7648, 18446743931975630881)
-            mstore(7680, 18446744065119682562)
-            mstore(7712, 4096)
-            mstore(7744, 36028797018964096)
-            mstore(7776, 2251799813685248)
-            mstore(7808, 4611756386097823744)
-            mstore(7840, 288230376084602880)
-            mstore(7872, 9007061813690368)
-            mstore(7904, 18446744060824649729)
-            mstore(7936, 18446726476960108545)
-            mstore(7968, 18446742969902956801)
-            mstore(8000, 18446744035055370249)
-            mstore(8032, 32768)
-            mstore(8064, 288230376151712768)
-            mstore(8096, 18014398509481984)
-            mstore(8128, 562949953421310)
-            mstore(8160, 2305843008676823040)
-            mstore(8192, 72056494509522944)
-            mstore(8224, 18446744000695107585)
-            mstore(8256, 18446603329778778113)
-            mstore(8288, 18446735273321564161)
-            mstore(8320, 18446743794540871745)
-            mstore(8352, 262144)
-            mstore(8384, 2305843009213702144)
-            mstore(8416, 144115188075855872)
-            mstore(8448, 4503599627370480)
-            mstore(8480, 18446744069414584320)
-            mstore(8512, 576451956076183552)
-            mstore(8544, 18446743519658770433)
-            mstore(8576, 18445618152328134657)
-            mstore(8608, 18446673700670423041)
-            mstore(8640, 18446741870424883713)
-            mstore(8672, 2097152)
-            mstore(8704, 4295032831)
-            mstore(8736, 1152921504606846976)
-            mstore(8768, 36028797018963840)
-            mstore(8800, 18446744069414584313)
-            mstore(8832, 4611615648609468416)
-            mstore(8864, 18446739671368073217)
-            mstore(8896, 18437736732722987009)
-            mstore(8928, 18446181119461294081)
-            mstore(8960, 18446726477496979457)
-            mstore(8992, 16777216)
-            mstore(9024, 34360262648)
-            mstore(9056, 9223372036854775808)
-            mstore(9088, 288230376151710720)
-            mstore(9120, 18446744069414584257)
-            mstore(9152, 18446181119461163007)
-            mstore(9184, 18446708885042495489)
-            mstore(9216, 18374685375881805825)
-            mstore(9248, 18442240469788262401)
-            mstore(9280, 18446603334073745409)
-            mstore(9312, 134217728)
-            mstore(9344, 274882101184)
-            mstore(9376, 17179869180)
-            mstore(9408, 2305843009213685760)
-            mstore(9440, 18446744069414583809)
-            mstore(9472, 18442240469787213809)
-            mstore(9504, 18446462594437873665)
-            mstore(9536, 17870274521152356353)
-            mstore(9568, 18410715272404008961)
-            mstore(9600, 18445618186687873025)
-            mstore(9632, 1073741824)
-            mstore(9664, 2199056809472)
-            mstore(9696, 137438953440)
-            mstore(9728, 4294901759)
-            mstore(9760, 18446744069414580225)
-            mstore(9792, 18410715272395620225)
-            mstore(9824, 18444492269600899073)
-            mstore(9856, 13834987683316760577)
-            mstore(9888, 18158513693329981441)
-            mstore(9920, 18437737007600893953)
-            mstore(9952, 8589934592)
-            mstore(9984, 17592454475776)
-            mstore(10016, 1099511627520)
-            mstore(10048, 34359214072)
-            mstore(10080, 18446744069414551553)
-            mstore(10112, 18158513693262871553)
-            mstore(10144, 18428729670905102337)
-            mstore(10176, 18446181119461163011)
-            mstore(10208, 16140901060737761281)
-            mstore(10240, 18374687574905061377)
-            mstore(10272, 68719476736)
-            mstore(10304, 140739635806208)
-            mstore(10336, 8796093020160)
-            mstore(10368, 274873712576)
-            mstore(10400, 18446744069414322177)
-            mstore(10432, 16140901060200882177)
-            mstore(10464, 18302628881338728449)
-            mstore(10496, 18442240469787213841)
+            mstore(6464, 549755813888)
+            mstore(6496, 70368744161280)
+            mstore(6528, 18446744069412487169)
+            mstore(6560, 17293822564807737345)
+            mstore(6592, 8)
+            mstore(6624, 4398046511104)
+            mstore(6656, 562949953290240)
+            mstore(6688, 18446744069397807105)
+            mstore(6720, 9223372032559808513)
+            mstore(6752, 64)
+            mstore(6784, 35184372088832)
+            mstore(6816, 4503599626321920)
+            mstore(6848, 18446744069280366593)
+            mstore(6880, 18446744052234715141)
+            mstore(6912, 512)
+            mstore(6944, 281474976710656)
+            mstore(6976, 36028797010575360)
+            mstore(7008, 18446744068340842497)
+            mstore(7040, 18446743931975630881)
+            mstore(7072, 4096)
+            mstore(7104, 2251799813685248)
+            mstore(7136, 288230376084602880)
+            mstore(7168, 18446744060824649729)
+            mstore(7200, 18446742969902956801)
+            mstore(7232, 32768)
+            mstore(7264, 18014398509481984)
+            mstore(7296, 2305843008676823040)
+            mstore(7328, 18446744000695107585)
+            mstore(7360, 18446735273321564161)
+            mstore(7392, 262144)
+            mstore(7424, 144115188075855872)
+            mstore(7456, 18446744069414584320)
+            mstore(7488, 18446743519658770433)
+            mstore(7520, 18446673700670423041)
+            mstore(7552, 2097152)
+            mstore(7584, 1152921504606846976)
+            mstore(7616, 18446744069414584313)
+            mstore(7648, 18446739671368073217)
+            mstore(7680, 18446181119461294081)
+            mstore(7712, 16777216)
+            mstore(7744, 9223372036854775808)
+            mstore(7776, 18446744069414584257)
+            mstore(7808, 18446708885042495489)
+            mstore(7840, 18442240469788262401)
+            mstore(7872, 134217728)
+            mstore(7904, 17179869180)
+            mstore(7936, 18446744069414583809)
+            mstore(7968, 18446462594437873665)
+            mstore(8000, 18410715272404008961)
+            mstore(8032, 1073741824)
+            mstore(8064, 137438953440)
+            mstore(8096, 18446744069414580225)
+            mstore(8128, 18444492269600899073)
+            mstore(8160, 18158513693329981441)
+            mstore(8192, 8589934592)
+            mstore(8224, 1099511627520)
+            mstore(8256, 18446744069414551553)
+            mstore(8288, 18428729670905102337)
+            mstore(8320, 16140901060737761281)
+            mstore(8352, 68719476736)
+            mstore(8384, 8796093020160)
+            mstore(8416, 18446744069414322177)
+            mstore(8448, 18302628881338728449)
             let bad := 0
             // The claims, canonical: A = sum gamma_i tz_i + sum gamma_(2w+j) cz_j,
             // B = sum gamma_(w+i) tgz_i.
@@ -300,8 +236,8 @@ contract T1Deep is T1Replay {
                     let g0 := calldataload(g) let g1 := calldataload(add(g, 32)) let g2 := calldataload(add(g, 64))
                     b0 := add(b0, add(mul(g0, c0), shl(1, add(mul(g1, c2), mul(g2, c1))))) b1 := add(b1, add(add(mul(g0, c1), mul(g1, c0)), shl(1, mul(g2, c2)))) b2 := add(b2, add(add(mul(g0, c2), mul(g1, c1)), mul(g2, c0)))
                 }
-                mstore(0x2920, mod(a0, 0xFFFFFFFF00000001)) mstore(0x2940, mod(a1, 0xFFFFFFFF00000001)) mstore(0x2960, mod(a2, 0xFFFFFFFF00000001))
-                mstore(0x2980, mod(b0, 0xFFFFFFFF00000001)) mstore(0x29a0, mod(b1, 0xFFFFFFFF00000001)) mstore(0x29c0, mod(b2, 0xFFFFFFFF00000001))
+                mstore(0x2120, mod(a0, 0xFFFFFFFF00000001)) mstore(0x2140, mod(a1, 0xFFFFFFFF00000001)) mstore(0x2160, mod(a2, 0xFFFFFFFF00000001))
+                mstore(0x2180, mod(b0, 0xFFFFFFFF00000001)) mstore(0x21a0, mod(b1, 0xFFFFFFFF00000001)) mstore(0x21c0, mod(b2, 0xFFFFFFFF00000001))
             }
             // Each query's row sums: below 2^134 before reduction.
             for { let k := 0 } lt(k, 23) { k := add(k, 1) } {
@@ -388,7 +324,7 @@ contract T1Deep is T1Replay {
                 { let h0 := shr(192, calldataload(add(oc, 184))) let h1 := shr(192, calldataload(add(oc, 192))) let h2 := shr(192, calldataload(add(oc, 200)))
                   bad := or(bad, iszero(and(and(lt(h0, 0xFFFFFFFF00000001), lt(h1, 0xFFFFFFFF00000001)), lt(h2, 0xFFFFFFFF00000001))))
                   x0 := add(x0, add(mul(calldataload(9508), h0), shl(1, add(mul(calldataload(9540), h2), mul(calldataload(9572), h1))))) x1 := add(x1, add(add(mul(calldataload(9508), h1), mul(calldataload(9540), h0)), shl(1, mul(calldataload(9572), h2)))) x2 := add(x2, add(add(mul(calldataload(9508), h2), mul(calldataload(9540), h1)), mul(calldataload(9572), h0))) }
-                let row := add(10720, mul(288, k))
+                let row := add(8672, mul(288, k))
                 mstore(row, mod(x0, 0xFFFFFFFF00000001)) mstore(add(row, 32), mod(x1, 0xFFFFFFFF00000001)) mstore(add(row, 64), mod(x2, 0xFFFFFFFF00000001))
                 mstore(add(row, 96), mod(y0, 0xFFFFFFFF00000001)) mstore(add(row, 128), mod(y1, 0xFFFFFFFF00000001)) mstore(add(row, 160), mod(y2, 0xFFFFFFFF00000001))
                 { let r := shr(192, calldataload(add(oc, 208))) bad := or(bad, iszero(lt(r, 0xFFFFFFFF00000001))) mstore(add(row, 192), r) }
@@ -400,14 +336,14 @@ contract T1Deep is T1Replay {
             // adj2 + y2 adj1), nonzero as y is off the domain.
             {
                 // y = z and gz, and the parts of adj that depend on y alone, once:
-                // at 0x6140 + 192 h, y0, y1, y2, p - 2 y1 y2, 2 y2^2, y1^2.
+                // at 0x5940 + 192 h, y0, y1, y2, p - 2 y1 y2, 2 y2^2, y1^2.
                 for { let h := 0 } lt(h, 2) { h := add(h, 1) } {
                     let s := 1
-                    if h { s := 17492915097719143606 }
+                    if h { s := 455906449640507599 }
                     let y0 := mulmod(calldataload(3844), s, 0xFFFFFFFF00000001)
                     let y1 := mulmod(calldataload(add(3844, 32)), s, 0xFFFFFFFF00000001)
                     let y2 := mulmod(calldataload(add(3844, 64)), s, 0xFFFFFFFF00000001)
-                    let yh := add(0x6140, mul(192, h))
+                    let yh := add(0x5940, mul(192, h))
                     mstore(yh, y0) mstore(add(yh, 32), y1) mstore(add(yh, 64), y2)
                     mstore(add(yh, 96), sub(0xFFFFFFFF00000001, mulmod(2, mulmod(y1, y2, 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)))
                     mstore(add(yh, 128), mulmod(2, mulmod(y2, y2, 0xFFFFFFFF00000001), 0xFFFFFFFF00000001))
@@ -420,94 +356,94 @@ contract T1Deep is T1Replay {
                     x := mulmod(x, mload(add(0x920, shl(5, add(64, and(shr(6, p), 63))))), 0xFFFFFFFF00000001)
                     x := mulmod(x, mload(add(0x920, shl(5, add(128, shr(12, p))))), 0xFFFFFFFF00000001)
                     {
-                        let d := addmod(x, sub(0xFFFFFFFF00000001, mload(24896)), 0xFFFFFFFF00000001)
-                        let e0 := addmod(mulmod(d, d, 0xFFFFFFFF00000001), mload(24992), 0xFFFFFFFF00000001)
-                        let e1 := addmod(mload(25024), mulmod(d, mload(24928), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
-                        let e2 := addmod(mload(25056), mulmod(d, mload(24960), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
-                        let n := addmod(mulmod(d, e0, 0xFFFFFFFF00000001), sub(0xFFFFFFFF00000001, mulmod(2, addmod(mulmod(mload(24928), e2, 0xFFFFFFFF00000001), mulmod(mload(24960), e1, 0xFFFFFFFF00000001), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)), 0xFFFFFFFF00000001)
+                        let d := addmod(x, sub(0xFFFFFFFF00000001, mload(22848)), 0xFFFFFFFF00000001)
+                        let e0 := addmod(mulmod(d, d, 0xFFFFFFFF00000001), mload(22944), 0xFFFFFFFF00000001)
+                        let e1 := addmod(mload(22976), mulmod(d, mload(22880), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
+                        let e2 := addmod(mload(23008), mulmod(d, mload(22912), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
+                        let n := addmod(mulmod(d, e0, 0xFFFFFFFF00000001), sub(0xFFFFFFFF00000001, mulmod(2, addmod(mulmod(mload(22880), e2, 0xFFFFFFFF00000001), mulmod(mload(22912), e1, 0xFFFFFFFF00000001), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)), 0xFFFFFFFF00000001)
                         let i := add(shl(1, k), 0)
-                        mstore(add(17344, shl(5, i)), n)
-                        mstore(add(23232, shl(5, i)), run)
-                        let c := add(18816, mul(96, i))
+                        mstore(add(15296, shl(5, i)), n)
+                        mstore(add(21184, shl(5, i)), run)
+                        let c := add(16768, mul(96, i))
                         mstore(c, e0) mstore(add(c, 32), e1) mstore(add(c, 64), e2)
                         run := mulmod(run, n, 0xFFFFFFFF00000001)
                     }
                     {
-                        let d := addmod(x, sub(0xFFFFFFFF00000001, mload(25088)), 0xFFFFFFFF00000001)
-                        let e0 := addmod(mulmod(d, d, 0xFFFFFFFF00000001), mload(25184), 0xFFFFFFFF00000001)
-                        let e1 := addmod(mload(25216), mulmod(d, mload(25120), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
-                        let e2 := addmod(mload(25248), mulmod(d, mload(25152), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
-                        let n := addmod(mulmod(d, e0, 0xFFFFFFFF00000001), sub(0xFFFFFFFF00000001, mulmod(2, addmod(mulmod(mload(25120), e2, 0xFFFFFFFF00000001), mulmod(mload(25152), e1, 0xFFFFFFFF00000001), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)), 0xFFFFFFFF00000001)
+                        let d := addmod(x, sub(0xFFFFFFFF00000001, mload(23040)), 0xFFFFFFFF00000001)
+                        let e0 := addmod(mulmod(d, d, 0xFFFFFFFF00000001), mload(23136), 0xFFFFFFFF00000001)
+                        let e1 := addmod(mload(23168), mulmod(d, mload(23072), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
+                        let e2 := addmod(mload(23200), mulmod(d, mload(23104), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)
+                        let n := addmod(mulmod(d, e0, 0xFFFFFFFF00000001), sub(0xFFFFFFFF00000001, mulmod(2, addmod(mulmod(mload(23072), e2, 0xFFFFFFFF00000001), mulmod(mload(23104), e1, 0xFFFFFFFF00000001), 0xFFFFFFFF00000001), 0xFFFFFFFF00000001)), 0xFFFFFFFF00000001)
                         let i := add(shl(1, k), 1)
-                        mstore(add(17344, shl(5, i)), n)
-                        mstore(add(23232, shl(5, i)), run)
-                        let c := add(18816, mul(96, i))
+                        mstore(add(15296, shl(5, i)), n)
+                        mstore(add(21184, shl(5, i)), run)
+                        let c := add(16768, mul(96, i))
                         mstore(c, e0) mstore(add(c, 32), e1) mstore(add(c, 64), e2)
                         run := mulmod(run, n, 0xFFFFFFFF00000001)
                     }
                 }
                 // run^(p - 2) by the modexp precompile.
-                mstore(0x6080, 32) mstore(0x60a0, 32) mstore(0x60c0, 32)
-                mstore(0x60e0, run) mstore(0x6100, 0xFFFFFFFEFFFFFFFF) mstore(0x6120, 0xFFFFFFFF00000001)
-                if iszero(staticcall(gas(), 5, 0x6080, 192, 0x6080, 32)) { revert(0, 0) }
-                let inv := mload(0x6080)
-                { let n := mload(18784) mstore(18784, mulmod(mload(24672), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18752) mstore(18752, mulmod(mload(24640), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18720) mstore(18720, mulmod(mload(24608), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18688) mstore(18688, mulmod(mload(24576), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18656) mstore(18656, mulmod(mload(24544), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18624) mstore(18624, mulmod(mload(24512), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18592) mstore(18592, mulmod(mload(24480), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18560) mstore(18560, mulmod(mload(24448), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18528) mstore(18528, mulmod(mload(24416), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18496) mstore(18496, mulmod(mload(24384), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18464) mstore(18464, mulmod(mload(24352), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18432) mstore(18432, mulmod(mload(24320), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18400) mstore(18400, mulmod(mload(24288), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18368) mstore(18368, mulmod(mload(24256), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18336) mstore(18336, mulmod(mload(24224), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18304) mstore(18304, mulmod(mload(24192), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18272) mstore(18272, mulmod(mload(24160), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18240) mstore(18240, mulmod(mload(24128), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18208) mstore(18208, mulmod(mload(24096), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18176) mstore(18176, mulmod(mload(24064), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18144) mstore(18144, mulmod(mload(24032), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18112) mstore(18112, mulmod(mload(24000), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18080) mstore(18080, mulmod(mload(23968), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18048) mstore(18048, mulmod(mload(23936), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(18016) mstore(18016, mulmod(mload(23904), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17984) mstore(17984, mulmod(mload(23872), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17952) mstore(17952, mulmod(mload(23840), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17920) mstore(17920, mulmod(mload(23808), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17888) mstore(17888, mulmod(mload(23776), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17856) mstore(17856, mulmod(mload(23744), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17824) mstore(17824, mulmod(mload(23712), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17792) mstore(17792, mulmod(mload(23680), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17760) mstore(17760, mulmod(mload(23648), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17728) mstore(17728, mulmod(mload(23616), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17696) mstore(17696, mulmod(mload(23584), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17664) mstore(17664, mulmod(mload(23552), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17632) mstore(17632, mulmod(mload(23520), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17600) mstore(17600, mulmod(mload(23488), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17568) mstore(17568, mulmod(mload(23456), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17536) mstore(17536, mulmod(mload(23424), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17504) mstore(17504, mulmod(mload(23392), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17472) mstore(17472, mulmod(mload(23360), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17440) mstore(17440, mulmod(mload(23328), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17408) mstore(17408, mulmod(mload(23296), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17376) mstore(17376, mulmod(mload(23264), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
-                { let n := mload(17344) mstore(17344, mulmod(mload(23232), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                mstore(0x5880, 32) mstore(0x58a0, 32) mstore(0x58c0, 32)
+                mstore(0x58e0, run) mstore(0x5900, 0xFFFFFFFEFFFFFFFF) mstore(0x5920, 0xFFFFFFFF00000001)
+                if iszero(staticcall(gas(), 5, 0x5880, 192, 0x5880, 32)) { revert(0, 0) }
+                let inv := mload(0x5880)
+                { let n := mload(16736) mstore(16736, mulmod(mload(22624), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16704) mstore(16704, mulmod(mload(22592), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16672) mstore(16672, mulmod(mload(22560), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16640) mstore(16640, mulmod(mload(22528), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16608) mstore(16608, mulmod(mload(22496), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16576) mstore(16576, mulmod(mload(22464), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16544) mstore(16544, mulmod(mload(22432), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16512) mstore(16512, mulmod(mload(22400), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16480) mstore(16480, mulmod(mload(22368), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16448) mstore(16448, mulmod(mload(22336), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16416) mstore(16416, mulmod(mload(22304), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16384) mstore(16384, mulmod(mload(22272), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16352) mstore(16352, mulmod(mload(22240), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16320) mstore(16320, mulmod(mload(22208), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16288) mstore(16288, mulmod(mload(22176), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16256) mstore(16256, mulmod(mload(22144), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16224) mstore(16224, mulmod(mload(22112), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16192) mstore(16192, mulmod(mload(22080), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16160) mstore(16160, mulmod(mload(22048), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16128) mstore(16128, mulmod(mload(22016), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16096) mstore(16096, mulmod(mload(21984), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16064) mstore(16064, mulmod(mload(21952), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16032) mstore(16032, mulmod(mload(21920), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(16000) mstore(16000, mulmod(mload(21888), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15968) mstore(15968, mulmod(mload(21856), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15936) mstore(15936, mulmod(mload(21824), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15904) mstore(15904, mulmod(mload(21792), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15872) mstore(15872, mulmod(mload(21760), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15840) mstore(15840, mulmod(mload(21728), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15808) mstore(15808, mulmod(mload(21696), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15776) mstore(15776, mulmod(mload(21664), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15744) mstore(15744, mulmod(mload(21632), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15712) mstore(15712, mulmod(mload(21600), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15680) mstore(15680, mulmod(mload(21568), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15648) mstore(15648, mulmod(mload(21536), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15616) mstore(15616, mulmod(mload(21504), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15584) mstore(15584, mulmod(mload(21472), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15552) mstore(15552, mulmod(mload(21440), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15520) mstore(15520, mulmod(mload(21408), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15488) mstore(15488, mulmod(mload(21376), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15456) mstore(15456, mulmod(mload(21344), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15424) mstore(15424, mulmod(mload(21312), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15392) mstore(15392, mulmod(mload(21280), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15360) mstore(15360, mulmod(mload(21248), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15328) mstore(15328, mulmod(mload(21216), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
+                { let n := mload(15296) mstore(15296, mulmod(mload(21184), inv, 0xFFFFFFFF00000001)) inv := mulmod(inv, n, 0xFFFFFFFF00000001) }
             }
             // DEEP: (S_z - A) adj_z / N_z + delta (S_gz - B) adj_gz / N_gz + R.
             for { let k := 0 } lt(k, 23) { k := add(k, 1) } {
-                let row := add(0x29e0, mul(288, k))
-                let n1 := mload(add(0x43c0, shl(6, k)))
-                let c := add(0x4980, mul(192, k))
+                let row := add(0x21e0, mul(288, k))
+                let n1 := mload(add(0x3bc0, shl(6, k)))
+                let c := add(0x4180, mul(192, k))
                 let e0 := 0 let e1 := 0 let e2 := 0
-                { let x0 := addmod(mload(row), sub(0xFFFFFFFF00000001, mload(0x2920)), 0xFFFFFFFF00000001) let x1 := addmod(mload(add(row, 32)), sub(0xFFFFFFFF00000001, mload(0x2940)), 0xFFFFFFFF00000001) let x2 := addmod(mload(add(row, 64)), sub(0xFFFFFFFF00000001, mload(0x2960)), 0xFFFFFFFF00000001) let y0 := mulmod(mload(c), n1, 0xFFFFFFFF00000001) let y1 := mulmod(mload(add(c, 32)), n1, 0xFFFFFFFF00000001) let y2 := mulmod(mload(add(c, 64)), n1, 0xFFFFFFFF00000001) e0 := mod(add(mul(x0, y0), shl(1, add(mul(x1, y2), mul(x2, y1)))), 0xFFFFFFFF00000001) e1 := mod(add(add(mul(x0, y1), mul(x1, y0)), shl(1, mul(x2, y2))), 0xFFFFFFFF00000001) e2 := mod(add(add(mul(x0, y2), mul(x1, y1)), mul(x2, y0)), 0xFFFFFFFF00000001) }
-                let n2 := mload(add(0x43e0, shl(6, k)))
+                { let x0 := addmod(mload(row), sub(0xFFFFFFFF00000001, mload(0x2120)), 0xFFFFFFFF00000001) let x1 := addmod(mload(add(row, 32)), sub(0xFFFFFFFF00000001, mload(0x2140)), 0xFFFFFFFF00000001) let x2 := addmod(mload(add(row, 64)), sub(0xFFFFFFFF00000001, mload(0x2160)), 0xFFFFFFFF00000001) let y0 := mulmod(mload(c), n1, 0xFFFFFFFF00000001) let y1 := mulmod(mload(add(c, 32)), n1, 0xFFFFFFFF00000001) let y2 := mulmod(mload(add(c, 64)), n1, 0xFFFFFFFF00000001) e0 := mod(add(mul(x0, y0), shl(1, add(mul(x1, y2), mul(x2, y1)))), 0xFFFFFFFF00000001) e1 := mod(add(add(mul(x0, y1), mul(x1, y0)), shl(1, mul(x2, y2))), 0xFFFFFFFF00000001) e2 := mod(add(add(mul(x0, y2), mul(x1, y1)), mul(x2, y0)), 0xFFFFFFFF00000001) }
+                let n2 := mload(add(0x3be0, shl(6, k)))
                 let u0 := 0 let u1 := 0 let u2 := 0
-                { let x0 := addmod(mload(add(row, 96)), sub(0xFFFFFFFF00000001, mload(0x2980)), 0xFFFFFFFF00000001) let x1 := addmod(mload(add(row, 128)), sub(0xFFFFFFFF00000001, mload(0x29a0)), 0xFFFFFFFF00000001) let x2 := addmod(mload(add(row, 160)), sub(0xFFFFFFFF00000001, mload(0x29c0)), 0xFFFFFFFF00000001) let y0 := mulmod(mload(add(c, 96)), n2, 0xFFFFFFFF00000001) let y1 := mulmod(mload(add(c, 128)), n2, 0xFFFFFFFF00000001) let y2 := mulmod(mload(add(c, 160)), n2, 0xFFFFFFFF00000001) u0 := mod(add(mul(x0, y0), shl(1, add(mul(x1, y2), mul(x2, y1)))), 0xFFFFFFFF00000001) u1 := mod(add(add(mul(x0, y1), mul(x1, y0)), shl(1, mul(x2, y2))), 0xFFFFFFFF00000001) u2 := mod(add(add(mul(x0, y2), mul(x1, y1)), mul(x2, y0)), 0xFFFFFFFF00000001) }
+                { let x0 := addmod(mload(add(row, 96)), sub(0xFFFFFFFF00000001, mload(0x2180)), 0xFFFFFFFF00000001) let x1 := addmod(mload(add(row, 128)), sub(0xFFFFFFFF00000001, mload(0x21a0)), 0xFFFFFFFF00000001) let x2 := addmod(mload(add(row, 160)), sub(0xFFFFFFFF00000001, mload(0x21c0)), 0xFFFFFFFF00000001) let y0 := mulmod(mload(add(c, 96)), n2, 0xFFFFFFFF00000001) let y1 := mulmod(mload(add(c, 128)), n2, 0xFFFFFFFF00000001) let y2 := mulmod(mload(add(c, 160)), n2, 0xFFFFFFFF00000001) u0 := mod(add(mul(x0, y0), shl(1, add(mul(x1, y2), mul(x2, y1)))), 0xFFFFFFFF00000001) u1 := mod(add(add(mul(x0, y1), mul(x1, y0)), shl(1, mul(x2, y2))), 0xFFFFFFFF00000001) u2 := mod(add(add(mul(x0, y2), mul(x1, y1)), mul(x2, y0)), 0xFFFFFFFF00000001) }
                 { let x0 := u0 let x1 := u1 let x2 := u2 let y0 := calldataload(9604) let y1 := calldataload(add(9604, 32)) let y2 := calldataload(add(9604, 64)) u0 := mod(add(mul(x0, y0), shl(1, add(mul(x1, y2), mul(x2, y1)))), 0xFFFFFFFF00000001) u1 := mod(add(add(mul(x0, y1), mul(x1, y0)), shl(1, mul(x2, y2))), 0xFFFFFFFF00000001) u2 := mod(add(add(mul(x0, y2), mul(x1, y1)), mul(x2, y0)), 0xFFFFFFFF00000001) }
                 let out := add(es, mul(96, k))
                 mstore(out, addmod(addmod(e0, u0, 0xFFFFFFFF00000001), mload(add(row, 192)), 0xFFFFFFFF00000001))

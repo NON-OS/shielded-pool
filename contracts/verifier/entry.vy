@@ -29,25 +29,25 @@
 #   13 T1Inverses2
 #   14 T1Rest
 PART_HASH: constant(bytes32[15]) = [
-    0xad6cc90df3055bba6b2e6aaf6fde7c9f3ba371973f94e8b00fa255681643ba67,
-    0x2f654c43b72932350421ade6e136f4c8462b36bbf8461b629f7e4faabca4304f,
-    0xad6cc90df3055bba6b2e6aaf6fde7c9f3ba371973f94e8b00fa255681643ba67,
-    0x60ff97fbfbf3498894c11698d4dcd4360579c3ec5e6a1c9b4250b6b4ae5dcd9a,
-    0x95f48d9125c64bbc230e415e9848532246c5d8417a42a7ff9eb8537a3a977c5e,
+    0xf4dc87eecd329e33793307d06b1b01df1dd2d18804c1902b5987a367f2c8f01f,
+    0xd7774f150be2ebee9dec502cee0c916c5e19e68d95131e92c30aec96130a0f57,
+    0xf4dc87eecd329e33793307d06b1b01df1dd2d18804c1902b5987a367f2c8f01f,
+    0xe15499f450340250ed95762d4bfa6fb5b505a329ba4e7777817ee9f8be7799df,
+    0xd74ab077f95a9bc09ffc3bd32e40e13a83e703d6d322e3a7d4c0b92cfbdf6790,
     0x8ecd48dce0d372f4e18c2147f1f60094cd5ddd270555b392ca0b327f26cebeb3,
     0x1acaa8497f129614f11ffee37f9593dca7d15289980e08ddbdbd2336336bfcd7,
     0x1df09f8b634da9c9520065d931140845aa9825ef1e8c4f79ad57246b12e920eb,
-    0x6e502ed2793f8429cc36b9497933e8bb771f60a037d2e23fa702a5f1ad44220b,
-    0x2869f91a5493f2595c389d55e4e5db00b8e89b5d382fc23eb83eae9d1a96e893,
-    0x5d81dbb6fe3f62458b2c2c06500c5eeb00864ba24b9aa0c2b549758ea98c7674,
-    0x5fa212890ae2f560ad0d022e779610b982c1f969fb50632863ce8ac015dde32a,
-    0xd41e89fdb671b1ca21617fd4c57b25633f027d25e6eb9cec3257e6b7bb97e826,
-    0x91ae0db0a623762cb43d235cb8dd94e457cebd413d53b991e23630d879b8293e,
-    0x1009df4bd145e2407cecf743ca9af71af1d5bf6439e585f5afe58b5780923220,
+    0x2b161c7e55d9e48664dbdd2fac5c8c1a8b4b4a2d6aa36da9dbc0218e17a3f18b,
+    0x6e77407b89b20260b57329341ffbd73f0dba77cd6cb3885fd77f31c8baf30943,
+    0x4f8c592bbcd26ec4354fd948136b9266b5f7a1fa8009fb10a0cf3a2f9b8b2d48,
+    0x360b54dba025bd223c2b5e89489b288bb641c41c138e3ba5185cb88e50135e37,
+    0x91042cf5d65692ca2b23a014f7ddc0cbc7d59345ac87377224e425c429b20a1d,
+    0x9659dba76145ab9f00e979c94a0e85a5e8158a5fcbcb4b3d8b3f7861559a8f0b,
+    0xbde9ca12efc3a7fc73cd89be2f9a9651ce87b33d6ef7f47ca7caf566c49f2c64,
 ]
 # The verifier's runtime code hash with its 15 part addresses zeroed.
-VERIFIER_HASH: constant(bytes32) = 0x2397c1e03734fc2b78422c283eb6e958987459177b66ea5f6a4f40a0b5dc88da
-SIZE: constant(uint256) = 6212
+VERIFIER_HASH: constant(bytes32) = 0xd7abb66bf0e928b2010e1b24d789de3335a062bc9b00c34524a9f0cc13fc7b28
+SIZE: constant(uint256) = 7267
 
 VERIFIER: public(immutable(address))
 
@@ -62,28 +62,38 @@ def __init__(verifier: address, parts: address[15]):
         assert parts[i].codehash == PART_HASH[i], "part code"
     assert verifier.codesize == SIZE, "verifier size"
     code: Bytes[SIZE] = slice(verifier.code, 0, SIZE)
-    assert extract32(code, 168) == convert(parts[0], bytes32), "part 0"
-    assert extract32(code, 205) == convert(parts[1], bytes32), "part 1"
-    assert extract32(code, 247) == convert(parts[2], bytes32), "part 2"
-    assert extract32(code, 289) == convert(parts[3], bytes32), "part 3"
-    assert extract32(code, 331) == convert(parts[4], bytes32), "part 4"
-    assert extract32(code, 373) == convert(parts[5], bytes32), "part 5"
-    assert extract32(code, 415) == convert(parts[6], bytes32), "part 6"
-    assert extract32(code, 457) == convert(parts[7], bytes32), "part 7"
-    assert extract32(code, 499) == convert(parts[8], bytes32), "part 8"
-    assert extract32(code, 540) == convert(parts[9], bytes32), "part 9"
-    assert extract32(code, 581) == convert(parts[10], bytes32), "part 10"
-    assert extract32(code, 622) == convert(parts[11], bytes32), "part 11"
-    assert extract32(code, 663) == convert(parts[12], bytes32), "part 12"
-    assert extract32(code, 706) == convert(parts[13], bytes32), "part 13"
-    assert extract32(code, 749) == convert(parts[14], bytes32), "part 14"
-    assert keccak256(concat(slice(code, 0, 168), empty(bytes32), slice(code, 200, 5), empty(bytes32), slice(code, 237, 10), empty(bytes32), slice(code, 279, 10), empty(bytes32), slice(code, 321, 10), empty(bytes32), slice(code, 363, 10), empty(bytes32), slice(code, 405, 10), empty(bytes32), slice(code, 447, 10), empty(bytes32), slice(code, 489, 10), empty(bytes32), slice(code, 531, 9), empty(bytes32), slice(code, 572, 9), empty(bytes32), slice(code, 613, 9), empty(bytes32), slice(code, 654, 9), empty(bytes32), slice(code, 695, 11), empty(bytes32), slice(code, 738, 11), empty(bytes32), slice(code, 781, 5431))) == VERIFIER_HASH, "verifier code"
+    assert extract32(code, 211) == convert(parts[0], bytes32), "part 0"
+    assert extract32(code, 273) == convert(parts[1], bytes32), "part 1"
+    assert extract32(code, 335) == convert(parts[2], bytes32), "part 2"
+    assert extract32(code, 396) == convert(parts[3], bytes32), "part 3"
+    assert extract32(code, 457) == convert(parts[4], bytes32), "part 4"
+    assert extract32(code, 518) == convert(parts[5], bytes32), "part 5"
+    assert extract32(code, 580) == convert(parts[6], bytes32), "part 6"
+    assert extract32(code, 643) == convert(parts[7], bytes32), "part 7"
+    assert extract32(code, 700) == convert(parts[8], bytes32), "part 8"
+    assert extract32(code, 761) == convert(parts[9], bytes32), "part 9"
+    assert extract32(code, 822) == convert(parts[10], bytes32), "part 10"
+    assert extract32(code, 883) == convert(parts[11], bytes32), "part 11"
+    assert extract32(code, 950) == convert(parts[12], bytes32), "part 12"
+    assert extract32(code, 1013) == convert(parts[13], bytes32), "part 13"
+    assert extract32(code, 1076) == convert(parts[14], bytes32), "part 14"
+    assert keccak256(concat(slice(code, 0, 211), empty(bytes32), slice(code, 243, 30), empty(bytes32), slice(code, 305, 30), empty(bytes32), slice(code, 367, 29), empty(bytes32), slice(code, 428, 29), empty(bytes32), slice(code, 489, 29), empty(bytes32), slice(code, 550, 30), empty(bytes32), slice(code, 612, 31), empty(bytes32), slice(code, 675, 25), empty(bytes32), slice(code, 732, 29), empty(bytes32), slice(code, 793, 29), empty(bytes32), slice(code, 854, 29), empty(bytes32), slice(code, 915, 35), empty(bytes32), slice(code, 982, 31), empty(bytes32), slice(code, 1045, 31), empty(bytes32), slice(code, 1108, 6159))) == VERIFIER_HASH, "verifier code"
     VERIFIER = verifier
 
 
 @external
 @view
 def verify(proof: Bytes[70000], words: uint256[80]) -> bool:
+    # One calldata for one proof: the canonical encoding only, the proof at
+    # offset 2592, padded with zeros to a word, nothing after it.
+    # The decoder alone ignores the padding and any trailing bytes.
+    n: uint256 = len(proof)
+    pad: uint256 = (32 - n % 32) % 32
+    assert len(msg.data) == 2628 + n + pad, "calldata length"
+    assert convert(slice(msg.data, 4, 32), uint256) == 2592, "proof offset"
+    if pad != 0:
+        last: uint256 = convert(slice(msg.data, len(msg.data) - 32, 32), uint256)
+        assert last % (1 << (8 * pad)) == 0, "proof padding"
     # Through the interface: GAS is read directly before the STATICCALL, as an
     # ERC-4337 validation requires (ERC-7562, OP-012), and a reply that is
     # not one ABI bool reverts.

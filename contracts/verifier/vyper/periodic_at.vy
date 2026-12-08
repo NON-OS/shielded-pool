@@ -20,7 +20,7 @@ def periodic(z: uint256[3]) -> uint256[42]:
     y0: uint256 = z[0]
     y1: uint256 = z[1]
     y2: uint256 = z[2]
-    for _: uint256 in range(6):
+    for _: uint256 in range(5):
         y0, y1, y2 = f3.mul3(y0, y1, y2, y0, y1, y2)
     x0: uint256 = 0
     x1: uint256 = 0

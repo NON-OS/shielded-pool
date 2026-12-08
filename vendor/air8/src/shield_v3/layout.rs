@@ -10,9 +10,12 @@
 //! R_old and B from the subtree root to R′, on the same siblings and bits.
 
 pub use crate::shield::layout::{
-    input_row, output_row, ACC, BIT, BLOCK, CMI, COLUMNS, DUMMY, LANE, LOG_ROWS, NK, RACC, RBIT,
-    REGISTERS, V, VALUES, VALUE_LIMIT, W, WT,
+    input_row, output_row, ACC, BIT, BLOCK, CMI, COLUMNS, DUMMY, LANE, NK, RACC, RBIT, REGISTERS,
+    V, VALUES, VALUE_LIMIT, W, WT,
 };
+
+/// The trace: 2^12 rows, 128 blocks of 32.
+pub const LOG_ROWS: u32 = 12;
 
 /// The schedule, by block. Both lanes spend their input over `SPEND`
 /// blocks: nk, pk, the three cm absorptions, 32 levels, nf's three.

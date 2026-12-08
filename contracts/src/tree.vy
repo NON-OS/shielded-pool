@@ -14,7 +14,7 @@
 """
 
 # The height of the note tree: its leaves are 2**DEPTH.
-DEPTH: constant(uint256) = 32
+DEPTH: constant(uint256) = 26
 # The height of the subtree each transfer inserts: 8 leaves.
 SUB_HEIGHT: constant(uint256) = 3
 # Subtrees in the tree: every subtree index, and so every transfer count, is

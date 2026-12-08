@@ -66,11 +66,11 @@ never waits on it.
 
 | Measure | Value |
 |---|---|
-| median, p99, min, max over 20 proofs | 727.0 ms, 855.3 ms, 655.6 ms, 855.3 ms |
-| peak resident memory | 438.9 MB (438,860 kB) |
-| proof size | 54,844 bytes (the last run; it varies by a few hundred bytes with the entropy) |
+| median, p99, min, max over 20 proofs | 445.5 ms, 677.8 ms, 366.7 ms, 677.8 ms |
+| peak resident memory | 219.7 MB (219,652 kB) |
+| proof size | 51,551 bytes (the last run; it varies by a few hundred bytes with the entropy) |
 
-`cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz with AVX-512, 4 threads, 16 GB.
+`cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz with AVX-512, 4 threads, 16 GB (a cloud container), at tree depth 26.
 
 ## Gasless submission
 

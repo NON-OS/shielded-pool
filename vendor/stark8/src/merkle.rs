@@ -39,6 +39,16 @@ pub fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
     crate::keccak::keccak256_many(&refs)
 }
 
+/// `leaf` of each salted row `salts[k] ‖ row(k)`, eight a permutation, each
+/// value absorbed straight from the row: a big-endian value is the lane its
+/// bytes reversed.
+pub fn salted_leaves<'a>(salts: &[[Fp; 2]], width: usize, row: &dyn Fn(usize) -> &'a [Fp]) -> Vec<Digest> {
+    crate::keccak::keccak256_lanes_many(salts.len(), width + 2, |m, w| {
+        let v = if w < 2 { salts[m][w] } else { row(m)[w - 2] };
+        v.value().swap_bytes()
+    })
+}
+
 /// `node` of each run of `w` children, eight a permutation.
 pub fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
     let bytes: Vec<&[u8]> = children.chunks(w).map(|g| g.as_flattened()).collect();

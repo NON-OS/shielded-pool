@@ -6,13 +6,13 @@
 //!
 //! Each lane spends one input: nk, pk, the owner tag t = compress(pk, [r0,
 //! r1, r2, T]), the commitment compress(t, [v, a0, a1, a2 + CM 2^48]), a
-//! 32-level path, nf. Then A commits outputs
+//! 26-level path, nf. Then A commits outputs
 //! 0 and 1 and B output 2; the lanes build the 8-leaf subtree [q0, q1, q2,
 //! q3, o0, o1, o2, 0] and walk the insert, A from the empty slot to R_old
 //! and B from the subtree root to R′.
 
-/// Rows: 2^12, 128 blocks, of which `BLOCKS` are used.
-pub const LOG_ROWS: u32 = 12;
+/// Rows: 2^11, 64 blocks, of which `BLOCKS` (63) are used.
+pub const LOG_ROWS: u32 = 11;
 pub const BLOCK: usize = 32;
 
 /// Lane A's and lane B's state, eight columns each.
@@ -73,22 +73,23 @@ pub const T_BLOCK: usize = 2;
 /// The commitment: one compression of (t ‖ v, a0, a1, a2 + CM · 2^48).
 pub const CM_BLOCK: usize = 3;
 pub const PATH_BLOCK: usize = 4;
-pub const DEPTH: usize = 32;
+/// The note tree: 2^26 leaves.
+pub const DEPTH: usize = 26;
 pub const NF_BLOCK: usize = PATH_BLOCK + DEPTH;
 pub const SPEND: usize = NF_BLOCK + 3;
 /// Output commitments, one block each: A's outputs 0 and 1, B's output 2.
 pub const OUT_BLOCKS: [usize; 3] = [SPEND, SPEND + 1, SPEND];
-/// The subtree, five blocks from here (`insert`).
-pub const SUB_BLOCK: usize = SPEND + 2;
+/// The subtree, five blocks from here, the first beside output 1 (`insert`).
+pub const SUB_BLOCK: usize = SPEND + 1;
 pub const SUB_HEIGHT: usize = 3;
-/// The insert: 29 levels above the subtree, A and B together.
+/// The insert: 23 levels above the subtree, A and B together.
 pub const INSERT_BLOCK: usize = SUB_BLOCK + 5;
 pub const INSERT_DEPTH: usize = DEPTH - SUB_HEIGHT;
 pub const BLOCKS: usize = INSERT_BLOCK + INSERT_DEPTH;
 /// Queue leaves a transfer inserts.
 pub const QUEUE: usize = 4;
-/// The four columns that carry the subtree's left half across two blocks:
-/// the accumulators, which hold between load rows and are free here.
+/// The four columns that carry one subtree node across a block: the
+/// accumulators, which hold between load rows and are free here.
 pub const CARRY: [usize; 4] = [ACC[0], WT[0], ACC[1], WT[1]];
 /// The range-check segments that bound each input's position: 64 rows each,
 /// inside the blocks where the input's accumulator holds its position.
@@ -114,6 +115,17 @@ pub mod public {
     pub const ASSET_BITS: [u32; 3] = [56, 56, 48];
     pub const Q: [usize; 4] = [64, 68, 72, 76];
     pub const WORDS: usize = 80;
+}
+
+/// The rows a transfer proof under `queries` takes: 2^LOG_ROWS, or more when
+/// the schedule and the 2 queries + 2 random rows at the end, with the last
+/// real row before them, do not fit.
+pub const fn log_rows_for(queries: usize) -> u32 {
+    let mut log = LOG_ROWS;
+    while BLOCKS * BLOCK + 2 * queries + 3 > 1 << log {
+        log += 1;
+    }
+    log
 }
 
 const _: () = assert!((NF_BLOCK * BLOCK).is_multiple_of(64) && BLOCKS <= 1 << (LOG_ROWS - 5));

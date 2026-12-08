@@ -23,6 +23,9 @@ impl Hash for Keccak {
     fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
         crate::merkle::leaves(rows)
     }
+    fn salted_leaves<'a>(salts: &[[Fp; 2]], width: usize, row: &dyn Fn(usize) -> &'a [Fp]) -> Vec<Digest> {
+        crate::merkle::salted_leaves(salts, width, row)
+    }
     fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
         crate::merkle::nodes(children, w)
     }
@@ -50,6 +53,9 @@ impl Hash for Keccak25 {
     }
     fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
         crate::merkle::leaves(rows).into_iter().map(cut).collect()
+    }
+    fn salted_leaves<'a>(salts: &[[Fp; 2]], width: usize, row: &dyn Fn(usize) -> &'a [Fp]) -> Vec<Digest> {
+        crate::merkle::salted_leaves(salts, width, row).into_iter().map(cut).collect()
     }
     fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
         crate::merkle::nodes(children, w).into_iter().map(cut).collect()

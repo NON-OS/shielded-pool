@@ -1,9 +1,9 @@
 width 51
 chunks 8
 queries 23
-log_l 19
+log_l 18
 folds 2
-last 64
+last 32
 log_arity 1
 log_blowup 7
 query_grind 20
@@ -11,7 +11,8 @@ commit_grind 20
 deep_grind 20
 final_log 6
 words 80
-sets 38
-rules 245
+sets 37
+rules 251
 fee_at 44
 asset_at 48
+depth 26

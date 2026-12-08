@@ -2,7 +2,7 @@
 //! The owner tag and the commitment as one compression each: their inputs
 //! are kept apart by lane 7, a commitment's input reads back as one value
 //! and one asset, the asset's top limb is bounded where it enters lane 7,
-//! and a membership path is exactly 32 levels from the commitment to R_mem.
+//! and a membership path is exactly DEPTH levels from the commitment to R_mem.
 
 use air8::shield::air::TransferAir;
 use air8::shield::expr::E;
@@ -108,8 +108,8 @@ fn the_top_limb_is_bounded_where_it_enters_lane_7() {
 }
 
 #[test]
-fn every_membership_path_is_32_levels_from_the_commitment_to_r_mem() {
-    assert_eq!(DEPTH, 32);
+fn every_membership_path_is_depth_levels_from_the_commitment_to_r_mem() {
+    assert_eq!(DEPTH, 26);
     assert_eq!(
         PATH_BLOCK,
         CM_BLOCK + 1,
@@ -132,7 +132,7 @@ fn every_membership_path_is_32_levels_from_the_commitment_to_r_mem() {
             assert_eq!(
                 r,
                 &vec![output_row(PATH_BLOCK + DEPTH - 1)],
-                "lane {lane}: R_mem at level 32 only"
+                "lane {lane}: R_mem at the last level only"
             );
         }
     }
@@ -172,4 +172,36 @@ fn the_compiled_rules_evaluate_as_the_rules() {
         let want3: Vec<Fp3> = exprs.iter().map(|e| e.eval(&c3, &n3)).collect();
         assert_eq!(got3, want3);
     }
+}
+
+/// One tree depth everywhere: the circuit, the Python reference and the
+/// pinned shape every verifier and the pool read.
+#[test]
+fn the_depth_is_one_number_everywhere() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
+    let py = std::fs::read_to_string(format!("{root}/ref/transfer_layout.py")).expect("ref layout");
+    let line = py
+        .lines()
+        .find(|l| l.starts_with("NK_BLOCK, PK_BLOCK, T_BLOCK, CM_BLOCK, PATH_BLOCK, DEPTH"))
+        .expect("the depth line");
+    let ref_depth: usize = line
+        .rsplit(',')
+        .next()
+        .expect("a value")
+        .trim()
+        .parse()
+        .expect("a number");
+    assert_eq!(ref_depth, DEPTH, "ref/transfer_layout.py");
+    let shape = std::fs::read_to_string(format!("{root}/spec/t1/shape.txt")).expect("shape");
+    let pinned: usize = shape
+        .lines()
+        .find_map(|l| l.strip_prefix("depth "))
+        .expect("a depth line")
+        .parse()
+        .expect("a number");
+    assert_eq!(pinned, DEPTH, "spec/t1/shape.txt");
+    assert_eq!(
+        air8::shield::layout::INSERT_DEPTH,
+        DEPTH - air8::shield::layout::SUB_HEIGHT
+    );
 }

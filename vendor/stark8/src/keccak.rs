@@ -4,7 +4,7 @@
 //! Merkle node, the transcript, and the proof-of-work, so the final layer is
 //! checked on chain with the EVM's own opcode.
 
-const RC: [u64; 24] = [
+pub(crate) const RC: [u64; 24] = [
     0x0000000000000001,
     0x0000000000008082,
     0x800000000000808A,
@@ -350,9 +350,9 @@ unsafe fn rounds_avx2(s: &mut [[u64; WAYS]; 25]) {
     }
 }
 
-/// `permute` on `WAYS` states at once, with AVX-512 or AVX2 when the
-/// processor has it (`simd::level`, checked at run time), and portable code
-/// otherwise.
+/// `permute` on `WAYS` states at once: AVX-512 or AVX2 on x86_64, FEAT_SHA3 or NEON on aarch64
+/// (checked at run time, `simd::level`), portable code otherwise; SIMD128 in a wasm32 build with it.
+#[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
 pub fn permute_many(s: &mut [[u64; WAYS]; 25]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
@@ -366,14 +366,27 @@ pub fn permute_many(s: &mut [[u64; WAYS]; 25]) {
             return unsafe { rounds_avx2(s) };
         }
     }
+    #[cfg(all(feature = "std", target_arch = "aarch64"))]
+    {
+        let level = crate::simd::level();
+        if level == 2 {
+            // SAFETY: level 2 on aarch64 means the processor has FEAT_SHA3,
+            // and NEON with it.
+            return unsafe { crate::keccak_neon::rounds_sha3(s) };
+        }
+        if level == 1 {
+            // SAFETY: level 1 or above on aarch64 means the processor has NEON.
+            return unsafe { crate::keccak_neon::rounds_neon(s) };
+        }
+    }
     for j in 0..WAYS {
         let mut one: [u64; 25] = core::array::from_fn(|i| s[i][j]);
         permute(&mut one);
-        for (i, v) in one.iter().enumerate() {
-            s[i][j] = *v;
-        }
+        (0..25).for_each(|i| s[i][j] = one[i]);
     }
 }
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+pub use crate::keccak_wasm::rounds_simd128 as permute_many;
 
 /// An absorbing Keccak-256 sponge.
 #[derive(Clone, Default)]
@@ -466,6 +479,54 @@ pub fn keccak256_many(msgs: &[&[u8]]) -> alloc::vec::Vec<[u8; 32]> {
     out
 }
 
+/// Keccak-256 of `count` messages of `words` 8-byte words each, word w of
+/// message m given as the lane it is absorbed as (`lane(m, w)`, its bytes
+/// little-endian), eight messages a permutation; a last group short of eight
+/// one at a time. No message is laid out in memory.
+pub fn keccak256_lanes_many(
+    count: usize,
+    words: usize,
+    lane: impl Fn(usize, usize) -> u64,
+) -> alloc::vec::Vec<[u8; 32]> {
+    const R: usize = RATE / 8;
+    let mut out = alloc::vec::Vec::with_capacity(count);
+    let full = count / WAYS * WAYS;
+    for base in (0..full).step_by(WAYS) {
+        let mut s = [[0u64; WAYS]; 25];
+        let mut w = 0;
+        while words - w >= R {
+            for (i, row) in s.iter_mut().take(R).enumerate() {
+                for (j, x) in row.iter_mut().enumerate() {
+                    *x ^= lane(base + j, w + i);
+                }
+            }
+            permute_many(&mut s);
+            w += R;
+        }
+        let rest = words - w;
+        for (i, row) in s.iter_mut().take(rest).enumerate() {
+            for (j, x) in row.iter_mut().enumerate() {
+                *x ^= lane(base + j, w + i);
+            }
+        }
+        s[rest] = core::array::from_fn(|j| s[rest][j] ^ 0x01);
+        s[R - 1] = core::array::from_fn(|j| s[R - 1][j] ^ (0x80u64 << 56));
+        permute_many(&mut s);
+        for j in 0..WAYS {
+            let mut d = [0u8; 32];
+            for i in 0..4 {
+                d[8 * i..8 * i + 8].copy_from_slice(&s[i][j].to_le_bytes());
+            }
+            out.push(d);
+        }
+    }
+    for m in full..count {
+        let bytes: alloc::vec::Vec<u8> = (0..words).flat_map(|w| lane(m, w).to_le_bytes()).collect();
+        out.push(keccak256(&bytes));
+    }
+    out
+}
+
 /// Keccak-256 of `data`.
 pub fn keccak256(data: &[u8]) -> [u8; 32] {
     let mut k = Keccak::default();
@@ -519,6 +580,21 @@ mod tests {
                     // SAFETY: the processor has AVX2.
                     unsafe { rounds_avx2(&mut got) };
                     assert_eq!(got, want, "AVX2");
+                }
+            }
+            #[cfg(target_arch = "aarch64")]
+            {
+                if std::arch::is_aarch64_feature_detected!("sha3") {
+                    let mut got = states(seed);
+                    // SAFETY: the processor has FEAT_SHA3.
+                    unsafe { crate::keccak_neon::rounds_sha3(&mut got) };
+                    assert_eq!(got, want, "SHA3");
+                }
+                if std::arch::is_aarch64_feature_detected!("neon") {
+                    let mut got = states(seed);
+                    // SAFETY: the processor has NEON.
+                    unsafe { crate::keccak_neon::rounds_neon(&mut got) };
+                    assert_eq!(got, want, "NEON");
                 }
             }
         }

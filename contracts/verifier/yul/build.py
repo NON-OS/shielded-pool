@@ -21,6 +21,9 @@ import solcx
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "t1_yul.json")
 SOLC = "0.8.28"
+# The optimizer runs NON-OS/STARKs compiles the parts with (evm/tests/evm.py):
+# the code tuned for call gas, not size. entry.vy pins the hashes of that code.
+RUNS = 1_000_000
 # Each part in the order of the verifier: (contract, via-IR, optimizer). T1Replay
 # is carried by T1Deep, which holds both.
 PARTS = ([("T1Replay", False, True), ("T1Merkle", True, True), ("T1Deep", False, True), ("T1Fri", False, True),
@@ -32,7 +35,7 @@ SHARED = {"T1Replay": "T1Deep"}
 
 def creation(name, via_ir, optimize):
     solcx.install_solc(SOLC)
-    extra = {"optimize": True, "optimize_runs": 200} if optimize else {}
+    extra = {"optimize": True, "optimize_runs": RUNS} if optimize else {}
     out = solcx.compile_files([os.path.join(HERE, "src", f"{name}.sol")], output_values=["bin"], solc_version=SOLC,
                               via_ir=via_ir, base_path=HERE, allow_paths=[HERE], **extra)
     return out[next(k for k in out if k.endswith(":" + name))]["bin"]

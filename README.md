@@ -26,16 +26,16 @@ pinned by code hash.
 
 | Path | Gas, steady state | First writes | Command |
 |---|---|---|---|
-| transfer, whole transaction | 2,506,795 | 2,551,695 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| the execution of the pool per transfer, verifier excluded | 125,075 | 169,975 | same |
-| gasless withdrawal, whole `handleOps` | | 2,804,583 | `pytest -s contracts/test/test_account_real.py` |
+| transfer, whole transaction | 2,328,036 | 2,372,936 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| the execution of the pool per transfer, verifier excluded | 124,823 | 169,723 | same |
+| gasless withdrawal, whole `handleOps` | | 2,593,173 | `pytest -s contracts/test/test_account_real.py` |
 | `pay` in ETH, execution | 54,896 | 89,096 | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
-| proving one transfer, 4 threads, median and p99 | 0.73 s, 0.86 s | | `cargo run --release --example prove_bench -- 20` |
+| proving one transfer, 4 threads, median and p99 | 0.45 s, 0.68 s | | `cargo run --release --example prove_bench -- 20` |
 
 The steady state is a transfer on a pool in use: its root ring slot already written and its
 payee an existing account; a `pay` in steady state is any after the first of the pool. The
 first writes column is the real fixture as it is, each of those written for the first time.
-Nearly all of a transfer is the verifier and the calldata of its proof, 55,244 bytes for the
+Nearly all of a transfer is the verifier and the calldata of its proof, 52,551 bytes for the
 real settlement ([docs/gas.md](docs/gas.md)).
 
 ## Build, test, reproduce

@@ -19,6 +19,18 @@ pub const FORMAT8: Params = Params {
     log_arity: 1,
 };
 
+/// The T1 transfer set: rate 2^-7, 23 queries, every grind 20 bits, a final
+/// layer of degree below 64; 100.24 proven bits (`lean/Shield/T1.lean`).
+pub const T1: Params = Params {
+    log_blowup: 7,
+    queries: 23,
+    query_grind: 20,
+    commit_grind: 20,
+    deep_grind: 20,
+    final_log: 6,
+    log_arity: 1,
+};
+
 /// The largest trace: 2^19 rows.
 pub const MAX_LOG_ROWS: u32 = 19;
 /// The largest commitment and FRI domain: 2^22 points.
