@@ -41,4 +41,6 @@ figures come from.
   and after (`3df7b3a`). `vendor/nonos_hd` named by its source, kernel-full `90efe0f4ac` with the
   R22 change in six files (`73a588e`).
 - Gates: `ci/vendor_digests.py`, every vendored file at the SHA-256 of its upstream commit
-  (`9f39b1a`), and `ci/line_ratchet.py`, no Rust source over 125 lines grows (`70ded74`).
+  (`9f39b1a`), `ci/line_ratchet.py`, no Rust source over 125 lines grows (`70ded74`), and
+  `ci/pytest_files.py`, the pool suite one pytest process a file under a 6 GiB cap, the peak of
+  each printed (`f582d0f`): 294 tests, the largest file 5,027 MiB.

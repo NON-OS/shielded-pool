@@ -41,7 +41,7 @@ core tests hold it to each byte for byte, and the pool tests to the same values.
 
 | Workflow | Runs |
 |---|---|
-| `contracts.yml` | the pinned Vyper, every suite in `contracts/test` |
+| `contracts.yml` | the pinned Vyper, every suite in `contracts/test`, one pytest process a file under a 6 GiB resident cap (`ci/pytest_files.py`) |
 | `core.yml` | `cargo fmt --check`, the line ratchet (`ci/line_ratchet.py`), the vendored file digests (`ci/vendor_digests.py`), `cargo clippy -- -D warnings`, `cargo test --release`; the timing job (`ci/ct_check.py`, `ci/ct_build.py` and the other timing checks) |
 | `formal.yml` | the Lean model, with no `sorry` and only the standard Lean axioms |
 | `privilege.yml` | the no-privilege and reentrancy checks of the pool |
