@@ -9,37 +9,14 @@ use super::{compose, deep, domains_of, draw_z, powers, rows, start, zk, Params, 
 use crate::air::Air;
 use crate::fp::Fp;
 use crate::fp3::Fp3;
-use crate::hash::{Challenger, Hash, Keccak};
+use crate::hash::{Challenger, Hash};
 use crate::ntt::intt;
 use alloc::vec::Vec;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProveError {
-    /// The trace's shape, or the AIR's, is outside what format 8 admits.
-    Shape,
-    /// The trace breaks a constraint.
-    Unsatisfied,
-}
-
-fn eval3(c: &[Fp3], x: Fp3) -> Fp3 {
-    c.iter().rev().fold(Fp3::ZERO, |acc, &a| acc * x + a)
-}
-
-/// A base column at an Fp3 point, with no lifted copy of it.
-fn eval_base(c: &[Fp], x: Fp3) -> Fp3 {
-    c.iter().rev().fold(Fp3::ZERO, |acc, &a| acc * x + Fp3::from_base(a))
-}
-
-/// Prove that `trace` satisfies `air`. Its last `2q + 2` rows are replaced by
-/// randomness drawn from `entropy`; the AIR leaves them unconstrained.
-pub fn prove<A: Air>(
-    air: &A,
-    trace: &[Vec<Fp>],
-    p: &Params,
-    entropy: &[u8],
-) -> Result<Proof, ProveError> {
-    prove_with::<Keccak, A>(air, trace, p, entropy)
-}
+#[path = "prove_parts.rs"]
+mod parts;
+use parts::{eval3, eval_base};
+pub use parts::{prove, Phase, ProveError};
 
 /// `prove` under another commitment and transcript hash.
 pub fn prove_with<H: Hash, A: Air>(
@@ -48,6 +25,19 @@ pub fn prove_with<H: Hash, A: Air>(
     p: &Params,
     entropy: &[u8],
 ) -> Result<Proof, ProveError> {
+    prove_with_progress::<H, A>(air, trace, p, entropy, &mut |_| true)
+}
+
+/// `prove_with`, calling `at` as each phase ends; `at` returning false
+/// stops the proof with `Cancelled`. The proof bytes do not depend on `at`.
+pub fn prove_with_progress<H: Hash, A: Air>(
+    air: &A,
+    trace: &[Vec<Fp>],
+    p: &Params,
+    entropy: &[u8],
+    at: &mut dyn FnMut(Phase) -> bool,
+) -> Result<Proof, ProveError> {
+    let mut go = |ph| if at(ph) { Ok(()) } else { Err(ProveError::Cancelled) };
     let d = domains_of(air, p).ok_or(ProveError::Shape)?;
     if trace.len() != air.width() || trace.iter().any(|c| c.len() != d.n()) {
         return Err(ProveError::Shape);
@@ -64,9 +54,11 @@ pub fn prove_with<H: Hash, A: Air>(
     let trace_lde = Wiped(rows::extend(&coeffs, &d));
     let trace_tree = rows::commit::<H>(&trace_lde, &d, p.log_arity, &salts, TRACE);
     t.absorb_digest(&trace_tree.root());
+    go(Phase::Trace)?;
     let count = air.constraints() + air.row_constraints().len() + air.boundaries().len();
     let alpha = powers(t.draw_fp3(), count);
     let h = Wiped(compose::quotient(air, &coeffs, &trace_lde, &d, &alpha).ok_or(ProveError::Unsatisfied)?);
+    go(Phase::Compose)?;
     let chunks = Wiped(zk::masked_chunks(&h, d.chunks, d.stride, d.n() - d.stride, &mut rng));
     let mask = Wiped(rng.poly3(d.n()));
     let mut comp = Wiped(compose::as_base_columns(&chunks));
@@ -74,6 +66,7 @@ pub fn prove_with<H: Hash, A: Air>(
     let comp_lde = Wiped(rows::extend(&comp, &d));
     let comp_tree = rows::commit::<H>(&comp_lde, &d, p.log_arity, &salts, COMP);
     t.absorb_digest(&comp_tree.root());
+    go(Phase::Commit)?;
 
     let z = draw_z(&mut t, &d);
     let gz = z.scale(d.g());
@@ -96,7 +89,9 @@ pub fn prove_with<H: Hash, A: Air>(
         gammas: &gammas,
     };
     let layer0 = deep::over_l(&claims, &trace_lde, &comp_lde, &d);
+    go(Phase::Deep)?;
     let (fri, positions) = crate::fri::prove_with::<H>(layer0, SHIFT, &p.fri(&d), &mut t, &salts);
+    go(Phase::Fri)?;
     let trace_rows = positions
         .iter()
         .map(|&i| rows::open(&trace_lde, &trace_tree, i, &salts, TRACE))
@@ -105,6 +100,7 @@ pub fn prove_with<H: Hash, A: Air>(
         .iter()
         .map(|&i| rows::open(&comp_lde, &comp_tree, i, &salts, COMP))
         .collect();
+    go(Phase::Queries)?;
     let proof = Proof {
         trace_root: trace_tree.root(),
         comp_root: comp_tree.root(),

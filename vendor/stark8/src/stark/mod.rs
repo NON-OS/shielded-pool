@@ -23,7 +23,7 @@ pub mod zk;
 
 pub(crate) use caps::domains_of;
 pub use caps::{FORMAT8, T1};
-pub use prove::{prove, prove_with, ProveError};
+pub use prove::{prove, prove_with, prove_with_progress, Phase, ProveError};
 pub use verify::{verify, verify_with, Refusal};
 
 use crate::air::Air;

@@ -35,7 +35,7 @@
 203 vendor/stark8/src/merkle.rs
 141 vendor/stark8/src/ntt.rs
 135 vendor/stark8/src/poseidon2/constants.rs
-278 vendor/stark8/src/simd.rs
+243 vendor/stark8/src/simd.rs
 183 vendor/stark8/src/stark/compose.rs
 164 vendor/stark8/src/stark/deep.rs
 163 vendor/stark8/src/stark/mod.rs
