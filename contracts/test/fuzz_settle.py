@@ -15,7 +15,13 @@ as the EntryPoint; each must return SIG_VALIDATION_FAILED (1) and leave the
 ring, the nullifiers and the balances as they were, and the real operation,
 every hundred cases, must return 0.
 
-    python3 contracts/test/fuzz_settle.py [count] [seed]"""
+    python3 contracts/test/fuzz_settle.py [count] [seed] [settle|self_insert|deposit]
+
+The third argument picks the settlement vector: vectors/settle (two
+payments, on a placed pool), vectors/self_insert (one payment of an
+empty pool, inserted and spent by the transfer that names it) or
+vectors/deposit (the settlement with 100 units in, sent by its
+counterparty with the amount and 0.3% on top)."""
 
 import os
 import random
@@ -49,21 +55,30 @@ def mutate(cls, b, rng):
 def main():
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
     rng = random.Random(sys.argv[2] if len(sys.argv) > 2 else "settle")
-    fx, proof = tv.load_fixture(tv.FIX)
+    vector = sys.argv[3] if len(sys.argv) > 3 else "settle"
+    fx, proof = tv.load_fixture(os.path.join(tv.HERE, "vectors", vector))
     boa.env.evm.patch.chain_id = fx["chain_id"]
     entry = tv.verifier()
     yul = str(entry.VERIFIER()).lower()
     pool, _ = K.deploy(verifier=entry, override_address="0x" + fx["pool"])
-    tv.place(pool, fx)
+    if fx["count"] > 0:
+        tv.place(pool, fx)
     boa.env.set_balance(boa.env.eoa, 10**24)
     for p in fx["pays"]:
         pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+    K.new_tx()
+    idx = list(range(len(fx["pays"])))
     raw, payee, call = tv.record(fx), "0x" + fx["payee"], K.call(proof, fx["words"])
+    # A deposit is sent by its counterparty with the amount and 0.3% on top.
+    units = sr.decode(raw)["amount_in"]
+    who = "0x" + sr.decode(raw)["counterparty"].hex() if units else boa.env.eoa
+    boa.env.set_balance(who, 10**24)
+    pay = {"sender": who, "value": K.gross(units) if units else 0}
     seen, bad = {}, 0
     for k in range(count):
         if k % 100 == 0:
             with boa.env.anchor():
-                pool.settle(raw, call, payee, [0, 1])
+                pool.settle(raw, call, payee, idx, **pay)
                 ok = pool.count() == fx["count"] + 1
             seen[("valid", "settled" if ok else "NOT SETTLED")] = seen.get(("valid", "settled" if ok else "NOT SETTLED"), 0) + 1
             bad += not ok
@@ -72,7 +87,7 @@ def main():
         c = K.call(mutate(cls, proof, rng), fx["words"]) if where == "proof" else mutate(cls, call, rng)
         with boa.env.anchor():
             try:
-                pool.settle(raw, c, payee, [0, 1])
+                pool.settle(raw, c, payee, idx, **pay)
                 why = "SETTLED"
             except boa.BoaError as e:
                 # The revert reason of the frame that failed, not text of the message.
