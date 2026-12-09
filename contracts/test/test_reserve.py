@@ -17,7 +17,7 @@ import boa
 import pytest
 
 import kit as K
-from conftest import SRC, load
+from conftest import SRC, load, load_path
 from test_account import handle, user_op, withdrawal
 
 DEPTH = 8
@@ -34,7 +34,7 @@ def shallow():
         text = open(tree).read()
         assert "DEPTH: constant(uint256) = 26" in text
         open(tree, "w").write(text.replace("DEPTH: constant(uint256) = 26", f"DEPTH: constant(uint256) = {DEPTH}"))
-        pool = boa.load(os.path.join(src, "ShieldedPool.vy"), *K.pool_args(load("verifier_stub.vy")))
+        pool = load_path(os.path.join(src, "ShieldedPool.vy"), *K.pool_args(load("verifier_stub.vy")))
     boa.env.set_balance(boa.env.eoa, 10**30)
     K.settle(pool, K.record(pool, amount_in=10**6, to=bytes.fromhex(boa.env.eoa[2:])), value=K.gross(10**6))
     K.new_tx()

@@ -17,7 +17,7 @@ import boa
 import kit as K
 import ref_record as sr
 import verifiers
-from conftest import load
+from conftest import load, load_path
 
 U = sr.UNIT
 
@@ -106,18 +106,18 @@ def test_no_pool_takes_another_entry_or_verifier_code():
     """The pool checks the code hash of the entry, and the entry refuses any
     part or verifier but the pinned build, so no pool runs other code."""
     parts, v = verifiers.yul_parts()
-    entry = boa.load(verifiers.ENTRY, v, parts)
+    entry = load_path(verifiers.ENTRY, v, parts)
     args = list(K.pool_args(entry))
     args[1] = b"\x01" * 32
     with boa.reverts("entry code"):
-        boa.load(os.path.join(K.SRC, "ShieldedPool.vy"), *args)
+        load_path(os.path.join(K.SRC, "ShieldedPool.vy"), *args)
     swapped = list(parts)
     swapped[0], swapped[1] = swapped[1], swapped[0]
     with boa.reverts("part code"):
-        boa.load(verifiers.ENTRY, v, swapped)
+        load_path(verifiers.ENTRY, v, swapped)
     other = verifiers.yul_parts()[1]
     boa.env.set_code(other, boa.env.get_code(other) + b"\x00")
     with boa.reverts():
-        boa.load(verifiers.ENTRY, other, parts)
+        load_path(verifiers.ENTRY, other, parts)
     pool, _ = K.deploy(verifier=entry)
     assert pool.VERIFIER() == v == entry.VERIFIER()

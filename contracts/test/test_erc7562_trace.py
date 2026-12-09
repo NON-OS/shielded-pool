@@ -22,6 +22,7 @@ import verifiers
 from tracer import tracing
 from test_account import OP, deposit, operation, refund
 from test_verifier import load_fixture, place, record
+from conftest import load_path, load_source
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "vectors", "withdraw")
@@ -101,8 +102,8 @@ def test_a_failed_proof_returns_sig_validation_failed_within_erc7562(world):
 def test_the_tracer_catches_a_validation_that_breaks_the_rules():
     """A control: an account that reads TIMESTAMP and another contract's
     storage in its validation is reported on both counts."""
-    other = boa.loads("count: public(uint256)")
-    bad = boa.load(os.path.join(HERE, "harness", "bad_account.vy"), other.address)
+    other = load_source("count: public(uint256)")
+    bad = load_path(os.path.join(HERE, "harness", "bad_account.vy"), other.address)
     K.entry_point()
     boa.env.set_balance(boa.env.eoa, 10**20)
     boa.env.raw_call(K.ENTRY_POINT, value=10**18,

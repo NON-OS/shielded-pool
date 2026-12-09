@@ -18,7 +18,7 @@ from hypothesis import given, settings, strategies as st
 
 import kit as K
 import ref_record as sr
-from conftest import load
+from conftest import load, load_source
 
 U = sr.UNIT
 REJECT = """
@@ -95,7 +95,7 @@ def test_anyone_sends_the_fees_to_the_receiver_and_one_unit_stays():
 
 
 def test_a_refusing_receiver_stops_only_its_own_fees():
-    rejecter = boa.loads(REJECT)
+    rejecter = load_source(REJECT)
     _, pool = fresh(receiver=rejecter.address)
     K.settle(pool, K.record(pool, amount_in=10, to=me()), value=K.gross(10))
     K.new_tx()

@@ -14,6 +14,7 @@ import os
 
 import boa
 from eth_abi import encode
+from conftest import load_path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "verifier")
@@ -46,7 +47,7 @@ def yul_parts():
 def yul():
     """The pool verifier: the thin entry in front of the Yul verifier."""
     parts, v = yul_parts()
-    return boa.load(ENTRY, v, parts)
+    return load_path(ENTRY, v, parts)
 
 
 def yul_runtimes():
@@ -83,5 +84,5 @@ def instructions(code):
 
 def vyper():
     """The reference verifier in Vyper."""
-    parts = [boa.load(os.path.join(VYPER, f"{n}.vy")).address for n in VYPER_PARTS]
-    return boa.load(os.path.join(VYPER, "t1_verifier.vy"), parts)
+    parts = [load_path(os.path.join(VYPER, f"{n}.vy")).address for n in VYPER_PARTS]
+    return load_path(os.path.join(VYPER, "t1_verifier.vy"), parts)

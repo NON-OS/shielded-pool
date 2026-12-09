@@ -20,7 +20,7 @@ from eth_hash.auto import keccak
 
 import kit as K
 import ref_record as sr
-from conftest import load
+from conftest import load, load_path, load_source
 
 ANY = """
 # pragma version 0.4.3
@@ -74,7 +74,7 @@ def steady_execution(path, withdraw=False, insert=True):
     its own: the local EVM keeps an account warm from one top-level call to
     the next, and on chain the verifier is cold in every transaction."""
     nox = load("token.vy", 0)
-    pool = boa.load(path, *K.pool_args(boa.loads(ANY)))
+    pool = load_path(path, *K.pool_args(load_source(ANY)))
     boa.env.set_balance(boa.env.eoa, 10**24)
     boa.env.set_balance(pool.address, 10**24)
     boa.env.set_storage(pool.address, 1, C0)
@@ -94,7 +94,7 @@ def steady_execution(path, withdraw=False, insert=True):
 
 
 def test_pool_execution_in_total_and_by_part():
-    v = boa.loads(ANY)
+    v = load_source(ANY)
     v.verify(b"\0" * 32, [0] * 80)
     stand_in = v._computation.get_gas_used()
     full = steady_execution(build([]))

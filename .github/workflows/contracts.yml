@@ -40,6 +40,8 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r contracts/src/compiler.lock
           "$RUNNER_TEMP/venv/bin/pip" install -r contracts/test/requirements.txt
           "$RUNNER_TEMP/venv/bin/vyper" --version
+      - name: No test compiles a contract on each deploy
+        run: python3 ci/no_boa_load.py
       # One pytest process a file, each under a 2 GiB resident cap, its peak
       # printed: one process for the whole suite carries the state of each file
       # into the next.

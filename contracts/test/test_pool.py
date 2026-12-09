@@ -15,7 +15,7 @@ from eth_hash.auto import keccak
 
 import kit as K
 import ref_record as sr
-from conftest import load
+from conftest import load, load_path
 
 U = sr.UNIT
 
@@ -51,7 +51,7 @@ def test_deployment_refuses_other_pinned_code(at, reason):
     args = list(K.pool_args(load("verifier_stub.vy")))
     args[at] = b"\x01" * 32
     with boa.reverts(reason):
-        boa.load(os.path.join(K.SRC, "ShieldedPool.vy"), *args)
+        load_path(os.path.join(K.SRC, "ShieldedPool.vy"), *args)
 
 
 def test_the_empty_root_is_the_poseidon2_reference():

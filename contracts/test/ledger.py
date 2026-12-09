@@ -13,7 +13,7 @@ from hypothesis.stateful import RuleBasedStateMachine, initialize
 
 import kit as K
 import ref_record as sr
-from conftest import load
+from conftest import load, load_source
 
 U = 10**9
 ETH = bytes(20)
@@ -25,7 +25,7 @@ def __default__():
     raise "no"
 """
 NOX = load("token.vy", 0)
-REJECTER = boa.loads(REJECT)
+REJECTER = load_source(REJECT)
 
 
 class Ledger(RuleBasedStateMachine):

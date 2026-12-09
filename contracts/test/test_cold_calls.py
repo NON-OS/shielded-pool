@@ -11,6 +11,7 @@ import boa
 import kit as K
 import verifiers
 from test_verifier import VERIFY_GAS, pinned
+from conftest import load_path
 
 
 def test_a_measured_call_costs_the_same_twice():
@@ -21,7 +22,7 @@ def test_a_measured_call_costs_the_same_twice():
         c = boa.env.raw_call(v, data=K.call(proof, words), gas=VERIFY_GAS)
         assert not c.is_error and c.output == (1).to_bytes(32, "big")
         forwarded.append(c.get_gas_used())
-    entry = boa.load(verifiers.ENTRY, v, parts)
+    entry = load_path(verifiers.ENTRY, v, parts)
     through = []
     for _ in range(2):
         assert entry.verify(proof, words)

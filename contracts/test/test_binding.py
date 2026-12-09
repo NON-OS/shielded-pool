@@ -18,6 +18,7 @@ import pytest
 import kit as K
 import ref_record as sr
 import test_verifier as tv
+from conftest import load_source
 
 P = 2**64 - 2**32 + 1
 
@@ -84,7 +85,7 @@ def test_a_nullifier_reused_in_a_later_transaction(world, fx):
 
 def test_a_nullifier_reused_in_the_same_transaction(world, fx):
     _, _, pool = world
-    twice = boa.loads("""
+    twice = load_source("""
 interface Pool:
     def settle(record: Bytes[1506], call: Bytes[72756], payee: address, idx: DynArray[uint256, 4]): nonpayable
 @external

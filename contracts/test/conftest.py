@@ -26,8 +26,24 @@ def deployer(path):
     return boa.load_partial(path)
 
 
+@functools.cache
+def source_deployer(source):
+    """The contract compiled from `source`, once a process, as `deployer`."""
+    return boa.loads_partial(source)
+
+
+def load_path(path, *args, **kw):
+    """Deploys the contract at `path`, compiled once a process."""
+    return deployer(path).deploy(*args, **kw)
+
+
+def load_source(source, *args, **kw):
+    """Deploys the contract compiled from `source`, compiled once a process."""
+    return source_deployer(source).deploy(*args, **kw)
+
+
 def load(name, *args):
-    return deployer(os.path.join(HERE, "harness", name)).deploy(*args)
+    return load_path(os.path.join(HERE, "harness", name), *args)
 
 
 @pytest.fixture(autouse=True)

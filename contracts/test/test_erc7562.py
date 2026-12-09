@@ -33,6 +33,7 @@ import pytest
 import kit as K
 import verifiers
 from test_privilege import opcodes
+from conftest import load_path
 
 BANNED = {0x32: "ORIGIN", 0x3A: "GASPRICE", 0x40: "BLOCKHASH", 0x41: "COINBASE", 0x42: "TIMESTAMP",
           0x43: "NUMBER", 0x44: "PREVRANDAO", 0x45: "GASLIMIT", 0x48: "BASEFEE", 0x49: "BLOBHASH",
@@ -110,7 +111,7 @@ def test_the_yul_scan_sees_every_executed_instruction(yul):
     from test_verifier import pinned
     words, proof = pinned()
     parts, v = verifiers.yul_parts()
-    entry = boa.load(verifiers.ENTRY, v, parts)
+    entry = load_path(verifiers.ENTRY, v, parts)
     names = {a.lower(): n for n, a in zip(verifiers.yul_build()["order"], parts)}
     names[v.lower()] = "T1VerifierYul"
     ran = {n: set() for n in YUL}
