@@ -21,6 +21,7 @@ Usage:
 """
 
 import hashlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,7 +35,13 @@ def digest(path):
 
 
 def files(base):
-    return {p.relative_to(VENDOR).as_posix() for p in base.rglob("*") if p.is_file()}
+    """The files under `base` as git sees them: tracked, and untracked but not
+    ignored, so a build directory a vendored test leaves is not counted."""
+    out = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", str(base)],
+        cwd=VENDOR, check=True, capture_output=True,
+    ).stdout.decode().split("\0")
+    return {(VENDOR / n).relative_to(VENDOR).as_posix() for n in out if n and (VENDOR / n).is_file()}
 
 
 def read_list(errors):
