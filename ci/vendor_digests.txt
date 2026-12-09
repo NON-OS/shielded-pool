@@ -152,7 +152,7 @@ fa5fb5c14f380841ba065a59bcefad615364e5649224710978c0009631a92a05  air8/tests/tra
 8ddf12b563ee8cecf6697ca6df8f88b68fcf54b686609406af645038bbda8b89  air8/tests/wire.rs
 # source spec NON-OS/STARKs 543dafe
 b902874d4a39136ac82026e15f2a7009ffb9c78c5c3a055668c021d6201dbfb1  spec/attest8/poseidon.txt
-# source nonos_hd NON-OS/kernel-full 51ceb73b7
+# source nonos_hd NON-OS/kernel-full 90efe0f4ac
 e739becd13b432cd3babfeae4eeedb000a5302dbfb0818b0123547ddf6e2f0f0  nonos_hd/Cargo.lock
 0b0850eaa678402561aae4177355051e100a62683f1d842cc2bf9143041ff959  nonos_hd/Cargo.toml
 27dcae32dfaffb280b1dbf81d7dc3a2e9e70bbfbcb55a916ad6b41c23c5c8994  nonos_hd/src/bip32/child.rs
