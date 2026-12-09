@@ -6,19 +6,17 @@
 //! `examples/fixtures.rs` writes them; `tests/fixtures.rs` holds `spec/vectors`
 //! to them byte for byte.
 //!
-//! The settlement and the withdrawal are ETH transfers that spend two notes at
-//! positions 5 and 9 of a tree of two subtrees under the spend key
+//! The settlement, the withdrawal and the deposit are ETH transfers that spend
+//! two notes at positions 5 and 9 of a tree of two subtrees under the spend key
 //! [1, 2, 3, 4], each note blinded by the three-lane r [pos, 1, 2], and insert
 //! their outputs as subtree 2. The settlement inserts two pending payments made
 //! with `pay`, queue indices 0 and 1, and pays a relay of 10 and a tip of 5 to
-//! 0x70..70; the withdrawal pays 37,000,000 units to 0xbe..be through the
-//! EntryPoint, with a relay of 63,000,000.
+//! 0x70..70; the deposit is the same with 100 units in from 0xde..de; the
+//! withdrawal pays 37,000,000 units to 0xbe..be through the EntryPoint.
 //!
-//! The self-insert is a recipient alone on an empty pool: one payment of 1,000
-//! units to the key [1, 2, 3, 4] under the r [0, 1, 2], queue index 0, then one
-//! transfer at n = 0 that inserts it at position 0 and spends it as input 0
-//! against its own root R' (root index 1), input 1 a dummy, with a relay of
-//! 10 and a tip of 5 to 0x70..70.
+//! The self-insert, on an empty pool: one payment of 1,000 units to the key
+//! [1, 2, 3, 4] under r [0, 1, 2], then one transfer at n = 0 that inserts it
+//! and spends it against its own root (root index 1), relay 10 and tip 5.
 
 use air8::shield::witness::{Input, Output, Witness};
 use shielded_pool_core::field::{from_word, Limbs};
@@ -50,6 +48,8 @@ pub enum Which {
     Withdraw,
     /// One pending payment inserted and spent by the same transfer.
     SelfInsert,
+    /// The settlement with a deposit of 100 units from 0xde..de.
+    Deposit,
 }
 
 impl Which {
@@ -59,6 +59,7 @@ impl Which {
             "settle" => Some(Which::Settle),
             "withdraw" => Some(Which::Withdraw),
             "self_insert" => Some(Which::SelfInsert),
+            "deposit" => Some(Which::Deposit),
             _ => None,
         }
     }
@@ -75,18 +76,18 @@ pub struct Fixture {
 /// The fixture `which`.
 pub fn build(which: Which) -> Fixture {
     match which {
-        Which::Settle => spend_two(false),
-        Which::Withdraw => spend_two(true),
         Which::SelfInsert => self_insert(),
+        _ => spend_two(which),
     }
 }
 
-/// The settlement (`withdraw` false) or the withdrawal fixture.
-fn spend_two(withdraw: bool) -> Fixture {
-    let pool_hex = if withdraw {
-        "5e1d00000000000000000000000000000000c0de"
-    } else {
-        "5e1d00000000000000000000000000000000c0d4"
+/// The settlement, the withdrawal or the deposit fixture.
+fn spend_two(which: Which) -> Fixture {
+    let withdraw = which == Which::Withdraw;
+    let (pool_hex, last, to, a_in) = match which {
+        Which::Withdraw => ("5e1d00000000000000000000000000000000c0de", 500, [0xbe; 20], 0),
+        Which::Deposit => ("5e1d00000000000000000000000000000000c0d6", 385, [0xde; 20], 100),
+        _ => ("5e1d00000000000000000000000000000000c0d4", 285, [0; 20], 0),
     };
     let payee_hex = if withdraw { ENTRY_POINT.to_string() } else { "70".repeat(20) };
     let pays: Vec<(Limbs, u64)> =
@@ -105,7 +106,6 @@ fn spend_two(withdraw: bool) -> Fixture {
     for (q, (t, units)) in queue.iter_mut().zip(&pays) {
         *q = commit(t, *units, &ETH);
     }
-    let last = if withdraw { 500 } else { 285 };
     let outs: [(Limbs, u64); 3] =
         [([20, 21, 22, 23], 200), ([40, 41, 42, 43], 300), ([60, 61, 62, 63], last)];
     let cm = outs.map(|(t, v)| commit(&t, v, &ETH));
@@ -122,9 +122,9 @@ fn spend_two(withdraw: bool) -> Fixture {
         relay: if withdraw { 63_000_000 } else { 10 },
         tip: if withdraw { 0 } else { 5 },
         asset: ETH,
-        amount_in: 0,
+        amount_in: a_in,
         amount_out: if withdraw { 37_000_000 } else { 0 },
-        counterparty: if withdraw { [0xbe; 20] } else { [0; 20] },
+        counterparty: to,
         notes: notes(),
     };
     let record = rec.encode().unwrap();
@@ -148,7 +148,7 @@ fn spend_two(withdraw: bool) -> Fixture {
         bound: (0..11).chain(51..64).map(|i| (i, w[i])).collect(),
         fee: rec.relay,
         tip: rec.tip,
-        amount_in: 0,
+        amount_in: rec.amount_in,
         amount_out: rec.amount_out,
     };
     assert_eq!(witness.words(), w, "the words of the witness are those of the record");

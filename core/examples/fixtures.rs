@@ -11,20 +11,20 @@
     clippy::modulo_arithmetic
 )]
 
-//! Writes one of the three pinned T1 settlements (`tests/common/scenario.rs`)
+//! Writes one of the four pinned T1 settlements (`tests/common/scenario.rs`)
 //! into each directory named: `settle.json` and `proof.bin`, the same bytes on
 //! every run and at any thread count. `contracts/test/vectors/{settle,withdraw,
-//! self_insert}` and `spec/vectors/{settle_t1,withdraw_t1,self_insert_t1}` are
-//! its output; one command writes both copies of a fixture:
+//! self_insert,deposit}` and `spec/vectors/{settle,withdraw,self_insert,deposit}_t1`
+//! are its output; one command writes both copies of a fixture:
 //!
-//!     cargo run --release --example fixtures -- <settle|withdraw|self_insert> <dir>...
+//!     cargo run --release --example fixtures -- <settle|withdraw|self_insert|deposit> <dir>...
 //!     cargo run --release --example fixtures -- self_insert \
 //!         contracts/test/vectors/self_insert spec/vectors/self_insert_t1
 
 #[path = "../tests/common/scenario.rs"]
 mod scenario;
 
-const USAGE: &str = "usage: fixtures <settle|withdraw|self_insert> <dir>...";
+const USAGE: &str = "usage: fixtures <settle|withdraw|self_insert|deposit> <dir>...";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
