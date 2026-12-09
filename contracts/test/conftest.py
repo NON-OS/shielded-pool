@@ -2,6 +2,7 @@
 """Fixtures for the Vyper pool's suite: titanoboa's local EVM, with
 contracts/src and the test harnesses on the search path."""
 
+import functools
 import os
 
 import boa
@@ -17,8 +18,16 @@ boa.interpret.set_search_paths([SRC, os.path.join(HERE, "harness")])
 import as_tx  # noqa: E402,F401
 
 
+@functools.cache
+def deployer(path):
+    """The compiled contract at `path`, compiled once a process: boa.load
+    compiles again on each call and keeps what it built (about 34 MiB for the
+    pool) past any anchor."""
+    return boa.load_partial(path)
+
+
 def load(name, *args):
-    return boa.load(os.path.join(HERE, "harness", name), *args)
+    return deployer(os.path.join(HERE, "harness", name)).deploy(*args)
 
 
 @pytest.fixture(autouse=True)

@@ -13,7 +13,7 @@ from eth_hash.auto import keccak
 
 import ref_poseidon as pos
 import ref_record as sr
-from conftest import HERE, ROOT, SRC, load
+from conftest import HERE, ROOT, SRC, deployer, load
 from ref_notes import note_commit, owner_tag
 
 EMPTY = "0x" + "00" * 20
@@ -76,7 +76,7 @@ def node_pool_args(entry, entry_codehash, poseidon, receiver, entry_point):
 
 def deploy(receiver=None, verifier=None, **kw):
     v = verifier or load("verifier_stub.vy")
-    pool = boa.load(os.path.join(SRC, "ShieldedPool.vy"), *pool_args(v, receiver), **kw)
+    pool = deployer(os.path.join(SRC, "ShieldedPool.vy")).deploy(*pool_args(v, receiver), **kw)
     return pool, v
 
 
