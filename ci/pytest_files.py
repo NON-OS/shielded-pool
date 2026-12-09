@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent.parent / "contracts" / "test"
-CAP_MIB = 6144
+CAP_MIB = 2048
 
 
 def rss_mib(pid):

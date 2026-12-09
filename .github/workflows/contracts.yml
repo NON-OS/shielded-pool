@@ -40,11 +40,11 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r contracts/src/compiler.lock
           "$RUNNER_TEMP/venv/bin/pip" install -r contracts/test/requirements.txt
           "$RUNNER_TEMP/venv/bin/vyper" --version
-      # One pytest process a file, each under a 6 GiB resident cap, its peak
+      # One pytest process a file, each under a 2 GiB resident cap, its peak
       # printed: one process for the whole suite carries the state of each file
       # into the next.
       - name: Every suite
-        run: python3 ci/pytest_files.py --cap-mib 6144
+        run: python3 ci/pytest_files.py --cap-mib 2048
       - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
         with:
           version: v1.10.1
