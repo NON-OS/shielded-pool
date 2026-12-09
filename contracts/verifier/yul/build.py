@@ -12,15 +12,20 @@ deployment.
     python3 build.py [--check]
 """
 
+import hashlib
 import json
 import os
 import sys
 
 import solcx
+import solcx.install
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "t1_yul.json")
 SOLC = "0.8.28"
+# SHA-256 of solc-linux-amd64-v0.8.28+commit.7893614a, as the release list of
+# binaries.soliditylang.org gives it: a compiler with other bytes is refused.
+SOLC_SHA256 = "9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25"
 # The optimizer runs NON-OS/STARKs compiles the parts with (evm/tests/evm.py):
 # the code tuned for call gas, not size. entry.vy pins the hashes of that code.
 RUNS = 1_000_000
@@ -33,8 +38,18 @@ PARTS = ([("T1Replay", False, True), ("T1Merkle", True, True), ("T1Deep", False,
 SHARED = {"T1Replay": "T1Deep"}
 
 
-def creation(name, via_ir, optimize):
+def pinned_solc():
+    """Installs solc SOLC if absent and refuses it unless its bytes hash to
+    SOLC_SHA256."""
     solcx.install_solc(SOLC)
+    path = str(solcx.install.get_executable(SOLC))
+    with open(path, "rb") as f:
+        got = hashlib.sha256(f.read()).hexdigest()
+    if got != SOLC_SHA256:
+        sys.exit(f"solc {SOLC} at {path} has SHA-256 {got}, not the pinned {SOLC_SHA256}")
+
+
+def creation(name, via_ir, optimize):
     extra = {"optimize": True, "optimize_runs": RUNS} if optimize else {}
     out = solcx.compile_files([os.path.join(HERE, "src", f"{name}.sol")], output_values=["bin"], solc_version=SOLC,
                               via_ir=via_ir, base_path=HERE, allow_paths=[HERE], **extra)
@@ -42,6 +57,7 @@ def creation(name, via_ir, optimize):
 
 
 def build():
+    pinned_solc()
     parts = {n: creation(n, ir, opt) for n, ir, opt in PARTS if n not in SHARED}
     return {"solc": SOLC, "order": [SHARED.get(n, n) for n, _, _ in PARTS], "parts": parts,
             "verifier": creation("T1VerifierYul", True, True)}
