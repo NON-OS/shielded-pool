@@ -24,6 +24,12 @@ figures come from.
   `contracts/test/vectors/deposit` and `spec/vectors/deposit_t1`; settled on the real pool, and
   refused with nothing moved for another sender, a value one off, a changed amount or a flipped
   proof bit.
+- A real proof at the edge of the root window: two notes spent at n = 8,194 against the root at
+  index 3, the oldest of the 8,192 the ring keeps, settles; the same proof naming index 2 is
+  refused as `"root window"` with nothing moved (`contracts/test/test_window_real.py`).
+- A real proof in the reserve band: a withdrawal of 100 units at n = 2^23 - 2^20 settles; there a
+  payment is refused, and the same proof with nothing out is refused as `"reserve"` before the
+  verifier, with nothing moved (`contracts/test/test_reserve_real.py`).
 - `formal/ShieldedPool/Validate.lean` (`0939aa9`): `validateUserOp` with the verifier answer as an
   argument; a refusal writes nothing and only the prefund leaves, an acceptance is the step of
   `Contract.lean`. On propext and Quot.sound; 120 declarations, all proved.

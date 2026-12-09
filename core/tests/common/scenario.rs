@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The three pinned T1 settlements the real pool accepts, built with the core:
+//! The six pinned T1 settlements the real pool accepts, built with the core:
 //! the tree and its paths, the record, the 80 public words, the proof under
 //! fixed entropy, and the `settle.json` the pool tests read.
 //! `examples/fixtures.rs` writes them; `tests/fixtures.rs` holds `spec/vectors`
@@ -17,6 +17,13 @@
 //! The self-insert, on an empty pool: one payment of 1,000 units to the key
 //! [1, 2, 3, 4] under r [0, 1, 2], then one transfer at n = 0 that inserts it
 //! and spends it against its own root (root index 1), relay 10 and tip 5.
+//!
+//! The window fixture: the two notes of the settlement spent at n = 8,194
+//! against the root at index 3, the oldest in the ring window, relay 10 and
+//! tip 5, no payment inserted. The reserve fixture: the same two notes at the
+//! first count of the reserve band, 2^23 - 2^20, a withdrawal of 100 units to
+//! 0xbe..be; its tree takes minutes and about half a gigabyte, so the tests
+//! hold its bytes to their pinned SHA-256 instead of building it.
 
 #[path = "scenario_json.rs"]
 mod json;
@@ -25,6 +32,8 @@ pub use json::notes;
 mod one;
 #[path = "scenario_two.rs"]
 mod two;
+#[path = "scenario_window.rs"]
+mod win;
 
 /// Which pinned settlement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,6 +46,10 @@ pub enum Which {
     SelfInsert,
     /// The settlement with a deposit of 100 units from 0xde..de.
     Deposit,
+    /// Two notes spent at n = 8,194 against the oldest root in the window.
+    Window,
+    /// A withdrawal at the first count of the reserve band.
+    Reserve,
 }
 
 impl Which {
@@ -47,6 +60,8 @@ impl Which {
             "withdraw" => Some(Which::Withdraw),
             "self_insert" => Some(Which::SelfInsert),
             "deposit" => Some(Which::Deposit),
+            "window" => Some(Which::Window),
+            "reserve" => Some(Which::Reserve),
             _ => None,
         }
     }
@@ -64,6 +79,8 @@ pub struct Fixture {
 pub fn build(which: Which) -> Fixture {
     match which {
         Which::SelfInsert => one::self_insert(),
+        Which::Window => win::window(),
+        Which::Reserve => win::reserve(),
         _ => two::spend_two(which),
     }
 }

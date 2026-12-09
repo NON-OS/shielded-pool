@@ -18,12 +18,14 @@
 
 ## The real proofs
 
-The four settlements the tests of the pool run (`contracts/test/vectors/settle`, `withdraw`,
-`self_insert`, `deposit`) are proved at the T1 set from fixed entropy. `cargo run --release --example
-fixtures -- <settle|withdraw|self_insert|deposit> <dir>...` writes `settle.json` and `proof.bin` into
-each directory named, the same bytes at any thread count, and `core/tests/fixtures.rs` holds the
-copies in `spec/vectors` to them byte for byte. One command rewrites both copies of a fixture,
-for example after a change of the proof parameters:
+The six settlements the tests of the pool run (`contracts/test/vectors/settle`, `withdraw`,
+`self_insert`, `deposit`, `window`, `reserve`) are proved at the T1 set from fixed entropy. `cargo
+run --release --example fixtures -- <settle|withdraw|self_insert|deposit|window|reserve> <dir>...`
+writes `settle.json` and `proof.bin` into each directory named, the same bytes at any thread count,
+and `core/tests/fixtures.rs` holds the copies in `spec/vectors` to them byte for byte. `reserve`
+builds a tree of 2^23 - 2^20 subtrees first (352 s, 449 MiB), so the core tests hold its bytes to
+their pinned SHA-256 instead; the same command writes them again bit for bit. One command rewrites
+both copies of a fixture, for example after a change of the proof parameters:
 
 ```
 cargo run --release --example fixtures -- self_insert contracts/test/vectors/self_insert spec/vectors/self_insert_t1
@@ -32,7 +34,7 @@ cargo run --release --example fixtures -- self_insert contracts/test/vectors/sel
 ## Vectors
 
 `spec/vectors` holds the records, keys, Poseidon2 values, seals, payment commitments and the
-four settlements, each with its SHA-256 ([spec/vectors/README.md](../spec/vectors/README.md)); the
+six settlements, each with its SHA-256 ([spec/vectors/README.md](../spec/vectors/README.md)); the
 core tests hold it to each byte for byte, and the pool tests to the same values.
 
 ## CI
