@@ -43,4 +43,6 @@ figures come from.
 - Gates: `ci/vendor_digests.py`, every vendored file at the SHA-256 of its upstream commit
   (`9f39b1a`), `ci/line_ratchet.py`, no Rust source over 125 lines grows (`70ded74`), and
   `ci/pytest_files.py`, the pool suite one pytest process a file under a 6 GiB cap, the peak of
-  each printed (`f582d0f`): 294 tests, the largest file 5,027 MiB.
+  each printed (`f582d0f`): 294 tests. Each test contract is compiled once a process, no
+  longer on every deploy, which held about 34 MiB a pool past every anchor: the largest file
+  went from 5,027 MiB to 849 MiB and the whole suite in one process peaks at 1,999 MiB.
