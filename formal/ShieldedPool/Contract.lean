@@ -14,8 +14,11 @@ condition of its step; `none` is a revert.
   commitment is written at the next index (`queue.push`). A commitment of
   the zero word would be a Poseidon2 preimage of zero, which no payer can
   find; the model takes that as the condition `cm ≠ 0`.
-* `settle`: `transfer.open` spends both nullifiers through `spend.spend`, so
-  a record naming one nullifier twice reverts at the second, and checks
+* `settle`: both nullifiers are spent through `spend.spend` (in the
+  contract `transfer.open` checks them unspent and distinct and
+  `spend_both` writes them once the proof is accepted; with every failure
+  a revert, that is the same state), so a record naming one nullifier
+  twice reverts, and it checks
   `n == count` with `n < 2^(DEPTH - 3)` (`record.index_ok`, `tree.vy`);
   `queue.take(idx)` reads the commitments at up to four named pending
   indices into the statement and clears them; `ring.push` counts the insert.
