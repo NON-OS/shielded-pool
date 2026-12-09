@@ -42,18 +42,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p olean/ShieldedPool
-          for f in Notes Queue Contract ContractRun Ring; do
+          for f in Notes Queue Contract ContractRun Ring Validate; do
             LEAN_PATH=olean lean -DautoImplicit=false -o "olean/ShieldedPool/$f.olean" "ShieldedPool/$f.lean"
           done
       - name: Axioms
         run: |
           set -euo pipefail
-          printf '%s\n' 'import ShieldedPool.ContractRun' 'import ShieldedPool.Ring' > axioms.lean
+          printf '%s\n' 'import ShieldedPool.ContractRun' 'import ShieldedPool.Ring' 'import ShieldedPool.Validate' > axioms.lean
           for t in Contract.money Contract.pending_exact Contract.inserted_paid Contract.inserted_once \
                    Contract.leaves_paid Contract.no_double_spend Contract.count_in_range \
                    Contract.same_nullifier_refused Contract.liveness Contract.reserve_refuses_pay \
                    Contract.reserve_settles_only_exits Queue.take_ok Queue.take_some Ring.window_exact \
-                   Ring.root_is_history; do
+                   Ring.root_is_history Validate.refused_writes_nothing Validate.accepted_is_the_step \
+                   Validate.step_passes_reads; do
             echo "#print axioms ShieldedPool.$t" >> axioms.lean
           done
           LEAN_PATH=olean lean axioms.lean | tee axioms.out
@@ -62,6 +63,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/export_graph.py --custom --cwd . --run lean --lean-path olean \
-            --prefixes ShieldedPool --imports ShieldedPool.ContractRun,ShieldedPool.Ring \
+            --prefixes ShieldedPool --imports ShieldedPool.ContractRun,ShieldedPool.Ring,ShieldedPool.Validate \
             --src formal --out graph.json
           git diff --exit-code graph.json
