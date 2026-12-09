@@ -111,6 +111,7 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     check.shape(slice(call, 0, check.HEAD), len(call), extract32(call, last), pub)
     assert check.accepted(raw_call(check.VERIFIER, call, max_outsize=check.ANSWER, gas=check.VERIFY_GAS,
                                    is_static_call=True)), "proof"
+    op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=keccak256(record))
     if o.a_in > 0 and o.asset != empty(address):
@@ -161,11 +162,14 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     assert op.callData == aa.claim_call(o.who, o.asset), "call"
     assert o.relay * sr.UNIT >= aa.max_cost(op.accountGasLimits, op.preVerificationGas, op.gasFees), "relay below cost"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
-    pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.take(idx))
+    # Read, not taken: a proof that fails must leave no write behind.
+    pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.read(idx))
     assert n >= check.HEAD, "shape"
     check.shape(slice(op.signature, aa.SIG_CALL + 32, check.HEAD), n, extract32(op.signature, aa.SIG_CALL + n), pub)
     assert check.accepted(raw_call(check.VERIFIER, slice(op.signature, aa.SIG_CALL + 32, n), max_outsize=check.ANSWER,
                                    gas=check.VERIFY_GAS, is_static_call=True)), "proof"
+    queue.take(idx)
+    op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=keccak256(record))
     fee_mod.accrue(o.asset, o.cut_out)

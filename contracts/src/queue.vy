@@ -37,6 +37,24 @@ def push(cm: bytes32) -> uint256:
 
 
 @internal
+@view
+def read(idx: DynArray[uint256, K]) -> bytes32[K]:
+    """The commitments `take` returns for `idx`, refused as it refuses, with
+    no slot cleared: for a check that must leave no write if it fails."""
+    q: bytes32[K] = empty(bytes32[K])
+    for j: uint256 in range(K):
+        if j >= len(idx):
+            break
+        q[j] = self.queued[idx[j]]
+        assert q[j] != empty(bytes32), "queue"
+        for i: uint256 in range(K):
+            if i >= j:
+                break
+            assert idx[i] != idx[j], "queue"
+    return q
+
+
+@internal
 def take(idx: DynArray[uint256, K]) -> bytes32[K]:
     """The commitments at the named indices, in the order named, zero past
     len(idx), each slot cleared as it is read. Refused unless every index is

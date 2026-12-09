@@ -17,3 +17,10 @@ def spend(nf: bytes32):
     assert not self.spent[nf], "spent"
     self.spent[nf] = True
 
+
+@internal
+@view
+def unspent(nf: bytes32):
+    """Refused as `spend` refuses, with nothing written."""
+    assert not self.spent[nf], "spent"
+

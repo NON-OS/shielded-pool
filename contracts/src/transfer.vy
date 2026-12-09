@@ -40,7 +40,10 @@ struct Opened:
 @internal
 def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
     """
-    @notice The record's checked fields, with both nullifiers spent.
+    @notice The record's checked fields, both nullifiers unspent and
+            distinct; nothing is written, so a proof that fails after it
+            leaves no write behind. `spend_both` spends them once the proof
+            is accepted.
     @param sender The account a deposit must come from.
     """
     assert len(record) == sr.RECORD, "record shape"
@@ -73,11 +76,19 @@ def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
     who: address = sr.address_of(w[sr.COUNTERPARTY])
     if a_in > 0:
         assert who == sender, "depositor"
-    spend.spend(w[sr.NF0])
-    spend.spend(w[sr.NF1])
+    spend.unspent(w[sr.NF0])
+    spend.unspent(w[sr.NF1])
+    assert w[sr.NF0] != w[sr.NF1], "spent"
     return Opened(
         w=w, n=n, r_mem=r_mem, r_old=r_old,
         relay=sr.value_ok(w[sr.RELAY]), tip=sr.value_ok(w[sr.TIP]),
         a_in=a_in, a_out=a_out, asset=asset, who=who,
         cut_in=fee_mod.of(a_in), cut_out=fee_mod.of(a_out),
     )
+
+
+@internal
+def spend_both(o: Opened):
+    """Spends the two nullifiers `open` checked."""
+    spend.spend(o.w[sr.NF0])
+    spend.spend(o.w[sr.NF1])
