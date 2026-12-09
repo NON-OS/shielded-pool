@@ -28,6 +28,8 @@ jobs:
         run: cargo fmt -p shielded-pool-core -- --check
       - name: No Rust source over 125 lines grows, and none new
         run: python3 ci/line_ratchet.py
+      - name: Every vendored file at its pinned upstream digest
+        run: python3 ci/vendor_digests.py
       - name: Lint
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test

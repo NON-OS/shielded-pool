@@ -4,6 +4,9 @@ The core builds against these crates, copied here unchanged as source, so every 
 runner included, builds the code the tests ran against, and nothing is fetched but pinned
 crates.io releases. Nothing here is edited by hand; a crate moves forward only by replacing its
 directory with a newer published source whose hash has been checked, and recording it below.
+`ci/vendor_digests.txt` pins the SHA-256 of every file here under the upstream commit it came
+from; `python3 ci/vendor_digests.py` fails on any file edited, added or removed without it, and
+`--against` compares a directory with an upstream `git archive` file by file.
 
 | Crate | Source | Commit | Notes |
 |---|---|---|---|
