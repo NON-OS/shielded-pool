@@ -30,6 +30,9 @@ MASK_192: constant(uint256) = 2**192 - 1
 # Fixed gas for the calls into the EntryPoint, so GAS is read only directly
 # before a call (ERC-7562 OP-012). A deposit or stake that runs short reverts.
 DEPOSIT_GAS: constant(uint256) = 60000
+# validateUserOp returns this when the proof, its signature, does not verify
+# (ERC-4337 SIG_VALIDATION_FAILED).
+SIG_VALIDATION_FAILED: constant(uint256) = 1
 STAKE_GAS: constant(uint256) = 100000
 # The pool has no unlockStake, so the stake is never released.
 UNSTAKE_DELAY: constant(uint32) = 2592000

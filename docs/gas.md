@@ -30,12 +30,13 @@ verifier beside it is a reference.
 | verify the pinned proof, Vyper reference | 2,739,304 | | same |
 | the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,332,412 | | same |
 | the verifier call the pool forwards, Vyper reference | 2,739,304 | | same |
-| transfer, real proof, two notes inserted, steady state | 1,481,323 | 2,362,251 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| transfer, real proof, two notes inserted, first writes, 56,516 bytes of calldata | 1,523,423 | 2,404,351 | same |
+| transfer, real proof, two notes inserted, steady state | 1,481,987 | 2,362,915 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| transfer, real proof, two notes inserted, first writes, 56,516 bytes of calldata | 1,524,087 | 2,405,015 | same |
 | transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,527,171 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
-| gasless withdrawal, `handleOps`, 57,444 bytes of calldata | 1,776,133 | 2,636,165 | `pytest -s contracts/test/test_account_real.py` |
-| `validateUserOp` of that withdrawal, traced, Yul | 1,605,107 of the 5,000,000 bundler cap (32%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
-| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,024,712 of the 5,000,000 bundler cap (60%) | | same |
+| gasless withdrawal, `handleOps`, 57,444 bytes of calldata | 1,777,131 | 2,637,163 | `pytest -s contracts/test/test_account_real.py` |
+| `validateUserOp` of that withdrawal, traced, Yul | 1,606,105 of the 5,000,000 bundler cap (32%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
+| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,025,710 of the 5,000,000 bundler cap (60%) | | same |
+| `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 404,780 | | same |
 | `pay` in ETH, first payment of a fresh pool | 91,258 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | `pay` in ETH, steady state: a fresh queue slot, as every payment writes | 57,058 | | same |
 | the Poseidon2 `commit` inside `pay` | 15,784 | | `pytest -s contracts/test/test_notes.py -k poseidon2` |
@@ -56,7 +57,7 @@ of pending notes.
 ## The pool alone
 
 The execution of the pool without the verifier call (`pytest -s contracts/test/test_gas_real.py`):
-142,606 for a real transfer in steady state, 184,706 with its first writes, and 264,081 for the
+143,270 for a real transfer in steady state, 185,370 with its first writes, and 265,079 for the
 `validateUserOp` of a real withdrawal. With a stand-in verifier (`pytest -s
 contracts/test/test_gas.py -k total`), a transfer that inserts one pending note costs 124,806
 and a withdrawal to an account that holds nothing 164,358. The parts of a transfer:

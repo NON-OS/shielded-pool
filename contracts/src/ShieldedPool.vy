@@ -109,8 +109,13 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     assert len(call) >= check.HEAD, "shape"
     last: uint256 = len(call) - 32
     check.shape(slice(call, 0, check.HEAD), len(call), extract32(call, last), pub)
-    assert check.accepted(raw_call(check.VERIFIER, call, max_outsize=check.ANSWER, gas=check.VERIFY_GAS,
-                                   is_static_call=True)), "proof"
+    # A refusing verifier may revert: the call does not pass that on, so a
+    # proof that fails is refused here as "proof", whatever the verifier did.
+    ok: bool = False
+    answer: Bytes[check.ANSWER] = b""
+    ok, answer = raw_call(check.VERIFIER, call, max_outsize=check.ANSWER, gas=check.VERIFY_GAS,
+                          is_static_call=True, revert_on_failure=False)
+    assert ok and check.accepted(answer), "proof"
     op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=keccak256(record))
@@ -166,8 +171,18 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.read(idx))
     assert n >= check.HEAD, "shape"
     check.shape(slice(op.signature, aa.SIG_CALL + 32, check.HEAD), n, extract32(op.signature, aa.SIG_CALL + n), pub)
-    assert check.accepted(raw_call(check.VERIFIER, slice(op.signature, aa.SIG_CALL + 32, n), max_outsize=check.ANSWER,
-                                   gas=check.VERIFY_GAS, is_static_call=True)), "proof"
+    # The proof is the signature: one that fails returns SIG_VALIDATION_FAILED
+    # (ERC-4337), after paying the prefund the EntryPoint asks for, which
+    # persists nowhere, as handleOps reverts on it and a simulation is a call.
+    # A shape or words error above, and every other error, still reverts.
+    ok: bool = False
+    answer: Bytes[check.ANSWER] = b""
+    ok, answer = raw_call(check.VERIFIER, slice(op.signature, aa.SIG_CALL + 32, n), max_outsize=check.ANSWER,
+                          gas=check.VERIFY_GAS, is_static_call=True, revert_on_failure=False)
+    if not (ok and check.accepted(answer)):
+        if missing > 0:
+            raw_call(ENTRY_POINT, b"", value=missing, gas=aa.DEPOSIT_GAS)
+        return aa.SIG_VALIDATION_FAILED
     queue.take(idx)
     op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])

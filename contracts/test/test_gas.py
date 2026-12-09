@@ -45,8 +45,13 @@ PARTS = {
     "verifier call": ([("ShieldedPool.vy", """    assert len(call) >= check.HEAD, "shape"
     last: uint256 = len(call) - 32
     check.shape(slice(call, 0, check.HEAD), len(call), extract32(call, last), pub)
-    assert check.accepted(raw_call(check.VERIFIER, call, max_outsize=check.ANSWER, gas=check.VERIFY_GAS,
-                                   is_static_call=True)), "proof"
+    # A refusing verifier may revert: the call does not pass that on, so a
+    # proof that fails is refused here as "proof", whatever the verifier did.
+    ok: bool = False
+    answer: Bytes[check.ANSWER] = b""
+    ok, answer = raw_call(check.VERIFIER, call, max_outsize=check.ANSWER, gas=check.VERIFY_GAS,
+                          is_static_call=True, revert_on_failure=False)
+    assert ok and check.accepted(answer), "proof"
 """, "")], 12_000),
     "event": ([("ShieldedPool.vy", "    log Transfer(index=o.n, record=keccak256(record))\n", "")], 2_000),
 }

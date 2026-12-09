@@ -74,6 +74,30 @@ def test_a_real_withdrawal_passes_erc7562_at_its_verification_limit(world):
     assert deposit(pool) <= prefund
 
 
+def test_a_failed_proof_returns_sig_validation_failed_within_erc7562(world):
+    """The real withdrawal with one bit of its proof flipped: validation
+    returns SIG_VALIDATION_FAILED, not a revert, so the EntryPoint refuses
+    with AA24; its traced opcodes keep to ERC-7562, and the pool is left as
+    it was."""
+    fx, proof, pool, name = world
+    bad = bytearray(proof)
+    bad[30000] ^= 1
+    op = op_for(fx, bytes(bad), pool)
+    bundler = boa.env.generate_address("bundler")
+    boa.env.set_balance(bundler, 10**20)
+    data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode([f"{OP}[]", "address"], [[op], bundler])
+    nf = sr.decode(record(fx))["nf0"]
+    before = (pool.count(), pool.spent(nf), boa.env.get_balance(pool.address), deposit(pool))
+    with tracing(pool.address, K.ENTRY_POINT) as t, pytest.raises(Exception) as refused:
+        boa.env.raw_call(K.ENTRY_POINT, sender=bundler, data=data, gas=30_000_000)
+    assert b"AA24 signature error" in bytes(refused.value.args[0]) and t.ran
+    used = t.gas_start - t.gas_end
+    print(f"\nfailed validateUserOp ({name} verifier): {used:,} gas, {t.ops:,} opcodes, "
+          f"{len(t.storage)} storage slots, all in the account")
+    assert t.findings == [], t.findings[:10]
+    assert (pool.count(), pool.spent(nf), boa.env.get_balance(pool.address), deposit(pool)) == before
+
+
 def test_the_tracer_catches_a_validation_that_breaks_the_rules():
     """A control: an account that reads TIMESTAMP and another contract's
     storage in its validation is reported on both counts."""

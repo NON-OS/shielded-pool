@@ -163,7 +163,12 @@ def test_validation_reads_the_same_call_from_the_signature(pool, bad, reason):  
         head, rest = op[8][:96], op[8][96:]
         op[8] = word(128) + head[32:64] + head[64:96] + bytes(32) + rest
     out = refusal([tuple(op)])
-    assert b"AA23" in out and reason in out, out
+    if bad == "answer":
+        # A proof that does not verify is a signature that does not: the pool
+        # returns SIG_VALIDATION_FAILED and the EntryPoint refuses with AA24.
+        assert b"AA24 signature error" in out, out
+    else:
+        assert b"AA23" in out and reason in out, out
 
 
 def test_a_canonical_signature_settles_in_validation(pool):  # noqa: F811
