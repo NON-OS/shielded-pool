@@ -38,6 +38,7 @@ struct Opened:
 
 
 @internal
+@view
 def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
     """
     @notice The record's checked fields, both nullifiers unspent and

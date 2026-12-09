@@ -146,7 +146,8 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
            in `settle`.
     @param op_hash Unused: every field the pool acts on is bound in the proof.
     @param missing The prefund the EntryPoint asks for.
-    @return 0, valid with no time range; any failure reverts.
+    @return 0 when valid, with no time range; SIG_VALIDATION_FAILED (1) when
+            the proof is refused; any other failure reverts.
     """
     assert msg.sender == ENTRY_POINT, "entry point"
     assert len(op.initCode) == 0 and len(op.paymasterAndData) == 0, "account only"
@@ -183,6 +184,9 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
         if missing > 0:
             raw_call(ENTRY_POINT, b"", value=missing, gas=aa.DEPOSIT_GAS)
         return aa.SIG_VALIDATION_FAILED
+    # take clears exactly what read returned: the same indices, and nothing
+    # between them writes (_reserve and open are @view, shape is a view,
+    # the verifier call is static), so the queued words are those of `pub`.
     queue.take(idx)
     op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])

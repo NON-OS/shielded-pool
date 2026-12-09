@@ -54,6 +54,10 @@ def handle_ops(ops, bundler):
 
 
 def test_a_failed_proof_leaves_every_slot_and_the_balance_as_they_were(world):
+    """No SSTORE at all in the pool: _reserve and transfer.open are @view (the
+    compiler refuses a write in either), queue.read and check.shape are views,
+    and the verifier call is static; the slots touched and the balance are
+    compared too."""
     fx, proof, pool = world
     op = op_of(pool, fx, flipped(proof))
     with boa.env.anchor(), tracing(pool.address, K.ENTRY_POINT) as t:
