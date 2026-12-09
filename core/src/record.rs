@@ -18,10 +18,9 @@
 //! a record deposits or pays out, never both. `decode` refuses every byte string
 //! the pool refuses for its shape, and `encode` is its inverse.
 
-use crate::field::{canonical, Word};
+use crate::field::Word;
 use crate::note::Asset;
 use crate::payment::NOTES;
-use crate::pool::VALUE_LIMIT;
 use crate::Error;
 
 /// Bytes in the packed header.
@@ -61,27 +60,9 @@ pub struct Record {
     pub notes: Vec<u8>,
 }
 
-struct Reader<'a>(&'a [u8]);
-
-impl Reader<'_> {
-    fn take<const N: usize>(&mut self) -> Result<[u8; N], Error> {
-        let (head, rest) = self.0.split_at_checked(N).ok_or(Error::Record)?;
-        self.0 = rest;
-        head.try_into().map_err(|_| Error::Record)
-    }
-    fn index(&mut self) -> Result<u32, Error> {
-        let v = u32::from_be_bytes(self.take()?);
-        (v < INDEX_LIMIT).then_some(v).ok_or(Error::Record)
-    }
-    fn value(&mut self) -> Result<u64, Error> {
-        let v = u64::from_be_bytes(self.take()?);
-        (v < VALUE_LIMIT).then_some(v).ok_or(Error::Record)
-    }
-    fn word(&mut self) -> Result<Word, Error> {
-        let w: Word = self.take()?;
-        canonical(&w).then_some(w).ok_or(Error::Record)
-    }
-}
+#[path = "record_read.rs"]
+mod read;
+use read::Reader;
 
 impl Record {
     /// The fields of a record, refused as the pool refuses it.
