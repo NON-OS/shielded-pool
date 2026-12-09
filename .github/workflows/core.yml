@@ -26,6 +26,8 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - name: Format
         run: cargo fmt -p shielded-pool-core -- --check
+      - name: No Rust source over 125 lines grows, and none new
+        run: python3 ci/line_ratchet.py
       - name: Lint
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
