@@ -6,8 +6,8 @@
 @title The protocol fee: 0.3% of every deposit and withdrawal
 @notice The rate is a compile-time constant and the receiver an immutable of
         the pool; neither has a setter. A deposit or withdrawal of `a` base
-        units, always a multiple of 10**9, owes a * 30 / 10,000 = a * 3 /
-        1,000, an integer with no rounding. A private transfer owes nothing.
+        units, always a multiple of 1,000 (scale.vy), owes a * 30 / 10,000,
+        an integer with no rounding. A private transfer owes nothing.
         Fees accrue per asset in `fees`, and `take_all` hands all but one
         base unit to the pool to send to its receiver: the slot never returns
         to zero, so the next accrual costs a warm write, not a fresh one.
@@ -23,7 +23,7 @@ fees: public(HashMap[address, uint256])
 @pure
 def of(amount: uint256) -> uint256:
     """The fee on a public amount of base units: exact, as the amount is a
-    whole number of units of 10**9."""
+    whole number of units of at least 1,000 base units (scale.vy)."""
     return amount * FEE_BPS // BPS
 
 

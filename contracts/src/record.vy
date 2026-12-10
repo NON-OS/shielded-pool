@@ -11,8 +11,9 @@
         (32), two nullifiers and three commitments (32 each), relay and tip
         (8 each), asset (20), amount in and amount out (8 each),
         counterparty (20). No byte is
-        padding, so the header has one encoding. Values are in units of
-        10**9 base units, each below 2**61; a record moves value in (a
+        padding, so the header has one encoding. Values are in units, each
+        below 2**61: 10**9 wei for relay and tip, and for the amounts the
+        figure of the asset (scale.vy); a record moves value in (a
         deposit from its counterparty) or out (a payout to it), never both.
         Roots, nullifiers and commitments are Goldilocks words: four 64-bit
         limbs, each below the modulus, so no value has two encodings.
@@ -24,6 +25,7 @@ WORDS: constant(uint256) = 14
 NOTES: constant(uint256) = 1234
 RECORD: constant(uint256) = 1506
 VALUE_LIMIT: constant(uint256) = 2**61
+# Wei per unit of relay and tip, which are always ETH.
 UNIT: constant(uint256) = 10**9
 P: constant(uint256) = 18446744069414584321
 

@@ -31,6 +31,7 @@ import intake as intake
 import exits as exits
 import check as check
 import tree as tree
+import scale as scale
 
 initializes: ring
 initializes: spend
@@ -40,9 +41,10 @@ initializes: op_mod[ring := ring, spend := spend]
 initializes: queue
 initializes: exits[payout := payout, fee_mod := fee_mod]
 initializes: check
+initializes: scale
 
 exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, fee_mod.fees, queue.queued,
-          queue.tail, exits.claim, exits.send_fees, exits.FEE_RECEIVER, check.VERIFIER)
+          queue.tail, exits.claim, exits.send_fees, exits.FEE_RECEIVER, check.VERIFIER, scale.unit_of)
 
 event Transfer:
     index: indexed(uint256)
@@ -102,6 +104,7 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     @param permit An optional EIP-2612 permit for a token deposit.
     """
     o: op_mod.Opened = op_mod.open(record, msg.sender)
+    o = op_mod.priced(o, scale.fix(o.asset))
     self._reserve(o.n, o.a_in, o.a_out, o.who)
     assert msg.value == (o.a_in + o.cut_in if o.asset == empty(address) else 0), "value"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
@@ -160,6 +163,7 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
         idx.append(convert(extract32(op.signature, at + 32 + 32 * j), uint256))
     record: Bytes[sr.RECORD] = slice(op.signature, aa.SIG_RECORD + 32, sr.RECORD)
     o: op_mod.Opened = op_mod.open(record, ENTRY_POINT)
+    o = op_mod.priced(o, scale.known(o.asset))
     assert o.a_in == 0 and o.a_out > 0, "withdrawals only"
     self._reserve(o.n, o.a_in, o.a_out, o.who)
     assert o.tip == 0, "tip"
@@ -210,7 +214,8 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
             computes the commitment of the note and queues it; any later
             transfer that names its queue index inserts it into the tree.
     @param asset ETH (the zero address) or a token.
-    @param units The note's value, in units of 10**9 base units.
+    @param units The value of the note, in units of the asset (scale.vy: 10**9 wei
+           for ETH, 10**9 base units for an 18-decimal token, 1,000 for USDC).
     @param t The owner tag of the recipient, compress(pk, [r0, r1, r2, 6]),
              four limbs below p.
     @param payment The X-Wing ciphertext that carries r to the recipient.
@@ -219,7 +224,7 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
     assert len(payment) == PAYMENT, "payment shape"
     assert ring.count + tree.RESERVE < tree.INDEX_LIMIT, "reserve"
     cm: bytes32 = pay_mod.commit(POSEIDON, t, units, asset)
-    a: uint256 = units * sr.UNIT
+    a: uint256 = units * scale.fix(asset)
     cut: uint256 = fee_mod.of(a)
     if asset == empty(address):
         assert msg.value == a + cut, "value"

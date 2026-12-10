@@ -42,7 +42,8 @@ struct Opened:
 def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
     """
     @notice The record's checked fields, both nullifiers unspent and
-            distinct; nothing is written, so a proof that fails after it
+            distinct, its public amounts in units and no fee yet (`priced`
+            turns them into base units); nothing is written, so a proof that fails after it
             leaves no write behind. `spend_both` spends them once the proof
             is accepted.
     @param sender The account a deposit must come from.
@@ -70,8 +71,8 @@ def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
     r_old: bytes32 = ring.root_at(n)
     for k: uint256 in range(sr.NEW_ROOT, sr.CM2 + 1):
         sr.field_ok(w[k])
-    a_in: uint256 = sr.value_ok(w[sr.AMOUNT_IN]) * sr.UNIT
-    a_out: uint256 = sr.value_ok(w[sr.AMOUNT_OUT]) * sr.UNIT
+    a_in: uint256 = sr.value_ok(w[sr.AMOUNT_IN])
+    a_out: uint256 = sr.value_ok(w[sr.AMOUNT_OUT])
     sr.one_way(a_in, a_out)
     asset: address = sr.address_of(w[sr.ASSET])
     who: address = sr.address_of(w[sr.COUNTERPARTY])
@@ -84,8 +85,23 @@ def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
         w=w, n=n, r_mem=r_mem, r_old=r_old,
         relay=sr.value_ok(w[sr.RELAY]), tip=sr.value_ok(w[sr.TIP]),
         a_in=a_in, a_out=a_out, asset=asset, who=who,
-        cut_in=fee_mod.of(a_in), cut_out=fee_mod.of(a_out),
+        cut_in=0, cut_out=0,
     )
+
+
+@internal
+@pure
+def priced(o: Opened, unit: uint256) -> Opened:
+    """
+    @notice The amounts `open` read in units, in base units of the asset
+            (`unit` base units a unit, scale.vy) with the fee on each side.
+    """
+    p: Opened = o
+    p.a_in = o.a_in * unit
+    p.a_out = o.a_out * unit
+    p.cut_in = fee_mod.of(p.a_in)
+    p.cut_out = fee_mod.of(p.a_out)
+    return p
 
 
 @internal
