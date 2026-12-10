@@ -129,6 +129,9 @@ def test_a_real_withdrawal_through_the_live_entry_point(node):
     op = operation(pool, raw, K.call(proof, fx["words"]), [], vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
     data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode([f"{OP}[]", "address"], [[op], node.acct.address])
     r = node.send(K.ENTRY_POINT, "0x" + data.hex())
-    assert int(node.rpc("eth_getBalance", to, "latest"), 16) - before == K.net(fx["words"][47])
+    # The withdrawer receives the amount less 0.3%, and the relay the EntryPoint
+    # did not take: relay less the prefund, the maximum cost of the operation.
+    change = fx["words"][44] * sr.UNIT - (REAL_VGL + REAL_CGL + REAL_PVG) * REAL_FEE
+    assert int(node.rpc("eth_getBalance", to, "latest"), 16) - before == K.net(fx["words"][47]) + change
     assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
     print(f"\nmainnet fork, real withdrawal by handleOps with the Yul verifier: {int(r['gasUsed'], 16):,} gas")
