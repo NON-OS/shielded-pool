@@ -51,7 +51,7 @@ fn keys_are_deterministic_per_seed_and_account() {
 fn an_address_round_trips_and_a_changed_character_is_refused() {
     let a = keys(ALICE).address().unwrap();
     let text = a.text();
-    assert!(text.starts_with("nonos1"));
+    assert!(text.starts_with("nox1"));
     assert_eq!(a.bytes().len(), ADDRESS_BYTES);
     assert_eq!(Address::parse(&text).unwrap(), a);
     assert_eq!(Address::parse(&format!(" {} ", text.to_uppercase())).unwrap(), a);

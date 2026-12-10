@@ -4,7 +4,7 @@
 //! encapsulation key, with a version and a checksum.
 //!
 //! Bytes, 1,249: `version 0x01 || pk as its 32-byte word || encapsulation key
-//! (1,216)`. Text: `"nonos1"`, then lower case base32 of the bytes followed by
+//! (1,216)`. Text: `"nox1"`, then lower case base32 of the bytes followed by
 //! the first four bytes of `SHA-256("nonos shielded pool address v1" || bytes)`,
 //! about 2,000 characters, shared as a QR code or pasted whole. Every part derives from the
 //! seed, so no registry or lookup is ever needed to pay an address.
@@ -21,7 +21,7 @@ use crate::Error;
 pub const VERSION: u8 = 0x01;
 /// Bytes in an address: version, public key, encapsulation key.
 pub const ADDRESS_BYTES: usize = 1 + 32 + ENCAPSULATION_KEY_BYTES;
-const PREFIX: &str = "nonos1";
+const PREFIX: &str = "nox1";
 const CHECK_TAG: &[u8] = b"nonos shielded pool address v1";
 const CHECK: usize = 4;
 

@@ -7,7 +7,7 @@ it opens no connection.
 
 The seed is a BIP-39 phrase. The hardened BIP-32 path `m/1314082892'/account'` and
 HKDF-SHA256 give the spend key `sk` (four Goldilocks words), the X-Wing receiving key and the
-outgoing key (`core/src/keys`). An address is `nonos1` followed by base32 of the version, `pk`
+outgoing key (`core/src/keys`). An address is `nox1` followed by base32 of the version, `pk`
 and the X-Wing encapsulation key, with a four-byte checksum. Secrets are zeroized on drop.
 
 ## Receiving
