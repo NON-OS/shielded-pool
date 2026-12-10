@@ -153,6 +153,9 @@ def findings(source, name="<source>"):
 
 
 def main(paths):
+    if not paths:
+        print("check_no_privilege: no files given; a check of nothing passes nothing", file=sys.stderr)
+        return 2
     bad = []
     for p in paths:
         with open(p) as f:

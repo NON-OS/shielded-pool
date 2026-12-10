@@ -83,6 +83,9 @@ def findings(paths):
 
 
 def main(paths):
+    if not paths:
+        print("check_reentrancy: no files given; a check of nothing passes nothing", file=sys.stderr)
+        return 2
     bad = findings(paths)
     for line in bad:
         print(line, file=sys.stderr)
