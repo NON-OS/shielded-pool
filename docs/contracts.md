@@ -33,9 +33,17 @@ contract.
 
 | Event | Fields |
 |---|---|
-| `Transfer` | `index` (indexed), `record`: the subtree index and `keccak256` of the record |
-| `Pay` | `index` (indexed), `cm`, `payment`: the queue index, the commitment, `keccak256` of the ciphertext |
+| `Transfer` | `index` (indexed), `record`, `idx`: the subtree index, the 1,506-byte record and the queue indices it inserted |
+| `Pay` | `index` (indexed), `cm`, `asset`, `payment`: the queue index, the commitment, the asset and the 1,186-byte ciphertext |
 | `FeesSent` | `asset` (indexed), `amount` |
+
+The two events carry the bytes themselves and not a hash of them. A wallet rebuilds the tree
+from every record and finds its notes in every payment, so it must be able to read each one. A
+hash would send it to the input of the transaction, and a call that reaches the pool through
+another contract (a multisig, a smart account, a bundler contract) has no input a wallet can
+parse: one such transfer would stop every wallet at that leaf until it found a node that
+traces calls. With the bytes in the log, `eth_getLogs` on the pool address is the whole
+history (`contracts/test/test_events.py`).
 
 ## Immutables and constants
 

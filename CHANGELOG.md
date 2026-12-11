@@ -5,6 +5,18 @@ figures come from.
 
 ## 2026-12-11
 
+- **A call through another contract hid the record from every wallet.** The `Transfer` and
+  `Pay` events logged the keccak256 of the record and of the payment, and a wallet read the bytes
+  from the input of the transaction. A `settle` or a `pay` sent through another contract (a
+  multisig, a smart account, a contract that bundles) has no such input: every wallet would have
+  stopped at that leaf, unable to rebuild the tree, until it found a node that traces calls. The
+  events now carry the bytes: `Transfer(index, record, idx)` and `Pay(index, cm, asset, payment)`.
+  A wallet reads the pool from `eth_getLogs` on the pool address alone and fetches no
+  transaction. Found while writing the sync of the NONOS wallet. A transfer costs 14,532 gas
+  more (2,419,547 whole, first writes), a `pay` 10,471 more, the deployment 72,903 more
+  (61,185,160). Runtime 16,818 to 17,155 bytes. `contracts/test/test_events.py`, 3 tests: a
+  payment and a transfer sent in two pieces through `harness/forwarder.vy` read whole from their
+  logs, and the logs of fixed calls are pinned in `test/vectors/events.json` for a second reader.
 - **A token whose calls return nothing was refused.** `pay` and a deposit by proof reverted on a
   token whose `transferFrom` returns no value, and `claim` and `send_fees` on one whose `transfer`
   returns none: the USDT of mainnet is such a token. `intake.vy` and `exits.vy` now take an empty

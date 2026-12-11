@@ -46,7 +46,7 @@ second node: `deploy.py`, its `--verify`, and `first_use.py`.
 | File | What it is |
 |---|---|
 | `hashes.json`, `hashes.py` | the keccak256 and length of the creation code of all 18 contracts; `hashes.py` rebuilds and compares |
-| `gas.json` | the gas of each deployment transaction and of `stake()`, measured on anvil (Osaka) on a fork of mainnet: 61,112,257 in all |
+| `gas.json` | the gas of each deployment transaction and of `stake()`, measured on anvil (Osaka) on a fork of mainnet: 61,185,160 in all |
 | `deploy.py` | sends the plan, one transaction at a time, each code compared with the plan after; resumes from its state file; `--verify` checks a finished deployment and sends nothing |
 | `first_use.py` | one small deposit and one withdrawal by the owner, with real proofs |
 | `live.py` | the guard: a local anvil, or chain id 1 with `--mainnet` and the typed phrase; a keystore signs only with `--mainnet` |

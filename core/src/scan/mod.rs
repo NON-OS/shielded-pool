@@ -2,14 +2,14 @@
 
 //! The pool as one wallet sees it, rebuilt from public chain data in order.
 //!
-//! Two kinds of event make the pool's history. A `Pay(index, cm, payment hash)`
-//! log queues a commitment at its queue index; its call carries the asset and
-//! the payment ciphertext. A `Transfer(index, record hash)` log settles a
-//! record; its call (`settle`, or `handleOps` for an ERC-4337 withdrawal)
-//! carries the record and idx, the queue indices of the pending notes it
-//! inserts, in the order of its leaves. The shell reads the calls, checks each
-//! carried byte string against its logged keccak256 hash, and hands the core
-//! the [`Event`]s in chain order.
+//! Two kinds of event make the pool's history. A `Pay(index, cm, asset,
+//! payment)` log queues a commitment at its queue index and carries the asset
+//! and the payment ciphertext. A `Transfer(index, record, idx)` log settles a
+//! record and carries it whole, with idx, the queue indices of the pending
+//! notes it inserts, in the order of its leaves. The logs carry the bytes
+//! themselves, so a wallet needs no transaction input: a call that reaches the
+//! pool through another contract reads the same. The shell reads the logs of
+//! the pool address and hands the core the [`Event`]s in chain order.
 //!
 //! From them the view keeps the note tree, the pending notes by queue index
 //! (a set: any transfer inserts any of them), every note this wallet
@@ -37,19 +37,19 @@ pub struct Paid {
     pub index: u64,
     /// The commitment the pool computed, from the `Pay` log.
     pub cm: Word,
-    /// The asset, from the call.
+    /// The asset, from the `Pay` log.
     pub asset: Asset,
-    /// The payment ciphertext, from the call.
+    /// The payment ciphertext, from the `Pay` log.
     pub payment: Vec<u8>,
 }
 
 /// A settled transfer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settled {
-    /// The 1,506-byte record, from the call.
+    /// The 1,506-byte record, from the `Transfer` log.
     pub record: Vec<u8>,
     /// The queue indices of the notes it inserted, in the order of its
-    /// leaves q0..q3, from the call.
+    /// leaves q0..q3, from the `Transfer` log.
     pub idx: Vec<u64>,
 }
 

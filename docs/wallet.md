@@ -33,7 +33,8 @@ outgoing key over `nf0 || nf1 || cm0`, each 8-byte lane reduced mod p (`core/src
 
 ## Discovery and recovery
 
-`core/src/scan` reads `Pay` and `Transfer` events with the bytes of their calls, opens the
+`core/src/scan` reads `Pay` and `Transfer` events, which carry the payment and the record whole
+(no transaction input is read, so a call made through another contract reads the same), opens the
 payments and notes blocks addressed to the wallet, follows its nullifiers and rebuilds the tree.
 The same scan from the seed alone recovers every note, the change, and the sent history from the
 outgoing seal.

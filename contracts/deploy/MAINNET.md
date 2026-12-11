@@ -32,7 +32,7 @@ Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first n
   and anyone may call it. An account that cannot receive ETH or tokens loses the fees and
   harms no user. Check every character: it is an immutable of the pool.
 - **The fee cap**, `--max-fee-gwei`: the most a unit of gas may cost. The deployment is
-  61,112,257 gas (below), so a cap of 1 gwei bounds the gas at 0.0611 ETH and a cap of 0.2 gwei
+  61,185,160 gas (below), so a cap of 1 gwei bounds the gas at 0.0612 ETH and a cap of 0.2 gwei
   at 0.0122 ETH. What is paid is the base fee of each block and the priority fee, never more
   than the cap. The priority fee is the one the node suggests unless `--priority-gwei` names
   it; the script prints the base fee, the priority fee and the cost at that price before the
@@ -133,7 +133,7 @@ Compare the pool address at step 6 with the one the rehearsal printed before typ
 ### Expected gas
 
 Measured by `deploy.py --write-gas` on anvil 1.10.1 with `--hardfork osaka`, on a fork of
-mainnet at block 26,606,474; the figures are in `gas.json`. Mainnet runs the Osaka rules
+mainnet at block 26,607,525; the figures are in `gas.json`. Mainnet runs the Osaka rules
 (`eth_config` of a mainnet node on 2026-12-11: the fork of 2026-01-07, no next fork scheduled).
 
 | Transaction | Gas | Transaction | Gas |
@@ -145,9 +145,9 @@ mainnet at block 26,606,474; the figures are in `gas.json`. Mainnet runs the Osa
 | `T1Lane0` | 3,152,182 | `T1VerifierYul` | 1,630,446 |
 | `T1Lane1` | 3,163,630 | `entry` | 399,302 |
 | `T1Transitions` | 2,662,047 | `Poseidon2` | 2,225,686 |
-| `T1Rules1` | 4,334,278 | `ShieldedPool` | 3,722,519 |
+| `T1Rules1` | 4,334,278 | `ShieldedPool` | 3,795,422 |
 | `T1Rules2` | 4,354,997 | `stake()` | 58,056 |
-| `T1Rules3` | 3,578,199 | **total, 19 transactions** | **61,112,257** |
+| `T1Rules3` | 3,578,199 | **total, 19 transactions** | **61,185,160** |
 
 The largest transaction is 5,282,663 gas, under the cap of 16,777,216 a transaction
 (EIP-7825). The gas of a deployment depends on the deployer only through the zero bytes of the
@@ -190,9 +190,9 @@ for the phrase `use <pool address>`, and sends three transactions from the accou
 
 | Transaction | Gas, measured in the rehearsal | What is checked after |
 |---|---|---|
-| `pay`: a deposit of ETH to the wallet, no proof | 132,906 | the pool queued the commitment the wallet computed |
-| `settle`: the payment moves from the queue into the tree | 2,389,227 | the count moved by one |
-| `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 2,528,357 | the recipient received the amount less 0.3% and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
+| `pay`: a deposit of ETH to the wallet, no proof | 143,297 | the pool queued the commitment the wallet computed |
+| `settle`: the payment moves from the queue into the tree | 2,403,302 | the count moved by one |
+| `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 2,549,624 | the recipient received the amount less 0.3% and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
 
 The deposit is the withdrawal (`--units`, default 1,000,000 units, 0.001 ETH) and the relay:
 the most the withdrawal operation can cost, 7,600,000 gas at the fee cap. At a cap of 0.2 gwei

@@ -98,9 +98,8 @@ def test_lone_transfer_end_to_end(node):
 
 def test_fresh_sync_from_chain_data_alone(node):
     """A wallet with nothing but the node rebuilds every record, the spent set
-    and the Poseidon2 note tree itself from the pool's logs and the
-    transactions' calldata, each record checked against the hash its event
-    carries, and every root it computes equal to the pool's; and the sender,
+    and the Poseidon2 note tree itself from the pool's logs alone, with
+    no transaction fetched, and every root it computes equal to the pool's; and the sender,
     holding only its spending secret, finds every change note it made."""
     me = node.acct.address
     stub = node.deploy(os.path.join(HERE, "harness", "verifier_stub.vy"), [], [])
@@ -127,14 +126,13 @@ def test_fresh_sync_from_chain_data_alone(node):
         sent.append(rec)
 
     # A fresh wallet: only the node's logs and transactions from here on.
-    topic = "0x" + keccak(b"Transfer(uint256,bytes32)").hex()
+    topic = "0x" + keccak(b"Transfer(uint256,bytes,uint256[])").hex()
     logs = node.rpc("eth_getLogs", {"address": pool, "fromBlock": "0x0", "toBlock": "latest", "topics": [topic]})
     rebuilt, rebuilt_roots = [], [node.call(pool, "root(uint256)", ["uint256"], [0], ["bytes32"])[0]]
     for log in logs:
-        tx = node.rpc("eth_getTransactionByHash", log["transactionHash"])
-        record, _, _, _ = decode(SETTLE_TYPES, bytes.fromhex(tx["input"][10:]))
+        record, idx = decode(["bytes", "uint256[]"], bytes.fromhex(log["data"][2:]))
         assert int(log["topics"][1], 16) == len(rebuilt), "events arrive in index order"
-        assert keccak(record) == bytes.fromhex(log["data"][2:]), "calldata is the record the pool accepted"
+        assert list(idx) == [], "no pending note was inserted"
         rebuilt.append(record)
         rebuilt_roots.append(record[sr.span("new_root")])
     assert rebuilt == sent

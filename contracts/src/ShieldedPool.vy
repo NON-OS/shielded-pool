@@ -46,18 +46,24 @@ initializes: scale
 exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, fee_mod.fees, queue.queued,
           queue.tail, exits.claim, exits.send_fees, exits.FEE_RECEIVER, check.VERIFIER, scale.unit_of)
 
+CALL_MAX: constant(uint256) = aa.CALL_MAX
+# An X-Wing payment ciphertext: one shape for every payment.
+PAYMENT: constant(uint256) = 1186
+
+# The two events carry every byte a wallet reads, not a hash of it: a call
+# that reaches the pool through another contract (a multisig, a smart
+# account, a bundler of its own) hides nothing, and a wallet rebuilds the
+# tree and finds its notes from the logs of the pool alone.
 event Transfer:
     index: indexed(uint256)
-    record: bytes32
+    record: Bytes[sr.RECORD]
+    idx: DynArray[uint256, aa.IDX]
 
 event Pay:
     index: indexed(uint256)
     cm: bytes32
-    payment: bytes32
-
-CALL_MAX: constant(uint256) = aa.CALL_MAX
-# An X-Wing payment ciphertext: one shape for every payment.
-PAYMENT: constant(uint256) = 1186
+    asset: address
+    payment: Bytes[PAYMENT]
 
 POSEIDON: public(immutable(address))
 ENTRY_POINT: public(immutable(address))  # paired: the ERC-4337 EntryPoint, pinned by code hash, not an account
@@ -121,7 +127,7 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     assert ok and check.accepted(answer), "proof"
     op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])
-    log Transfer(index=o.n, record=keccak256(record))
+    log Transfer(index=o.n, record=record, idx=idx)
     if o.a_in > 0 and o.asset != empty(address):
         intake.take(o.asset, msg.sender, o.a_in + o.cut_in, permit)
     fee_mod.accrue(o.asset, o.cut_in + o.cut_out)
@@ -194,7 +200,7 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     queue.take(idx)
     op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])
-    log Transfer(index=o.n, record=keccak256(record))
+    log Transfer(index=o.n, record=record, idx=idx)
     fee_mod.accrue(o.asset, o.cut_out)
     payout.credit(o.asset, o.who, o.a_out - o.cut_out)
     # missing <= the maximum cost <= relay, checked above.
@@ -232,7 +238,7 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
         assert msg.value == 0, "value"
         intake.take(asset, msg.sender, a + cut, permit)
     fee_mod.accrue(asset, cut)
-    log Pay(index=queue.push(cm), cm=cm, payment=keccak256(payment))
+    log Pay(index=queue.push(cm), cm=cm, asset=asset, payment=payment)
 
 
 @external

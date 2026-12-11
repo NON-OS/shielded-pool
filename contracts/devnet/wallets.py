@@ -6,10 +6,10 @@
 The wallets live in the driver, the `devnet` example of the wallet core
 (core/examples/devnet): it holds the keys, plans, builds and proves. This
 module is the shell around it, as a wallet application is around the core:
-it reads the `Pay` and `Transfer` logs of the pool from the node with the
-calldata of each transaction, checks every payment and record against the
-hash its log carries, and hands them to the driver in chain order. The
-wallets learn of the pool from the chain alone."""
+it reads the `Pay` and `Transfer` logs of the pool from the node and hands
+them to the driver in chain order. The logs carry every byte: no transaction
+is fetched, so a call that reached the pool through another contract reads
+the same. The wallets learn of the pool from the chain alone."""
 
 import json
 import subprocess
@@ -19,15 +19,13 @@ from eth_utils import keccak
 
 from chain import Surprise, sel
 
-PAY = keccak(b"Pay(uint256,bytes32,bytes32)")
-TRANSFER = keccak(b"Transfer(uint256,bytes32)")
+PAY = keccak(b"Pay(uint256,bytes32,address,bytes)")
+TRANSFER = keccak(b"Transfer(uint256,bytes,uint256[])")
+# The calls the flows and the refusals send.
 PERMIT = "(uint256,uint8,bytes32,bytes32)"
 PAYS = {sel("pay(address,uint256,uint256[4],bytes)"): ["address", "uint256", "uint256[4]", "bytes"],
         sel(f"pay(address,uint256,uint256[4],bytes,{PERMIT})"): ["address", "uint256", "uint256[4]", "bytes", PERMIT]}
-SETTLES = {sel("settle(bytes,bytes,address,uint256[])"): ["bytes", "bytes", "address", "uint256[]"],
-           sel(f"settle(bytes,bytes,address,uint256[],{PERMIT})"): ["bytes", "bytes", "address", "uint256[]", PERMIT]}
 OP = "(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)"
-HANDLE_OPS = sel(f"handleOps({OP}[],address)")
 
 # Published BIP-39 test phrases: wallets of the devnet only.
 PHRASES = {
@@ -77,39 +75,25 @@ class Sync:
             return
         logs = self.chain.rpc("eth_getLogs", {"address": self.pool, "fromBlock": hex(self.next), "toBlock": hex(head)})
         for log in sorted(logs, key=lambda x: (int(x["blockNumber"], 16), int(x["logIndex"], 16))):
-            topic = bytes.fromhex(log["topics"][0][2:])
-            tx = self.chain.rpc("eth_getTransactionByHash", log["transactionHash"])
-            data, body = bytes.fromhex(tx["input"][2:]), bytes.fromhex(log["data"][2:])
+            topic, body = bytes.fromhex(log["topics"][0][2:]), bytes.fromhex(log["data"][2:])
             index = int(log["topics"][1], 16) if len(log["topics"]) > 1 else None
             if topic == PAY:
-                self.pay(index, body, data)
+                self.pay(index, body)
             elif topic == TRANSFER:
-                self.transfer(index, body, tx["to"], data)
+                self.transfer(index, body)
         self.next = head + 1
 
-    def pay(self, index, body, data):
-        if data[:4] not in PAYS:
-            raise Surprise("a Pay log from a call that is not pay")
-        asset, _, _, payment = decode(PAYS[data[:4]], data[4:])[:4]
-        if keccak(payment) != body[32:64] or index != self.paid:
-            raise Surprise(f"payment {index} is not the one its log names")
-        self.driver.ask("paid", index=index, cm="0x" + body[:32].hex(), asset=asset, payment="0x" + payment.hex())
+    def pay(self, index, body):
+        cm, asset, payment = decode(["bytes32", "address", "bytes"], body)
+        if index != self.paid:
+            raise Surprise(f"payment {index} arrived out of order")
+        self.driver.ask("paid", index=index, cm="0x" + cm.hex(), asset=asset, payment="0x" + payment.hex())
         self.paid += 1
 
-    def transfer(self, index, body, to, data):
-        if data[:4] in SETTLES and to.lower() == self.pool.lower():
-            record, _, _, idx = decode(SETTLES[data[:4]], data[4:])[:4]
-        elif data[:4] == HANDLE_OPS and to.lower() == self.ep.lower():
-            ops, _ = decode([f"{OP}[]", "address"], data[4:])
-            mine = [decode(["bytes", "bytes", "uint256[]"], op[8]) for op in ops if op[0].lower() == self.pool.lower()]
-            found = [(r, i) for r, _, i in mine if keccak(r) == body[:32]]
-            if len(found) != 1:
-                raise Surprise(f"transfer {index}: no operation carries its record")
-            record, idx = found[0]
-        else:
-            raise Surprise(f"transfer {index} came through an unknown call")
-        if keccak(record) != body[:32]:
-            raise Surprise(f"transfer {index}: the calldata is not the record the pool accepted")
+    def transfer(self, index, body):
+        record, idx = decode(["bytes", "uint256[]"], body)
+        if index != self.settled:
+            raise Surprise(f"transfer {index} arrived out of order")
         self.driver.ask("settled", record="0x" + record.hex(), idx=list(idx))
         self.settled += 1
 

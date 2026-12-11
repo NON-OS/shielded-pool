@@ -53,9 +53,9 @@ PARTS = {
                           is_static_call=True, revert_on_failure=False)
     assert ok and check.accepted(answer), "proof"
 """, "")], 12_000),
-    "event": ([("ShieldedPool.vy", "    log Transfer(index=o.n, record=keccak256(record))\n", "")], 2_000),
+    "event": ([("ShieldedPool.vy", "    log Transfer(index=o.n, record=record, idx=idx)\n", "")], 17_000),
 }
-E_TRANSFER, E_WITHDRAWAL = 126_500, 166_500
+E_TRANSFER, E_WITHDRAWAL = 141_500, 181_500
 
 
 def build(patches):
