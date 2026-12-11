@@ -47,7 +47,7 @@ jobs:
       - name: Toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - name: Tools
-        run: rustup target add wasm32-unknown-unknown && sudo apt-get install -y wabt valgrind
+        run: rustup target add wasm32-unknown-unknown && sudo apt-get update && sudo apt-get install -y wabt valgrind
       # The scalar check, the sum mod n and the word lookup of nonos_hd,
       # built for x86-64 and wasm32 and read instruction by instruction.
       - name: Build
