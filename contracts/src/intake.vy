@@ -39,5 +39,5 @@ def take(asset: address, payer: address, gross: uint256, permit: Permit):
             revert_on_failure=False,
         )
     held: uint256 = staticcall Token(asset).balanceOf(self)
-    assert extcall Token(asset).transferFrom(payer, self, gross), "deposit"
+    assert extcall Token(asset).transferFrom(payer, self, gross, default_return_value=True), "deposit"
     assert staticcall Token(asset).balanceOf(self) == held + gross, "received"

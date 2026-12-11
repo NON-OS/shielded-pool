@@ -37,7 +37,7 @@ def _send(asset: address, to: address, amount: uint256):
     if asset == empty(address):
         send(to, amount)
     else:
-        assert extcall Token(asset).transfer(to, amount), "transfer"
+        assert extcall Token(asset).transfer(to, amount, default_return_value=True), "transfer"
 
 
 @external
