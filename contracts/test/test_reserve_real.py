@@ -42,14 +42,14 @@ def test_a_real_withdrawal_in_the_reserve_settles(world):
     assert r["amount_out"] == 100 and boa.env.get_balance(to) == 0
     settle(pool, fx, proof)
     assert pool.count() == BAND + 1 and pool.spent(r["nf0"]) and pool.spent(r["nf1"])
-    assert boa.env.get_balance(to) + pool.owed(to, K.EMPTY) == K.net(100)
+    assert boa.env.get_balance(to) + pool.owed(to, K.EMPTY) == K.base(100)
 
 
 def test_in_the_reserve_a_payment_is_refused(world):
     _, _, pool = world
     boa.env.set_balance(boa.env.eoa, 10**24)
     with boa.reverts("reserve"):
-        pool.pay(K.EMPTY, 7, [1, 2, 3, 4], os.urandom(1186), value=K.gross(7))
+        pool.pay(K.EMPTY, 7, [1, 2, 3, 4], os.urandom(1186), value=K.base(7))
 
 
 def test_the_same_proof_with_nothing_out_is_refused_with_nothing_moved(world):

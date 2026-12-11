@@ -56,7 +56,7 @@ def run(binary, anvil, fork):
         print(f"  anvil on {chain.url}, chain id {chain.chain_id}, block {head:,}")
         world = World(chain, binary)
         for step in (flows.payments, flows.deposits_and_sends, flows.withdrawals, far.far_side,
-                     refusals.proofs, refusals.calls, refusals.reentry, flows.fees_and_recovery):
+                     refusals.proofs, refusals.calls, refusals.reentry, flows.recovery):
             print(f"-- {step.__doc__.strip().splitlines()[0] if step.__doc__ else step.__name__}", flush=True)
             step(world)
         count = world.audit()
@@ -78,10 +78,10 @@ def owner(anvil, fork):
     chain, package = chain_mod.spawn(anvil, fork), os.path.join(HERE, "..", "deploy")
     try:
         rollout.entry_point(chain)
-        who, receiver = chain.account("owner").address, chain.account("owner, fees").address
+        who = chain.account("owner").address
         with tempfile.TemporaryDirectory() as tmp:
             at = ["--rpc", chain.url, "--state", os.path.join(tmp, "deployment.json")]
-            for script, more in (("deploy.py", ["--deployer", who, "--fee-receiver", receiver]),
+            for script, more in (("deploy.py", ["--deployer", who]),
                                  ("deploy.py", ["--verify"]), ("first_use.py", ["--as", who])):
                 if subprocess.run([sys.executable, os.path.join(package, script), *at, *more]).returncode:
                     raise chain_mod.Surprise(f"{script} {' '.join(more)} failed in the rehearsal")

@@ -115,7 +115,7 @@ def pool_evm(all_cases):
     import boa
     import plan
     import verifiers
-    p = plan.plan({"chain_id": 1, "deployer": "0x" + "d0" * 20, "nonce": 0, "fee_receiver": "0x" + "fe" * 20})
+    p = plan.plan({"chain_id": 1, "deployer": "0x" + "d0" * 20, "nonce": 0})
     for tx in p["transactions"][:16]:  # the 14 parts, the verifier, the entry
         boa.env.evm.vm.state.set_nonce(bytes.fromhex(tx["from"][2:]), tx["nonce"])
         boa.env.deploy(sender=tx["from"], bytecode=bytes.fromhex(tx["data"][2:]))

@@ -4,9 +4,9 @@
 # Copyright (C) 2026 NONOS Contributors
 """The deployment of the pool, sent by its owner. See MAINNET.md.
 
-    deploy.py --rpc http://127.0.0.1:8545 --deployer 0x... --fee-receiver 0x...
+    deploy.py --rpc http://127.0.0.1:8545 --deployer 0x...
         a rehearsal on a local anvil (a fork of mainnet), with no key
-    deploy.py --rpc URL --keystore FILE --fee-receiver 0x... --max-fee-gwei G --mainnet
+    deploy.py --rpc URL --keystore FILE --max-fee-gwei G --mainnet
         the deployment to Ethereum mainnet, after the phrase is typed
     deploy.py --rpc URL --verify
         the checks of a finished deployment, reading only
@@ -21,7 +21,7 @@ planned address with the plan, and at the end it runs the checks of
 `self_check` and verifies the pinned proof through the deployed verifier.
 
 The state of a run is kept in a file (--state, deployment.json): the chain,
-the deployer, its first nonce and the fee receiver. Run again with the same
+the deployer and its first nonce. Run again with the same
 file, the script goes on where the chain is: what is deployed is checked and
 skipped, what is pending is waited for. It refuses every chain but a local
 anvil and, with --mainnet and the typed phrase, Ethereum mainnet."""
@@ -64,17 +64,15 @@ def state(args, node, who):
     if os.path.exists(args.state):
         with open(args.state) as f:
             s = json.load(f)
-        same = s["chain_id"] == node.chain_id and (who is None or s["deployer"].lower() == who.lower()) and (
-            not args.fee_receiver or s["fee_receiver"].lower() == args.fee_receiver.lower())
+        same = s["chain_id"] == node.chain_id and (who is None or s["deployer"].lower() == who.lower())
         if not same:
-            raise Refused(f"{args.state} holds another deployment (chain, deployer or fee receiver); name another --state")
+            raise Refused(f"{args.state} holds another deployment (chain or deployer); name another --state")
         return s
-    if args.verify or not args.fee_receiver:
-        raise Refused("--verify needs the state file of a deployment" if args.verify else "--fee-receiver is required")
+    if args.verify:
+        raise Refused("--verify needs the state file of a deployment")
     if node.nonce(who, "pending") != node.nonce(who):
         raise Refused("the deployer has a pending transaction; wait for it")
-    return {"chain_id": node.chain_id, "deployer": to_checksum_address(who), "nonce": node.nonce(who),
-            "fee_receiver": to_checksum_address(args.fee_receiver), "sent": {}}
+    return {"chain_id": node.chain_id, "deployer": to_checksum_address(who), "nonce": node.nonce(who), "sent": {}}
 
 
 def expected():
@@ -90,7 +88,7 @@ def summary(node, s, p, where, stake):
     cap, tip, base = caps["maxFeePerGas"], caps["maxPriorityFeePerGas"], node.base_fee()
     print(f"\n  chain      {where}, block {int(node.rpc('eth_blockNumber'), 16):,}")
     print(f"  deployer   {s['deployer']}, first nonce {s['nonce']}, balance {node.balance(s['deployer']) / 1e18:.6f} ETH")
-    print(f"  receiver   {s['fee_receiver']}  (the fees of the pool, 0.3%, for ever: no call changes it)")
+    print("  fee        none: the pool takes no fee and names no receiver")
     print(f"  EntryPoint {p['entry_point']}, code hash {p['entry_point_codehash']}\n")
     for tx in p["transactions"]:
         c = p["contracts"][tx["name"]]
@@ -224,7 +222,6 @@ def main():
     a.add_argument("--mainnet", action="store_true", help="send to Ethereum mainnet, after the typed phrase")
     a.add_argument("--keystore", help="the encrypted keystore of the deployer (with --mainnet)")
     a.add_argument("--deployer", help="the address of the deployer (a rehearsal on a local anvil)")
-    a.add_argument("--fee-receiver", help="the account the fees of the pool are sent to, for ever")
     a.add_argument("--max-fee-gwei", type=float, help="the cap on the fee of a unit of gas")
     a.add_argument("--priority-gwei", type=float, help="the priority fee (default: what the node suggests, under the cap)")
     a.add_argument("--state", default="deployment.json")

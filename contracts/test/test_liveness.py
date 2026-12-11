@@ -26,13 +26,13 @@ SPAM = 4096
 def test_a_spam_backlog_delays_no_one():
     pool, _ = K.deploy()
     attacker, victim = boa.env.generate_address("attacker"), boa.env.generate_address("victim")
-    boa.env.set_balance(attacker, K.gross(1) * SPAM)
-    boa.env.set_balance(victim, K.gross(5))
+    boa.env.set_balance(attacker, K.base(1) * SPAM)
+    boa.env.set_balance(victim, K.base(5))
     for i in range(SPAM):
-        pool.pay(K.EMPTY, 1, [i, 1, 2, 3], b"\x01" * sr.PAYMENT, value=K.gross(1), sender=attacker)
+        pool.pay(K.EMPTY, 1, [i, 1, 2, 3], b"\x01" * sr.PAYMENT, value=K.base(1), sender=attacker)
     assert boa.env.get_balance(attacker) == 0 and pool.tail() == SPAM
     t = [7, 8, 9, 10]
-    pool.pay(K.EMPTY, 5, t, os.urandom(sr.PAYMENT), value=K.gross(5), sender=victim)
+    pool.pay(K.EMPTY, 5, t, os.urandom(sr.PAYMENT), value=K.base(5), sender=victim)
     K.new_tx()
     mine = pool.tail() - 1
     assert mine == SPAM and pool.queued(mine) == K.word(K.commit(t, 5, bytes(20)))
@@ -48,11 +48,11 @@ def test_a_spam_backlog_delays_no_one():
 def test_a_recipient_alone_inserts_and_spends_its_note_in_one_transfer():
     pool, _ = K.deploy()
     me = boa.env.generate_address("recipient")
-    boa.env.set_balance(me, K.gross(1000))
+    boa.env.set_balance(me, K.base(1000))
     sk = [11, 12, 13, 14]
     nk, pk = sn.keys(sk)
     t = sn.owner_tag(pk, [21, 22, 23])
-    pool.pay(K.EMPTY, 1000, t, os.urandom(sr.PAYMENT), value=K.gross(1000), sender=me)
+    pool.pay(K.EMPTY, 1000, t, os.urandom(sr.PAYMENT), value=K.base(1000), sender=me)
     K.new_tx()
     cm = K.word(K.commit(t, 1000, bytes(20)))
     assert pool.queued(0) == cm and pool.count() == 0

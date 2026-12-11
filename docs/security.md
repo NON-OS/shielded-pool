@@ -21,7 +21,7 @@ A transfer settles only if the verifier accepts its proof for the 80 words the p
 - the leaves `q0..q3` are the commitments of the pending notes at the queue indices `idx` the
   transfer names, in that order, each slot cleared as it is read, so each paid note enters the
   tree at most once and no transfer inserts a note that was never paid;
-- a deposit comes from its counterparty, with the 0.3% fee, in exactly the amount bound.
+- a deposit comes from its counterparty, in exactly the amount bound, and the pool takes no fee.
 
 ## Assumptions, stated exactly
 
@@ -43,7 +43,7 @@ Over every state a run of the pool reaches ([formal/](../formal/)):
 
 | Theorem | Statement |
 |---|---|
-| `ShieldedPool.Contract.money` | each asset held is the value of the notes not spent, plus fees, plus credits |
+| `ShieldedPool.Contract.money` | each asset held is the value of the notes not spent, plus credits |
 | `ShieldedPool.Contract.no_double_spend` | no nullifier is marked twice |
 | `ShieldedPool.Contract.pending_exact` | an index is pending exactly while it is paid and not inserted |
 | `ShieldedPool.Contract.inserted_once` | no index is inserted twice |

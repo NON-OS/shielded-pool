@@ -99,7 +99,7 @@ def world():
     place(pool, fx)
     boa.env.set_balance(boa.env.eoa, 10**24)
     for p in fx["pays"]:
-        pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+        pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
     return fx, proof, pool, v
 
 
@@ -187,7 +187,7 @@ def test_a_recipient_alone_inserts_and_spends_its_note_in_one_real_transfer():
     with boa.env.anchor():
         pool, _ = K.deploy(verifier=verifier(), override_address="0x" + fx["pool"])
         boa.env.set_balance(boa.env.eoa, 10**24)
-        pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+        pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
         assert pool.queued(0) == word(w, 64) and w[68:80] == [0] * 12
         K.new_tx()
         with boa.reverts("words"):

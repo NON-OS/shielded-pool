@@ -65,13 +65,13 @@ class Node:
         self.rpc("anvil_setCode", K.POSEIDON_AT, "0x" + K.POSEIDON_CODE.hex())
         return K.POSEIDON_AT
 
-    def pool(self, entry, receiver):
+    def pool(self, entry):
         """The pool taking `entry` (the thin entry, or harness/pin.vy for a
         test verifier), with the Poseidon2 and the EntryPoint installed."""
         import kit as K
         codehash = keccak(bytes.fromhex(self.rpc("eth_getCode", entry, "latest")[2:]))
         return self.deploy(os.path.join(K.SRC, "ShieldedPool.vy"), K.POOL_TYPES,
-                           K.node_pool_args(entry, codehash, self.poseidon(), receiver, self.entry_point()))
+                           K.node_pool_args(entry, codehash, self.poseidon(), self.entry_point()))
 
     def deploy(self, path, types, args):
         c = boa.load_partial(path)
@@ -92,11 +92,11 @@ class Node:
         v = self.create(bytes.fromhex(b["verifier"]) + encode(["address[15]"], [parts]))
         return self.deploy(verifiers.ENTRY, ["address", "address[15]"], [v, parts]), list(made.values()) + [v]
 
-    def pool_at(self, verifier, fx, receiver):
+    def pool_at(self, verifier, fx):
         """The pool pinning `verifier`, its code placed at a proof fixture
         address with the fixture storage (fixture_storage) and 1 ETH."""
         at = "0x" + fx["pool"]
-        self.rpc("anvil_setCode", at, self.rpc("eth_getCode", self.pool(verifier, receiver), "latest"))
+        self.rpc("anvil_setCode", at, self.rpc("eth_getCode", self.pool(verifier), "latest"))
         for slot, value in fixture_storage(fx).items():
             self.rpc("anvil_setStorageAt", at, slot, value)
         self.rpc("anvil_setBalance", at, hex(10**18))

@@ -78,16 +78,13 @@ def steady_execution(path, withdraw=False, insert=True):
     boa.env.set_balance(boa.env.eoa, 10**24)
     boa.env.set_balance(pool.address, 10**24)
     boa.env.set_storage(pool.address, 1, C0)
-    # Fees already accrued in both assets, as on any pool after its first payout.
-    for asset in (bytes(32), bytes(12) + bytes.fromhex(nox.address[2:])):
-        boa.env.set_storage(pool.address, int.from_bytes(keccak((4).to_bytes(32, "big") + asset), "big"), 1)
     for k in (C0, C0 + 1, C0 - 5):
         slot = int.from_bytes(keccak((0).to_bytes(32, "big") + (k % 8192).to_bytes(32, "big")), "big")
         boa.env.set_storage(pool.address, slot, int.from_bytes(K.word(), "big"))
-    # One pending note, paid earlier: queued[Q0] (slot 5) and the tail (slot 6).
-    boa.env.set_storage(pool.address, int.from_bytes(keccak((5).to_bytes(32, "big") + Q0.to_bytes(32, "big")), "big"),
+    # One pending note, paid earlier: queued[Q0] (slot 4) and the tail (slot 5).
+    boa.env.set_storage(pool.address, int.from_bytes(keccak((4).to_bytes(32, "big") + Q0.to_bytes(32, "big")), "big"),
                         int.from_bytes(K.word(), "big"))
-    boa.env.set_storage(pool.address, 6, Q0 + 1)
+    boa.env.set_storage(pool.address, 5, Q0 + 1)
     kw = {"amount_out": 10**6, "to": os.urandom(20)} if withdraw else {}
     K.settle(pool, K.record(pool, root_index=C0 - 5, **kw), idx=[Q0] if insert else [])
     return pool._computation.get_gas_used()

@@ -13,10 +13,10 @@ Bytecode: the pool's runtime code, walked opcode by opcode with PUSH data
 skipped and without the data Vyper appends after the code, holds none of DELEGATECALL, CALLCODE, CREATE, CREATE2, SELFDESTRUCT
 or ORIGIN, so no code path can run another contract's code as the pool,
 deploy code or answer to the transaction's origin. The opcodes it does use
-to change state (SSTORE, TSTORE for the lock, CALL for payouts, deposits,
-fees and the EntryPoint, STATICCALL for the verifier and Poseidon2) are
+to change state (SSTORE, TSTORE for the lock, CALL for payouts, deposits
+and the EntryPoint, STATICCALL for the verifier and Poseidon2) are
 each accounted for, and the storage it can write is exactly the maps and
-counters of test_fee's layout test."""
+counters of the layout test of test_no_fee."""
 
 import glob
 import os

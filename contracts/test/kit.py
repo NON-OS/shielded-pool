@@ -20,9 +20,6 @@ EMPTY = "0x" + "00" * 20
 P = sr.P
 # The Poseidon2 empty tree's root, from the reference: the pool's constant.
 EMPTY_ROOT = pos.to_word(pos.ZEROS[pos.DEPTH])
-# The protocol fee: 0.3% of a public amount, 3,000,000 base units per unit.
-FEE_PER_UNIT = sr.UNIT * 30 // 10000
-RECEIVER = boa.env.generate_address("fee receiver")
 # The canonical ERC-4337 EntryPoint v0.7 and its mainnet runtime code
 # (vectors/entrypoint_v07).
 ENTRY_POINT = "0x0000000071727De22E5E9d8BAf0edAc6f37da032"
@@ -36,7 +33,7 @@ assert keccak(POSEIDON_CODE) == POSEIDON_CODEHASH, "the Poseidon2 runtime is not
 # Where a local node or a genesis places the Poseidon2 runtime.
 POSEIDON_AT = "0x00000000000000000000000000000000005e1d02"
 # The pool's constructor, as a node deploys it.
-POOL_TYPES = ["address", "bytes32", "address", "bytes32", "address", "address", "bytes32"]
+POOL_TYPES = ["address", "bytes32", "address", "bytes32", "address", "bytes32"]
 asset_limbs = sr.asset_limbs
 
 
@@ -62,32 +59,28 @@ def entry(verifier):
     return load("pin.vy", verifier.address)
 
 
-def pool_args(verifier, receiver=None):
+def pool_args(verifier):
     """The constructor arguments of the pool for a verifier."""
     e = entry(verifier)
     return (e.address, keccak(boa.env.get_code(e.address)), poseidon(), POSEIDON_CODEHASH,
-            receiver or RECEIVER, entry_point(), ENTRY_POINT_CODEHASH)
+            entry_point(), ENTRY_POINT_CODEHASH)
 
 
-def node_pool_args(entry, entry_codehash, poseidon, receiver, entry_point):
+def node_pool_args(entry, entry_codehash, poseidon, entry_point):
     """The constructor arguments for a pool a node deploys, by POOL_TYPES."""
-    return [entry, entry_codehash, poseidon, POSEIDON_CODEHASH, receiver, entry_point, ENTRY_POINT_CODEHASH]
+    return [entry, entry_codehash, poseidon, POSEIDON_CODEHASH, entry_point, ENTRY_POINT_CODEHASH]
 
 
-def deploy(receiver=None, verifier=None, **kw):
+def deploy(verifier=None, **kw):
     v = verifier or load("verifier_stub.vy")
-    pool = deployer(os.path.join(SRC, "ShieldedPool.vy")).deploy(*pool_args(v, receiver), **kw)
+    pool = deployer(os.path.join(SRC, "ShieldedPool.vy")).deploy(*pool_args(v), **kw)
     return pool, v
 
 
-def gross(units):
-    """What a deposit or payment of `units` costs its payer: the amount and 0.3%."""
-    return units * (sr.UNIT + FEE_PER_UNIT)
-
-
-def net(units):
-    """What a withdrawal of `units` pays its counterparty: the amount less 0.3%."""
-    return units * (sr.UNIT - FEE_PER_UNIT)
+def base(units):
+    """`units` in base units of ETH: what a deposit or a payment costs its
+    payer and what a withdrawal pays its counterparty. The pool takes no fee."""
+    return units * sr.UNIT
 
 
 def word(limbs=None):

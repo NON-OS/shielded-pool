@@ -14,7 +14,7 @@ code hash of the pool, and sends three transactions from the account:
   1. `pay`: a deposit of ETH with no proof to a fresh wallet. The amount is
      the withdrawal (--units, default 1,000,000 units: 0.001 ETH) and the
      relay that covers the most the withdrawal operation can cost at the
-     fee cap, plus the fee of 0.3%.
+     fee cap. The pool takes no fee.
   2. `settle`: a transfer that moves the payment from the queue into the
      tree.
   3. `handleOps`: the withdrawal, as an ERC-4337 operation the account
@@ -89,12 +89,12 @@ def run(args):
     caps = node.fees()
     relay = -(-OP_GAS * caps["maxFeePerGas"] // UNIT)
     units = args.units + relay
-    cost = units * UNIT * 10030 // 10000
+    cost = units * UNIT
     secret = args.state + ".first_use_wallet"
     w = wallet(secret)
     print(f"== first use of the pool {pool} on {where} ==")
     print(f"  account    {who.address}, balance {node.balance(who.address) / 1e18:.6f} ETH")
-    print(f"  deposit    {units:,} units of ETH ({cost / 1e18:.9f} ETH with the fee of 0.3%)")
+    print(f"  deposit    {units:,} units of ETH ({cost / 1e18:.9f} ETH)")
     print(f"  withdrawal {args.units:,} units to {to}; relay {relay:,} units, the most the operation can cost "
           f"at {caps['maxFeePerGas'] / GWEI:g} gwei")
     if args.mainnet:
@@ -157,13 +157,13 @@ def withdraw(node, d, who, to, pool, ep, units, caps):
                   f"{wd['prove_ms'] / 1000:.1f} s)", who, ep, data)
     event = next(x for x in r["logs"] if bytes.fromhex(x["topics"][0][2:]) == USER_OP_EVENT)
     _, ok, paid, _ = decode(["uint256", "bool", "uint256", "uint256"], bytes.fromhex(event["data"][2:]))
-    want = units * UNIT * 9970 // 10000 + op["relay"] * UNIT - missing
+    want = units * UNIT + op["relay"] * UNIT - missing
     got = node.balance(to) - before
     if to == who.address:
         got += node.cost(r) - paid
     if not ok or got != want:
         raise Surprise(f"the recipient received {got:,} wei, expected {want:,}")
-    print(f"           paid out {want:,} wei: the withdrawal less 0.3%, and the relay the prefund did not take; "
+    print(f"           paid out {want:,} wei: the withdrawal whole, and the relay the prefund did not take; "
           f"the EntryPoint paid {paid:,} wei for the gas")
 
 

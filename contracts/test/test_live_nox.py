@@ -5,8 +5,8 @@
 mainnet: the token as deployed (an upgradeable proxy with
 an EIP-2612 permit), not a model of it. A public balance is shielded in one
 transaction with a permit, by a proven deposit and by a `pay` with no proof;
-the pool measures exactly the amount and its 0.3% arriving, and a
-withdrawal to an empty address arrives less 0.3%; those use the stand-in
+the pool measures exactly the amount arriving, and a
+withdrawal to an empty address arrives whole; those use the stand-in
 verifier. Then the pool verifier, the Yul verifier behind its entry,
 deployed by raw creation code, settles the real withdrawal of
 vectors/withdraw through the EntryPoint the fork holds. Nothing is sent to
@@ -79,10 +79,10 @@ def test_the_live_token_shields_in_one_transaction_and_arrives_exactly(node):
     me = Account.from_key(DEV_KEY)
     stub = node.deploy(os.path.join(HERE, "harness", "verifier_stub.vy"), [], [])
     v = node.deploy(os.path.join(HERE, "harness", "pin.vy"), ["address"], [stub])
-    pool = node.pool(v, K.RECEIVER)
+    pool = node.pool(v)
     units = 10**6
-    give(node, me.address, K.gross(units) + K.gross(units // 4))
-    assert node.call(NOX, "balanceOf(address)", ["address"], [me.address], ["uint256"])[0] == K.gross(units) + K.gross(units // 4)
+    give(node, me.address, K.base(units) + K.base(units // 4))
+    assert node.call(NOX, "balanceOf(address)", ["address"], [me.address], ["uint256"])[0] == K.base(units) + K.base(units // 4)
     pool_b, me_b, nox_b = bytes.fromhex(pool[2:]), bytes.fromhex(me.address[2:]), bytes.fromhex(NOX[2:])
     roots = [K.EMPTY_ROOT]
 
@@ -97,24 +97,23 @@ def test_the_live_token_shields_in_one_transaction_and_arrives_exactly(node):
         return rec, K.call(sr.stand_in_proof(words), words)
 
     rec, call = record(amount_in=units, counterparty=me_b)
-    p = permit(node, me, pool, K.gross(units), 2**40)
+    p = permit(node, me, pool, K.base(units), 2**40)
     node.tx(pool, "settle(bytes,bytes,address,uint256[],(uint256,uint8,bytes32,bytes32))",
             ["bytes", "bytes", "address", "uint256[]", "(uint256,uint8,bytes32,bytes32)"], [rec, call, me.address, [], p])
-    assert node.call(NOX, "balanceOf(address)", ["address"], [pool], ["uint256"])[0] == K.gross(units)
-    assert node.call(pool, "fees(address)", ["address"], [NOX], ["uint256"])[0] == units * K.FEE_PER_UNIT
+    assert node.call(NOX, "balanceOf(address)", ["address"], [pool], ["uint256"])[0] == K.base(units)
     t = [31, 32, 33, 34]
-    p = permit(node, me, pool, K.gross(units // 4), 2**40)
+    p = permit(node, me, pool, K.base(units // 4), 2**40)
     node.tx(pool, "pay(address,uint256,uint256[4],bytes,(uint256,uint8,bytes32,bytes32))",
             ["address", "uint256", "uint256[4]", "bytes", "(uint256,uint8,bytes32,bytes32)"],
             [NOX, units // 4, t, os.urandom(1186), p])
-    assert node.call(NOX, "balanceOf(address)", ["address"], [pool], ["uint256"])[0] == K.gross(units) + K.gross(units // 4)
+    assert node.call(NOX, "balanceOf(address)", ["address"], [pool], ["uint256"])[0] == K.base(units) + K.base(units // 4)
     assert node.call(pool, "queued(uint256)", ["uint256"], [0], ["bytes32"])[0] == K.word(K.commit(t, units // 4, nox_b))
     out = os.urandom(20)
     rec, call = record(amount_out=units // 2, counterparty=out)
     node.tx(pool, "settle(bytes,bytes,address,uint256[])", ["bytes", "bytes", "address", "uint256[]"],
             [rec, call, me.address, []])
     got = node.call(NOX, "balanceOf(address)", ["address"], ["0x" + out.hex()], ["uint256"])[0]
-    assert got == K.net(units // 2)
+    assert got == K.base(units // 2)
 
 
 def test_a_real_withdrawal_through_the_live_entry_point(node):
@@ -122,16 +121,16 @@ def test_a_real_withdrawal_through_the_live_entry_point(node):
     transaction: validated with the Yul verifier, paid out in execution."""
     fx, proof = load_fixture(os.path.join(HERE, "vectors", "withdraw"))
     entry, _ = node.yul_verifier()
-    pool = node.pool_at(entry, fx, K.RECEIVER)
+    pool = node.pool_at(entry, fx)
     raw = fixture_record(fx)
     to = "0x" + sr.decode(raw)["counterparty"].hex()
     before = int(node.rpc("eth_getBalance", to, "latest"), 16)
     op = operation(pool, raw, K.call(proof, fx["words"]), [], vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
     data = keccak(f"handleOps({OP}[],address)".encode())[:4] + encode([f"{OP}[]", "address"], [[op], node.acct.address])
     r = node.send(K.ENTRY_POINT, "0x" + data.hex())
-    # The withdrawer receives the amount less 0.3%, and the relay the EntryPoint
+    # The withdrawer receives the amount whole, and the relay the EntryPoint
     # did not take: relay less the prefund, the maximum cost of the operation.
     change = fx["words"][44] * sr.UNIT - (REAL_VGL + REAL_CGL + REAL_PVG) * REAL_FEE
-    assert int(node.rpc("eth_getBalance", to, "latest"), 16) - before == K.net(fx["words"][47]) + change
+    assert int(node.rpc("eth_getBalance", to, "latest"), 16) - before == K.base(fx["words"][47]) + change
     assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
     print(f"\nmainnet fork, real withdrawal by handleOps with the Yul verifier: {int(r['gasUsed'], 16):,} gas")

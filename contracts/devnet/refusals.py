@@ -17,7 +17,7 @@ import assets
 from chain import Surprise, calldata, sel
 from flows import E, op_withdrawal
 from wallets import OP, PAYS
-from world import ETH, gross, net
+from world import ETH, base
 
 SETTLE = "settle(bytes,bytes,address,uint256[])"
 PAY = "pay(address,uint256,uint256[4],bytes)"
@@ -72,7 +72,7 @@ def proofs(w):
 
     out, left, _ = op_withdrawal(w, "withdraw 0.005 ETH through handleOps, the true operation", ETH, 5_000_000,
                                  "bob, after the forgery", first=forged)
-    if w.chain.balance(out) != net(5_000_000, E) + left:
+    if w.chain.balance(out) != base(5_000_000, E) + left:
         raise Surprise("the true operation paid the wrong amount")
     w.audit()
 
@@ -82,14 +82,14 @@ def calls(w):
     made = w.driver.ask("pay", to=w.address["alice"], asset=ETH, units=1000)
     data = bytes.fromhex(made["call"][2:])
     asset, units, t, payment = decode(PAYS[data[:4]], data[4:])
-    w.refuse("an ETH payment priced at the unit of a 6-decimal token", "attacker", data, "value", gross(1000, 1000))
-    w.refuse("an ETH payment one wei short", "attacker", data, "value", gross(1000, E) - 1)
+    w.refuse("an ETH payment priced at the unit of a 6-decimal token", "attacker", data, "value", base(1000, 1000))
+    w.refuse("an ETH payment one wei short", "attacker", data, "value", base(1000, E) - 1)
     six = w.tokens["six"].address
     w.refuse("a token payment that also sends ETH", "attacker", calldata(PAY, [six, units, t, payment]), "value", 1)
     w.refuse("a payment with a ciphertext one byte short", "attacker", calldata(PAY, [asset, units, t, payment[:-1]]),
-             "payment shape", gross(1000, E))
+             "payment shape", base(1000, E))
     w.refuse("a payment whose owner tag is not a field element", "attacker",
-             calldata(PAY, [asset, units, [P, t[1], t[2], t[3]], payment]), "tag", gross(1000, E))
+             calldata(PAY, [asset, units, [P, t[1], t[2], t[3]], payment]), "tag", base(1000, E))
     w.refuse("a payment of zero", "attacker", calldata(PAY, [asset, 0, t, payment]), "value range")
     w.refuse("a payment of 2^61 units", "attacker", calldata(PAY, [asset, 2**61, t, payment]), "value range")
     attacker = w.who["attacker"]
@@ -98,7 +98,7 @@ def calls(w):
     w.refuse("a payment in a token of 37 decimals", "attacker", calldata(PAY, [wide, units, t, payment]), "decimals")
     taxed = w.chain.deploy("deploy a test token that keeps 1% of every transfer", attacker,
                            harness("token.vy", encode(["uint256"], [100])))
-    cost = gross(1000, E)
+    cost = base(1000, E)
     w.chain.send("mint the taxed token", attacker, taxed, calldata("mint(address,uint256)", [attacker.address, cost]))
     w.chain.send("approve the taxed token", attacker, taxed, calldata("approve(address,uint256)", [w.pool, cost]))
     w.refuse("a payment in a token that delivers less than it was sent", "attacker",
@@ -107,7 +107,6 @@ def calls(w):
              calldata(PAY, [w.fresh("no token"), units, t, payment]), "0x")
     w.refuse("a claim for an account the pool owes nothing", "attacker",
              calldata("claim(address,address)", [w.fresh("nothing owed"), ETH]), "nothing owed")
-    w.refuse("the fees of an asset that accrued none", "attacker", calldata("send_fees(address)", [wide]), "no fees")
 
 
 def reentry(w):
@@ -119,23 +118,19 @@ def reentry(w):
     w.chain.send("the token calls the pool from outside any call: accepted", attacker, tok, calldata("poke()"))
     if counts() != (1, 0):
         raise Surprise(f"the call of the token outside the pool: {counts()}")
-    cost = gross(5, E)
+    cost = base(5, E)
     w.chain.send("mint the token", attacker, tok, calldata("mint(address,uint256)", [attacker.address, cost]))
     w.chain.send("approve the token", attacker, tok, calldata("approve(address,uint256)", [pool, cost]))
     w.chain.send("pay in the token: its call back into the pool is refused, the payment stands", attacker, pool,
                  calldata(PAY, [tok, 5, [1, 2, 3, 4], os.urandom(1186)]))
     if counts() != (1, 1):
         raise Surprise(f"the pool let the token back in during pay: {counts()}")
-    w.chain.send("send its fees: its call back into the pool is refused again", attacker, pool,
-                 calldata("send_fees(address)", [tok]))
-    if counts() != (1, 2):
-        raise Surprise(f"the pool let the token back in during send_fees: {counts()}")
     payee = w.chain.deploy("deploy an account that calls back when it is paid", attacker, here("reenter_payee.vy"))
     alice = w.who["alice"].address
     wd = w.prove("alice", ETH, "withdraw", to=payee, units=10_000_000, payee=alice)
     w.settle("withdraw 0.01 ETH to that account: the transfer settles, the payout is credited", "alice", wd)
     owed = w.chain.read(pool, "owed(address,address)", [payee, ETH])
-    if owed != net(10_000_000, E) or w.chain.balance(payee) != 0:
+    if owed != base(10_000_000, E) or w.chain.balance(payee) != 0:
         raise Surprise(f"the account that calls back holds {w.chain.balance(payee):,} wei and is owed {owed:,}")
     w.owed[(payee, ETH)] = owed
     w.audit()

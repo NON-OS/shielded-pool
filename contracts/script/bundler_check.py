@@ -132,7 +132,7 @@ def main():
         print(f"{which} eth_sendUserOperation: {json.dumps(sent.get('result') or sent.get('error'))}")
         if "result" in sent:
             to = "0x" + sr.decode(record(fx))["counterparty"].hex()
-            want = K.net(fx["words"][47])
+            want = K.base(fx["words"][47])
             for _ in range(180):
                 # Inclusion read from the node itself: the recipient paid, the pool's count moved.
                 paid = int(node.rpc("eth_getBalance", to, "latest"), 16)

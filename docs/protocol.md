@@ -58,7 +58,7 @@ transfer statement and its verifiers, so it is not part of this pool.
 
 ## Paying a private address
 
-`pay(asset, units, t, payment)` takes the value plus the 0.3% fee from any account, computes
+`pay(asset, units, t, payment)` takes exactly the value from any account, computes
 `cm` and writes it at the next queue index, which the `Pay` event logs. `payment` is the
 1,186-byte X-Wing ciphertext that carries the three lanes of `r` and `v` to the recipient
 (`core/src/payment`); the pool logs its hash.
@@ -74,8 +74,8 @@ any of them.
 
 Liveness: any recipient alone inserts its own pending note in one call, whatever else is
 pending, with a transfer that names its index; that transfer may have two dummy inputs and move
-no value. Spam costs the attacker the gas of each payment and locks the value it pays, plus
-0.3%, in notes of its own until it inserts and spends them; it delays no one, since no transfer
+no value. Spam costs the attacker the gas of each payment and locks the value it pays
+in notes of its own until it inserts and spends them; it delays no one, since no transfer
 has to name a spam note.
 
 ## What an observer learns

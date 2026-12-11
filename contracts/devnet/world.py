@@ -6,8 +6,8 @@ accounts, the wallets, and the checks made after every step.
 
 After each step the run checks, to the base unit, that for every asset the
 pool holds exactly the notes of the wallets (those in the tree and those
-still queued, as each wallet read them from the chain), plus the accrued
-fees, plus what it owes in credits; and that every wallet rebuilt the root
+still queued, as each wallet read them from the chain), plus what it
+owes in credits, and nothing more; and that every wallet rebuilt the root
 the pool holds."""
 
 import os
@@ -27,22 +27,17 @@ WALLETS = ("alice", "bob", "carol", "dana")
 OP_GAS = 5_000_000 + 100_000 + 2_500_000
 
 
-def gross(units, unit):
-    """What a payment or deposit of `units` costs: the amount and 0.3%."""
-    return units * unit * 10030 // 10000
-
-
-def net(units, unit):
-    """What a withdrawal of `units` pays: the amount less 0.3%."""
-    return units * unit * 9970 // 10000
+def base(units, unit):
+    """`units` in base units: what a payment or a deposit costs and what a
+    withdrawal pays. The pool takes no fee."""
+    return units * unit
 
 
 class World:
     def __init__(self, chain, driver_binary):
         self.chain = chain
         self.who = {name: chain.account(name) for name in PEOPLE}
-        self.receiver = self.fresh("fee receiver")
-        self.plan = rollout.deploy(chain, self.who["deployer"], self.receiver)
+        self.plan = rollout.deploy(chain, self.who["deployer"])
         rollout.check(chain, self.plan)
         rollout.stake(chain, self.who["holder"], self.plan)
         self.pool, self.ep = self.plan["pool"], self.plan["entry_point"]
@@ -109,19 +104,18 @@ class World:
         for asset in [ETH] + sorted({t.address for t in self.tokens.values()}):
             if asset in self.outside:
                 continue
-            fees = self.chain.read(self.pool, "fees(address)", [asset])
             owed = sum(v for (_, a), v in self.owed.items() if a == asset)
-            want = totals.get(asset.lower(), 0) * self.unit(asset) + fees + owed
+            want = totals.get(asset.lower(), 0) * self.unit(asset) + owed
             if self.holds(asset) != want:
-                raise Surprise(f"the pool holds {self.holds(asset):,} of {asset}; notes, fees and credits come to {want:,}")
+                raise Surprise(f"the pool holds {self.holds(asset):,} of {asset}; notes and credits come to {want:,}")
         return count
 
     def pay(self, what, payer, to, asset, units, permit=False, value=None):
         """A `pay` from the public account `payer` to the wallet `to`; its
-        queue index. The payer is charged the amount and 0.3%, exactly."""
+        queue index. The payer is charged exactly the amount."""
         made = self.driver.ask("pay", to=self.address[to], asset=asset, units=units)
         data = bytes.fromhex(made["call"][2:])
-        cost = gross(units, self.unit(asset))
+        cost = base(units, self.unit(asset))
         acct, token = self.who[payer], None
         if asset != ETH:
             token = next(t for t in self.tokens.values() if t.address.lower() == asset.lower())
@@ -131,14 +125,12 @@ class World:
                 data = calldata(f"pay(address,uint256,uint256[4],bytes,{PERMIT})", args)
             else:
                 token.approve(acct, self.pool, cost)
-        before = (self.holds(asset, acct.address), self.holds(asset), self.chain.read(self.pool, "fees(address)", [asset]))
+        before = (self.holds(asset, acct.address), self.holds(asset))
         index = self.chain.read(self.pool, "tail()")
         r = self.chain.send(what, acct, self.pool, data, cost if asset == ETH and value is None else value or 0)
         spent = before[0] - self.holds(asset, acct.address) - (self.chain.cost(r) if asset == ETH else 0)
         if spent != cost or self.holds(asset) - before[1] != cost:
             raise Surprise(f"{what}: charged {spent:,}, the pool received {self.holds(asset) - before[1]:,}, expected {cost:,}")
-        if self.chain.read(self.pool, "fees(address)", [asset]) - before[2] != cost - units * self.unit(asset):
-            raise Surprise(f"{what}: the fee is not 0.3%")
         if self.chain.read(self.pool, "queued(uint256)", [index], ["bytes32"]) != bytes.fromhex(made["cm"][2:]):
             raise Surprise(f"{what}: the pool queued another commitment than the wallet computed")
         if asset != ETH and self.chain.read(self.pool, "unit_of(address)", [asset]) != self.unit(asset):

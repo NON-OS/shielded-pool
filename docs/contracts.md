@@ -8,14 +8,18 @@ from any account.
 | Function | Effect |
 |---|---|
 | `settle(record, call, payee, idx[, permit])` | checks that `call` is exactly `verify(proof, words)` with the 80 words the pool computes and forwards it to the verifier, marks both nullifiers, records the root R', inserts the pending notes at the queue indices `idx` (`uint256[]`, at most four, in the order of the leaves `q0..q3`), takes a deposit (with an optional EIP-2612 permit) or pays a withdrawal, pays relay and tip to `payee`; in the last `tree.RESERVE` subtrees, only a withdrawal to an outside account |
-| `pay(asset, units, t, payment[, permit])` | takes `units` of `asset` plus 0.3%, computes the commitment of the note and writes it at queue index `tail`; refused once the count reaches the last `tree.RESERVE` subtrees ([protocol.md](protocol.md#capacity)) |
+| `pay(asset, units, t, payment[, permit])` | takes exactly `units` of `asset`, computes the commitment of the note and writes it at queue index `tail`; refused once the count reaches the last `tree.RESERVE` subtrees ([protocol.md](protocol.md#capacity)) |
 | `validateUserOp(op, op_hash, missing)` | ERC-4337 validation of a withdrawal: the same checks as `settle`, the payout credited, a tip refused, only `missing` paid to the EntryPoint and the rest of the relay credited to the counterparty in ETH; a proof that does not verify returns SIG_VALIDATION_FAILED (1) with only `missing` paid and nothing written, every other error reverts |
 | `claim(to, asset)` | pays a credited payout to `to` |
-| `send_fees(asset)` | sends the accrued fees in `asset`, but one base unit, to the fee receiver |
 | `stake()` | adds the value sent to the EntryPoint stake of the pool, which nothing can unlock |
 
-Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`, `fees(asset)`,
-`queued(i)`, `tail`, `VERIFIER`, `POSEIDON`, `ENTRY_POINT`, `FEE_RECEIVER`, `FEE_BPS`.
+Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`,
+`queued(i)`, `tail`, `VERIFIER`, `POSEIDON`, `ENTRY_POINT`.
+
+The pool takes no fee: a deposit and a payment cost exactly their amount, a withdrawal pays
+exactly its amount, and for every asset the pool holds the notes and the credits and nothing
+more. It has no rate, no receiver and no entry that could start one
+(`contracts/test/test_no_fee.py`).
 
 ## The queue
 
@@ -35,7 +39,6 @@ contract.
 |---|---|
 | `Transfer` | `index` (indexed), `record`, `idx`: the subtree index, the 1,506-byte record and the queue indices it inserted |
 | `Pay` | `index` (indexed), `cm`, `asset`, `payment`: the queue index, the commitment, the asset and the 1,186-byte ciphertext |
-| `FeesSent` | `asset` (indexed), `amount` |
 
 The two events carry the bytes themselves and not a hash of them. A wallet rebuilds the tree
 from every record and finds its notes in every payment, so it must be able to read each one. A
@@ -52,8 +55,6 @@ history (`contracts/test/test_events.py`).
 | `VERIFIER` | the Yul transfer verifier, read at construction from the thin entry, whose code hash the pool checks |
 | `POSEIDON` | the Yul Poseidon2 (`contracts/src/poseidon2`), its code hash checked at construction |
 | `ENTRY_POINT` | the ERC-4337 EntryPoint v0.7, its code hash checked at construction |
-| `FEE_RECEIVER` | the account `send_fees` pays; not the zero address |
-| `FEE_BPS` | 30, in the source |
 | `EMPTY_ROOT` | `0x0a20974d92799973f6cc1400b912444a022bf6f44a35002634d503eccc221251`, the root of the empty tree: `ZEROS[DEPTH]` of `tree.vy` |
 
 `contracts/src/tree.vy` is the one place the depth of the note tree is set: `DEPTH` (26, that
@@ -68,13 +69,13 @@ its depth from the transfer statement (`air8::shield::layout`) and checks it aga
 A payout forwards 2,300 gas for ETH and 100,000 for a token; one that fails is credited to its
 recipient and paid by `claim`, so no recipient can make a transfer revert.
 
-`claim` and `send_fees` forward all the gas left with the ETH they send, so a recipient that is a
-contract (a multisig, a smart account) is paid by a plain call. The credit or the fees are cleared
+`claim` forwards all the gas left with the ETH it sends, so a recipient that is a
+contract (a multisig, a smart account) is paid by a plain call. The credit is cleared
 before the call, and every function that changes the pool holds the one lock, so a recipient that
 calls back is refused. One that reverts stops only its own payment, which stays owed.
 
 A token call that returns nothing counts as done: `transferFrom` on the way in (`intake.vy`),
-`transfer` in a payout (`payout.vy`) and in `claim` and `send_fees` (`exits.vy`), as the USDT of
+`transfer` in a payout (`payout.vy`) and in `claim` (`exits.vy`), as the USDT of
 mainnet answers. One that returns false is refused. On the way in the pool also requires that its
 balance rose by exactly the amount, so a token that delivers less is refused, and an account with
 no code is not a token (`contracts/test/test_token.py`).

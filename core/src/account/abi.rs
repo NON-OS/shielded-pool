@@ -102,7 +102,7 @@ pub fn signature(record: &[u8], call: &[u8], idx: &[u64]) -> Vec<u8> {
 /// `settle(record, call, payee, idx)`: a settlement sent directly, `call` the
 /// verifier calldata of [`verify_call`] and `idx` the queue indices of the
 /// pending notes it inserts, in the order of its leaves. A deposit is sent by
-/// its counterparty, with `pool::gross(amount_in)` as the value for ETH or
+/// its counterparty, with `pool::base(amount_in)` as the value for ETH or
 /// that much approved for a token.
 pub fn settle_call(record: &[u8], call_data: &[u8], payee: &[u8; 20], idx: &[u64]) -> Vec<u8> {
     let head = [None, None, Some(address(payee)), None];
@@ -113,7 +113,7 @@ pub fn settle_call(record: &[u8], call_data: &[u8], payee: &[u8; 20], idx: &[u64
 }
 
 /// `pay(asset, units, t, payment)`: a public payment to a private address. For
-/// ETH the call's value is `pool::gross(units)`; a token is taken by
+/// ETH the call's value is `pool::base(units)`; a token is taken by
 /// `transferFrom` after an approval.
 pub fn pay_call(pay: &Pay) -> Vec<u8> {
     let mut head = vec![Some(address(&pay.asset)), Some(uint(u128::from(pay.units)))];

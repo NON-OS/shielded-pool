@@ -51,7 +51,7 @@ def test_lone_transfer_end_to_end(node):
     v = node.deploy(os.path.join(HERE, "harness", "pin.vy"), ["address"], [stub])
     nox = node.deploy(os.path.join(HERE, "harness", "NoxToken.vy"), ["string", "string", "uint8", "uint256", "address"],
                       ["NOX", "NOX", 18, SUPPLY, me])
-    pool = node.pool(v, K.RECEIVER)
+    pool = node.pool(v)
     assert node.call(nox, "totalSupply()", [], [], ["uint256"])[0] == SUPPLY
     roots = [K.EMPTY_ROOT]
     pool_b, me_b, tok = bytes.fromhex(pool[2:]), bytes.fromhex(me[2:]), bytes.fromhex(nox[2:])
@@ -70,12 +70,12 @@ def test_lone_transfer_end_to_end(node):
         return int(receipt["gasUsed"], 16)
 
     table = {}
-    table["deposit ETH"] = settle(value=K.gross(2 * 10**9), amount_in=2 * 10**9, counterparty=me_b)
-    node.tx(nox, "approve(address,uint256)", ["address", "uint256"], [pool, K.gross(2 * 10**9)])
+    table["deposit ETH"] = settle(value=K.base(2 * 10**9), amount_in=2 * 10**9, counterparty=me_b)
+    node.tx(nox, "approve(address,uint256)", ["address", "uint256"], [pool, K.base(2 * 10**9)])
     table["deposit NOX"] = settle(amount_in=10**9, asset=tok, counterparty=me_b)
     t = [21, 22, 23, 24]
     paid = node.tx(pool, "pay(address,uint256,uint256[4],bytes)", ["address", "uint256", "uint256[4]", "bytes"],
-                   [K.EMPTY, 10**8, t, os.urandom(1186)], K.gross(10**8))
+                   [K.EMPTY, 10**8, t, os.urandom(1186)], K.base(10**8))
     table["pay ETH, no proof"] = int(paid["gasUsed"], 16)
     paid = node.tx(pool, "pay(address,uint256,uint256[4],bytes)", ["address", "uint256", "uint256[4]", "bytes"],
                    [nox, 10**8, t, os.urandom(1186)])
@@ -88,9 +88,8 @@ def test_lone_transfer_end_to_end(node):
     table["withdraw ETH to an empty address"] = settle(amount_out=10**9, counterparty=empty_eth)
     table["withdraw NOX to an empty address"] = settle(amount_out=4 * 10**8, asset=tok, counterparty=empty_nox)
     assert node.call(pool, "count()", [], [], ["uint256"])[0] == 6
-    assert int(node.rpc("eth_getBalance", "0x" + empty_eth.hex(), "latest"), 16) == K.net(10**9)
-    assert node.call(nox, "balanceOf(address)", ["address"], ["0x" + empty_nox.hex()], ["uint256"])[0] == K.net(4 * 10**8)
-    assert node.call(pool, "fees(address)", ["address"], [nox], ["uint256"])[0] == (10**9 + 10**8 + 4 * 10**8) * K.FEE_PER_UNIT
+    assert int(node.rpc("eth_getBalance", "0x" + empty_eth.hex(), "latest"), 16) == K.base(10**9)
+    assert node.call(nox, "balanceOf(address)", ["address"], ["0x" + empty_nox.hex()], ["uint256"])[0] == K.base(4 * 10**8)
     print("\nlocal anvil, whole transactions (stand-in verifier, 32-byte proof in the verifier calldata):")
     for k, g in table.items():
         print(f"  {k:36s} {g:>9,}")
@@ -104,7 +103,7 @@ def test_fresh_sync_from_chain_data_alone(node):
     me = node.acct.address
     stub = node.deploy(os.path.join(HERE, "harness", "verifier_stub.vy"), [], [])
     v = node.deploy(os.path.join(HERE, "harness", "pin.vy"), ["address"], [stub])
-    pool = node.pool(v, K.RECEIVER)
+    pool = node.pool(v)
     pool_b, me_b, roots, sent = bytes.fromhex(pool[2:]), bytes.fromhex(me[2:]), [K.EMPTY_ROOT], []
     honest, sk = pos.Tree(), [int.from_bytes(os.urandom(8), "big") % sr.P for _ in range(4)]
     nk, pk = ch.keys(sk)
@@ -121,7 +120,7 @@ def test_fresh_sync_from_chain_data_alone(node):
         rec = rec[: sr.HEADER] + os.urandom(sr.PAYMENT) + ch.sealed(nk, rec[: sr.HEADER], [k, 100 + k, 200 + k])
         words = sr.public_words(rec, node.chain_id, pool_b, me_b, roots[n], roots[max(0, n - 2)])
         node.tx(pool, SETTLE, SETTLE_TYPES, [rec, K.call(sr.stand_in_proof(words), words), me, []],
-                K.gross(10**9) if k == 0 else 0)
+                K.base(10**9) if k == 0 else 0)
         roots.append(rec[sr.span("new_root")])
         sent.append(rec)
 
@@ -167,10 +166,10 @@ def test_a_real_settlement_through_the_yul_verifier():
         words[46] += 1
         with pytest.raises(RuntimeError):
             node.call(entry, "verify(bytes,uint256[80])", ["bytes", "uint256[80]"], [pin, words], ["bool"])
-        pool = node.pool_at(entry, fx, K.RECEIVER)
+        pool = node.pool_at(entry, fx)
         for p in fx["pays"]:
             node.tx(pool, "pay(address,uint256,uint256[4],bytes)", ["address", "uint256", "uint256[4]", "bytes"],
-                    [K.EMPTY, p["units"], p["t"], os.urandom(1186)], K.gross(p["units"]))
+                    [K.EMPTY, p["units"], p["t"], os.urandom(1186)], K.base(p["units"]))
         r = node.tx(pool, SETTLE, SETTLE_TYPES, [record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], [0, 1]])
         assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
         assert int(node.rpc("eth_getBalance", "0x" + fx["payee"], "latest"), 16) == 15 * sr.UNIT

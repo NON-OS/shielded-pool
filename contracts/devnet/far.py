@@ -24,7 +24,7 @@ from eth_abi import encode
 from eth_utils import keccak
 
 from chain import Surprise, calldata
-from world import ETH, net
+from world import ETH, base
 
 RING = 8192
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
@@ -65,7 +65,7 @@ def far_side(w):
     bad = calldata("settle(bytes,bytes,address,uint256[])", [older, call, sub, idx])
     w.refuse(f"the same transfer naming root {oldest - 1}, one past the ring", "submitter", bad, "root window")
     w.settle(f"withdraw the note of dana against root {oldest}, the oldest in the ring", "submitter", far)
-    if w.chain.balance(out) != net(60_000_000 - relay, 10**9):
+    if w.chain.balance(out) != base(60_000_000 - relay, 10**9):
         raise Surprise(f"the recipient of dana holds {w.chain.balance(out):,} wei")
     w.audit()
     w.has("dana", ETH, 0)

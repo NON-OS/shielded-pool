@@ -31,11 +31,11 @@ def abi():
 def test_only_the_open_entries_change_state():
     entries = abi()
     changing = {e["name"] for e in entries if e["type"] == "function" and e["stateMutability"] not in ("view", "pure")}
-    assert changing == {"settle", "pay", "claim", "send_fees", "validateUserOp", "stake"}
+    assert changing == {"settle", "pay", "claim", "validateUserOp", "stake"}
     assert not any(e["type"] in ("fallback", "receive") for e in entries), "nothing receives ETH outside an entry"
     ctor = next(e for e in entries if e["type"] == "constructor")
     assert [i["name"] for i in ctor["inputs"]] == ["entry", "entry_codehash", "poseidon", "poseidon_codehash",
-                                                   "fee_receiver", "entry_point", "entry_point_codehash"]
+                                                   "entry_point", "entry_point_codehash"]
 
 
 def test_no_entry_is_restricted_to_a_caller():
@@ -54,29 +54,29 @@ def test_one_user_alone():
     pool, _ = K.deploy()
     alone = boa.env.generate_address("alone")
     boa.env.set_balance(alone, 10**24)
-    nox.mint(alone, K.gross(10**6))
+    nox.mint(alone, K.base(10**6))
     me = bytes.fromhex(alone[2:])
     with boa.env.prank(alone):
-        nox.approve(pool.address, K.gross(10**6))
+        nox.approve(pool.address, K.base(10**6))
     tok = bytes.fromhex(nox.address[2:])
 
     def settle(value=0, **kw):
         K.settle(pool, K.record(pool, **kw), payee=alone, value=value, sender=alone)
         K.new_tx()
 
-    settle(value=K.gross(5 * 10**6), amount_in=5 * 10**6, to=me)
+    settle(value=K.base(5 * 10**6), amount_in=5 * 10**6, to=me)
     settle(amount_in=10**6, asset=tok, to=me)
     for _ in range(20):
         settle(relay=1, root_index=max(0, pool.count() - 8191))
-    pool.pay(K.EMPTY, 3, [5, 6, 7, 8], os.urandom(1186), value=K.gross(3), sender=alone)
+    pool.pay(K.EMPTY, 3, [5, 6, 7, 8], os.urandom(1186), value=K.base(3), sender=alone)
     K.settle(pool, K.record(pool), idx=[0], payee=alone, sender=alone)
     K.new_tx()
     assert pool.tail() == 1 and pool.queued(0) == bytes(32)
     out = os.urandom(20)
     settle(amount_out=4 * 10**6, to=out)
     settle(amount_out=10**6, asset=tok, to=out)
-    assert boa.env.get_balance("0x" + out.hex()) == K.net(4 * 10**6)
-    assert nox.balanceOf("0x" + out.hex()) == K.net(10**6)
+    assert boa.env.get_balance("0x" + out.hex()) == K.base(4 * 10**6)
+    assert nox.balanceOf("0x" + out.hex()) == K.base(10**6)
     assert pool.count() == 25
 
 

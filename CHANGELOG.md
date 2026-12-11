@@ -5,6 +5,18 @@ figures come from.
 
 ## 2026-12-11
 
+- **The pool takes no fee.** It took 0.3% of every deposit and withdrawal for a receiver fixed
+  at deployment. The rate, the receiver, the accrued fees and `send_fees` are removed
+  (`fee.vy` is deleted): a deposit and a payment cost exactly their amount, a withdrawal pays
+  exactly its amount, and the pool holds exactly the value of its notes and what it owes. The
+  constructor takes no receiver, so the deployment names nobody. No entry, no storage slot and
+  no immutable could start a fee: `contracts/test/test_no_fee.py`, 4 tests, reads the ABI, the
+  constructor and the storage layout, and refuses a deposit one wei over or under. The Lean
+  model drops the fee state and proves `money`: the pool holds `UNIT * value of the notes +
+  owed`, with no third term. The wallet core has `base` where it had `gross` and `net`. A
+  transfer costs 571 gas less (2,418,976 whole, first writes), a gasless withdrawal 22,763
+  less (2,628,275), a `pay` in ETH 62,182 (79,282 for the first), the deployment 187,857 less
+  (60,997,303). The earlier entry below describes `send_fees` as it was.
 - **A fee receiver or a recipient that is a contract could not be paid ETH by a plain call.**
   `claim` and `send_fees` sent ETH with the 2,300 gas stipend. A multisig behind a proxy needs
   more to take ETH, so `send_fees` to such a receiver reverted, and so did the `claim` of a

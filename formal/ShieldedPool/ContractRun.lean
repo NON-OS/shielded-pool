@@ -12,7 +12,7 @@ Over every state a run reaches (`Reach`):
   paid at the indices it names, none inserted before, at most four; none is
   invented;
 * `money`: each asset held is exactly `10^9` times the value of the notes
-  not spent in it, plus its accrued fees, plus its credits;
+  not spent in it, plus its credits, and nothing else;
 * `no_double_spend`, `same_nullifier_refused`: no nullifier is marked twice,
   and a record naming one twice reverts;
 * `count_in_range`: the count of inserted subtrees stays at most
@@ -56,7 +56,7 @@ structure Inv' (s : S) : Prop where
   insn : s.ins.Nodup
   nodup : s.spent.Nodup
   count : s.count ≤ INDEX_LIMIT
-  money : ∀ b, s.hold b = UNIT * valueOf b s.notes + s.fees b + owedIn b s.owed
+  money : ∀ b, s.hold b = UNIT * valueOf b s.notes + owedIn b s.owed
 
 theorem spend_ok {sp sp' : List Nat} {nf : Nat} (h : spend sp nf = some sp') :
     nf ∉ sp ∧ sp' = sp ++ [nf] := by
@@ -109,12 +109,10 @@ theorem settled_inv {s : S} {r : Rec} {sp sp' : List Nat} {q' : Q} {idx out : Li
     unfold Rec.balances at hb
     show s.hold b + inflow r b - outflow r sent b =
       UNIT * valueOf b (r.outs ++ removeAll r.ins s.notes) +
-        bumpA s.fees r.asset (cut (r.aIn * UNIT) + cut (r.aOut * UNIT)) b +
-        owedIn b (if sent then s.owed else (r.who, r.asset, r.aOut * UNIT - cut (r.aOut * UNIT)) :: s.owed)
+        owedIn b (if sent then s.owed else (r.who, r.asset, r.aOut * UNIT) :: s.owed)
     rw [valueOf_append]
-    have hcut : cut (r.aOut * UNIT) ≤ r.aOut * UNIT := Nat.div_le_of_le_mul (by unfold UNIT; omega)
-    cases sent <;> simp only [inflow, outflow, bumpA, UNIT, ETH, cut, owedIn, Bool.false_eq_true,
-      and_false, and_true, if_false, if_true] at hm hb hcut ⊢ <;>
+    cases sent <;> simp only [inflow, outflow, UNIT, ETH, owedIn, Bool.false_eq_true,
+      and_false, and_true, if_false, if_true] at hm hb ⊢ <;>
       by_cases hA : b = r.asset <;> by_cases hE : b = 0 <;>
       first
       | (simp only [if_pos hA, if_pos hA.symm, if_pos hE] at hm hb ⊢; omega)
@@ -172,10 +170,9 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
         show j < s.q.tail + 1
         have := V.insb j hj; omega
       · have hm := V.money b
-        show bumpA s.hold asset (units * UNIT + cut (units * UNIT)) b =
-          UNIT * valueOf b ((cm, asset, units) :: s.notes) + bumpA s.fees asset (cut (units * UNIT)) b +
-            owedIn b s.owed
-        simp only [bumpA, valueOf, Note.asset, Note.value, UNIT, cut] at hm ⊢
+        show bumpA s.hold asset (units * UNIT) b =
+          UNIT * valueOf b ((cm, asset, units) :: s.notes) + owedIn b s.owed
+        simp only [bumpA, valueOf, Note.asset, Note.value, UNIT] at hm ⊢
         by_cases e : b = asset
         · subst e; simp only [↓reduceIte] at hm ⊢; omega
         · simp only [e, Ne.symm e, ↓reduceIte] at hm ⊢; omega
@@ -190,7 +187,7 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
       refine ⟨V'.qcm, V'.pend, V'.insb, V'.insn, V'.nodup, V'.count, fun b => ?_⟩
       have hm := V'.money b
       show bumpA s'.hold ETH (r.relay * UNIT - missing) b =
-        UNIT * valueOf b s'.notes + s'.fees b + owedIn b ((r.who, ETH, r.relay * UNIT - missing) :: s'.owed)
+        UNIT * valueOf b s'.notes + owedIn b ((r.who, ETH, r.relay * UNIT - missing) :: s'.owed)
       simp only [bumpA, owedIn]
       by_cases e : b = ETH
       · subst e; simp only [↓reduceIte]; omega
@@ -204,23 +201,10 @@ theorem step_inv {s s' : S} {k : Call} (V : Inv' s) (h : step s k = some s') : I
       have hm := V.money b
       have ho := owed_split to a b s.owed
       show (if b = a then s.hold b - owedTo to a s.owed else s.hold b) =
-        UNIT * valueOf b s.notes + s.fees b + owedIn b (dropTo to a s.owed)
+        UNIT * valueOf b s.notes + owedIn b (dropTo to a s.owed)
       by_cases e : b = a
       · subst e; simp only [↓reduceIte] at ho ⊢; omega
       · simp only [e, Ne.symm e, ↓reduceIte] at ho ⊢; omega
-    · cases h
-  | sendFees a =>
-    simp only [step] at h
-    split at h
-    · rename_i hf
-      cases h
-      refine ⟨V.qcm, V.pend, V.insb, V.insn, V.nodup, V.count, fun b => ?_⟩
-      have hm := V.money b
-      show (if b = a then s.hold b - (s.fees a - 1) else s.hold b) =
-        UNIT * valueOf b s.notes + (if b = a then 1 else s.fees b) + owedIn b s.owed
-      by_cases e : b = a
-      · subst e; simp only [↓reduceIte]; omega
-      · simp only [e, ↓reduceIte]; omega
     · cases h
   | stake => simp only [step, Option.some.injEq] at h; subst h; exact V
 
@@ -231,10 +215,10 @@ theorem reach_inv {s : S} (h : Reach s) : Inv' s := by
       fun j hj => (by cases hj), List.nodup_nil, List.nodup_nil, Nat.zero_le _, fun _ => rfl⟩
   | step _ _ hk ih => exact step_inv ih hk
 
-/-- **Money**: each asset held is `10^9` times the value of the notes not
-    spent in it, plus its accrued fees, plus its credits. -/
+/-- **Money**: each asset held is exactly `10^9` times the value of the notes
+    not spent in it, plus its credits. The pool keeps no fee. -/
 theorem money {s : S} (h : Reach s) (b : Nat) :
-    s.hold b = UNIT * valueOf b s.notes + s.fees b + owedIn b s.owed :=
+    s.hold b = UNIT * valueOf b s.notes + owedIn b s.owed :=
   (reach_inv h).money b
 
 /-- **An index is pending exactly while it is paid and not inserted**, and a
@@ -344,7 +328,7 @@ theorem reserve_settles_only_exits {s s' : S} {r : Rec} {idx : List Nat} {sent :
     parameter or pause, so two states that agree field by field answer every
     call alike. -/
 theorem no_privilege (s : S) (k : Call) :
-    step s k = step ⟨s.q, s.spent, s.count, s.fees, s.owed, s.hold, s.notes, s.paidCm, s.ins⟩ k :=
+    step s k = step ⟨s.q, s.spent, s.count, s.owed, s.hold, s.notes, s.paidCm, s.ins⟩ k :=
   rfl
 
 end ShieldedPool.Contract

@@ -5,7 +5,7 @@ itself: `deploy.py` and `first_use.py` serve a local anvil, and Ethereum mainnet
 `--mainnet` and a phrase typed at a terminal. Every other chain is refused.
 
 The deployment is final. The pool has no owner, admin, pause, upgrade or proxy, and no call
-changes the fee receiver, the fee or the verifier. A mistake is not fixed; it is deployed again
+changes the verifier. It takes no fee and names no receiver. A mistake is not fixed; it is deployed again
 at another address. Rehearse first.
 
 ## What is deployed
@@ -28,11 +28,8 @@ Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first n
 
 - **The deployer.** An account used for this deployment, with no pending transaction. It holds
   no power after: the pool does not know it.
-- **The fee receiver.** The account that receives the 0.3% fees, for ever. `send_fees` pays it
-  and anyone may call it. An account that cannot receive ETH or tokens loses the fees and
-  harms no user. Check every character: it is an immutable of the pool.
 - **The fee cap**, `--max-fee-gwei`: the most a unit of gas may cost. The deployment is
-  61,185,160 gas (below), so a cap of 1 gwei bounds the gas at 0.0612 ETH and a cap of 0.2 gwei
+  60,997,303 gas (below), so a cap of 1 gwei bounds the gas at 0.0610 ETH and a cap of 0.2 gwei
   at 0.0122 ETH. What is paid is the base fee of each block and the priority fee, never more
   than the cap. The priority fee is the one the node suggests unless `--priority-gwei` names
   it; the script prints the base fee, the priority fee and the cost at that price before the
@@ -81,12 +78,11 @@ Start a fork of mainnet on the local machine. It reads mainnet and sends nothing
 anvil --fork-url <mainnet rpc> --hardfork osaka
 ```
 
-In another terminal, with the real address of the deployer and the real fee receiver, and no
-key:
+In another terminal, with the real address of the deployer, and no key:
 
 ```
 python3 contracts/deploy/deploy.py --rpc http://127.0.0.1:8545 \
-    --deployer <deployer address> --fee-receiver <fee receiver> --state rehearsal.json
+    --deployer <deployer address> --state rehearsal.json
 python3 contracts/deploy/deploy.py --rpc http://127.0.0.1:8545 --state rehearsal.json --verify
 python3 contracts/deploy/first_use.py --rpc http://127.0.0.1:8545 --state rehearsal.json \
     --as <deployer address>
@@ -104,7 +100,7 @@ Delete `rehearsal.json` after. Never reuse a rehearsal state file for mainnet.
 
 ```
 python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --mainnet \
-    --keystore <keystore file> --fee-receiver <fee receiver> \
+    --keystore <keystore file> \
     --max-fee-gwei <cap> --state deployment.json
 ```
 
@@ -116,7 +112,7 @@ The script, in order:
 4. plans the 18 transactions, dry-runs them on a local EVM, and compares the creation code in
    each planned transaction with `hashes.json`;
 5. checks the EntryPoint v0.7 on the chain against its pinned code hash;
-6. prints the chain, the deployer, its nonce and balance, the fee receiver, each contract
+6. prints the chain, the deployer, its nonce and balance, each contract
    with its address and expected gas, the total, and the pool address;
 7. asks for the phrase `deploy <pool address>`, typed at the terminal. Anything else stops
    the run with nothing sent;
@@ -145,9 +141,9 @@ mainnet at block 26,607,525; the figures are in `gas.json`. Mainnet runs the Osa
 | `T1Lane0` | 3,152,182 | `T1VerifierYul` | 1,630,446 |
 | `T1Lane1` | 3,163,630 | `entry` | 399,302 |
 | `T1Transitions` | 2,662,047 | `Poseidon2` | 2,225,686 |
-| `T1Rules1` | 4,334,278 | `ShieldedPool` | 3,795,422 |
+| `T1Rules1` | 4,334,278 | `ShieldedPool` | 3,607,565 |
 | `T1Rules2` | 4,354,997 | `stake()` | 58,056 |
-| `T1Rules3` | 3,578,199 | **total, 19 transactions** | **61,185,160** |
+| `T1Rules3` | 3,578,199 | **total, 19 transactions** | **60,997,303** |
 
 The largest transaction is 5,282,663 gas, under the cap of 16,777,216 a transaction
 (EIP-7825). The gas of a deployment depends on the deployer only through the zero bytes of the
@@ -162,13 +158,12 @@ python3 contracts/deploy/deploy.py --rpc <a second mainnet rpc> --state deployme
 ```
 
 `--verify` sends nothing and needs no key. It rebuilds the code from this tree, plans the
-deployment again from the deployer, the first nonce and the fee receiver in `deployment.json`,
+deployment again from the deployer and the first nonce in `deployment.json`,
 and checks, on the chain:
 
 - `self_check`: each of the 18 addresses holds exactly the planned runtime code, immutables
   included, and its code hash;
-- the pool reports the planned `VERIFIER`, `POSEIDON`, `ENTRY_POINT` and `FEE_RECEIVER`, a
-  fee of 30 basis points, and a count of 0;
+- the pool reports the planned `VERIFIER`, `POSEIDON` and `ENTRY_POINT`, and a count of 0;
 - the deployed verifier accepts the pinned proof (51,626 bytes) and refuses it under one
   changed public word;
 - the pool is staked with 1 ETH at the EntryPoint, with no withdrawal scheduled.
@@ -192,7 +187,7 @@ for the phrase `use <pool address>`, and sends three transactions from the accou
 |---|---|---|
 | `pay`: a deposit of ETH to the wallet, no proof | 143,297 | the pool queued the commitment the wallet computed |
 | `settle`: the payment moves from the queue into the tree | 2,403,302 | the count moved by one |
-| `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 2,549,624 | the recipient received the amount less 0.3% and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
+| `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 2,549,624 | the recipient received the whole amount and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
 
 The deposit is the withdrawal (`--units`, default 1,000,000 units, 0.001 ETH) and the relay:
 the most the withdrawal operation can cost, 7,600,000 gas at the fee cap. At a cap of 0.2 gwei
@@ -226,7 +221,7 @@ signer, a hardware wallet included. Send them in order from the planned nonces, 
 To check the result, write the state file by hand and run `--verify`:
 
 ```
-{"chain_id": 1, "deployer": "0x...", "nonce": <first nonce>, "fee_receiver": "0x...",
+{"chain_id": 1, "deployer": "0x...", "nonce": <first nonce>,
  "sent": {"ShieldedPool": {"block": <its block>}}}
 ```
 

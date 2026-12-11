@@ -45,7 +45,7 @@ def test_a_real_withdrawal_settles_through_the_entry_point():
             c = handle([op])
             assert not c.is_error
             prefund = (REAL_VGL + REAL_CGL + REAL_PVG) * REAL_FEE
-            got = K.net(w[47]) + refund(w[44], prefund, before)
+            got = K.base(w[47]) + refund(w[44], prefund, before)
             assert boa.env.get_balance(to) == got and pool.owed(to, K.EMPTY) == 0
             assert pool.count() == fx["count"] + 1 and pool.spent(sr.decode(raw)["nf0"])
             assert deposit(pool) <= prefund

@@ -27,10 +27,10 @@ pinned by code hash.
 
 | Path, gas on Osaka (mainnet) | Steady state | First writes | Command |
 |---|---|---|---|
-| transfer, whole transaction | 2,377,447 | 2,419,547 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| the execution of the pool per transfer, verifier excluded | 157,802 | 199,902 | same |
-| gasless withdrawal, whole `handleOps` | | 2,651,038 | `pytest -s contracts/test/test_account_real.py` |
-| `pay` in ETH, execution | 67,529 | 101,729 | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
+| transfer, whole transaction | 2,376,876 | 2,418,976 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| the execution of the pool per transfer, verifier excluded | 157,231 | 199,331 | same |
+| gasless withdrawal, whole `handleOps` | | 2,628,275 | `pytest -s contracts/test/test_account_real.py` |
+| `pay` in ETH, execution | 62,182 | 79,282 | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | proving one transfer, 4 threads, median and p99 (4-vCPU Xeon, 2.1 GHz, AVX-512) | 0.53 s, 0.65 s | | `cargo run --release --example prove_bench -- 20` |
 
 The steady state is a transfer on a pool in use: its root ring slot already written and its

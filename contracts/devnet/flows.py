@@ -7,11 +7,11 @@ Payments with no proof in ETH and in every token; a deposit by proof; an
 insert with cover notes; private sends in ETH and in a 6-decimal token,
 submitted by a third account for the relay; withdrawals through the
 EntryPoint with no relayer, in ETH and in a token; withdrawals by `settle`;
-the fees sent to their receiver; and a wallet restored from its phrase.
+and a wallet restored from its phrase.
 Amounts are in units: 10^9 wei for ETH, the unit of each token for a token."""
 
 from chain import Surprise, calldata
-from world import ETH, OP_GAS, gross, net
+from world import ETH, OP_GAS, base
 
 E = 10**9  # units in one ETH, and in one whole 18-decimal token
 
@@ -45,9 +45,9 @@ def deposits_and_sends(w):
     if dep["idx"] != [0, 1, 2, 3]:
         raise Surprise(f"the deposit inserts {dep['idx']}, not the four payments of alice")
     data = bytes.fromhex(dep["settle"][2:])
-    w.refuse("deposit priced at the unit of a 6-decimal token", "alice", data, "value", gross(E // 2, 1000))
-    w.refuse("deposit sent by an account that is not its counterparty", "attacker", data, "depositor", gross(E // 2, E))
-    w.settle("deposit 0.5 ETH by proof, inserting 4 payments", "alice", dep, gross(E // 2, E))
+    w.refuse("deposit priced at the unit of a 6-decimal token", "alice", data, "value", base(E // 2, 1000))
+    w.refuse("deposit sent by an account that is not its counterparty", "attacker", data, "depositor", base(E // 2, E))
+    w.settle("deposit 0.5 ETH by proof, inserting 4 payments", "alice", dep, base(E // 2, E))
     w.audit()
     w.has("alice", ETH, 2 * E + E // 2)
     # Transfer 1: bob inserts his payment with three payments of others as cover.
@@ -77,7 +77,7 @@ def deposits_and_sends(w):
     w.has("alice", six, 1000)
     # Transfer 4: a token deposit by proof, of the token that returns nothing.
     mute = t["mute"]
-    cost = gross(1000, mute.unit)
+    cost = base(1000, mute.unit)
     mute.give(w.who["alice"], cost)
     mute.approve(w.who["alice"], w.pool, cost)
     dep = w.prove("alice", mute.address, "deposit", units=1000, **{"from": alice}, payee=alice)
@@ -118,13 +118,13 @@ def withdrawals(w):
     t = w.tokens
     # Transfer 5: ETH through the EntryPoint; the payout and the relay left over arrive together.
     out, left, _ = op_withdrawal(w, "withdraw 0.25 ETH through handleOps, no relayer", ETH, E // 4, "bob, ETH")
-    if w.chain.balance(out) != net(E // 4, E) + left:
-        raise Surprise(f"the recipient holds {w.chain.balance(out):,} wei, expected {net(E // 4, E) + left:,}")
+    if w.chain.balance(out) != base(E // 4, E) + left:
+        raise Surprise(f"the recipient holds {w.chain.balance(out):,} wei, expected {base(E // 4, E) + left:,}")
     w.audit()
     # Transfer 6: a token through the EntryPoint; the relay left over is an ETH credit anyone sends on.
     six = t["six"]
     out, left, proved = op_withdrawal(w, f"withdraw 0.3 {six.name} through handleOps", six.address, 300, "bob, token")
-    if six.balance(out) != net(300, six.unit) or w.chain.read(w.pool, "owed(address,address)", [out, ETH]) != left:
+    if six.balance(out) != base(300, six.unit) or w.chain.read(w.pool, "owed(address,address)", [out, ETH]) != left:
         raise Surprise("the token withdrawal paid the wrong amount or credited the wrong relay")
     w.owed[(out, ETH)] = left
     w.audit()
@@ -140,7 +140,7 @@ def withdrawals(w):
     out = w.fresh("alice, eighteen")
     wd = w.prove("alice", big.address, "withdraw", to=out, units=E // 2, payee=w.who["alice"].address)
     w.settle(f"withdraw 0.5 {big.name} by settle", "alice", wd)
-    if big.balance(out) != net(E // 2, big.unit):
+    if big.balance(out) != base(E // 2, big.unit):
         raise Surprise(f"the {big.name} withdrawal paid {big.balance(out):,}")
     w.audit()
     # Transfer 8: the token that returns nothing, by settle, through a third account.
@@ -148,22 +148,14 @@ def withdrawals(w):
     out = w.fresh("alice, mute")
     wd = w.prove("alice", mute.address, "withdraw", to=out, units=1200, relay=1_000_000, payee=w.who["submitter"].address)
     w.settle(f"withdraw 1.2 {mute.name} by settle (transfer returns nothing)", "submitter", wd)
-    if mute.balance(out) != net(1200, mute.unit):
+    if mute.balance(out) != base(1200, mute.unit):
         raise Surprise(f"the {mute.name} withdrawal paid {mute.balance(out):,}")
     w.audit()
     w.has("alice", mute.address, 2300)
 
 
-def fees_and_recovery(w):
-    """The fees of every asset sent to their receiver, and a wallet restored from its phrase."""
-    names = {x.address: x.name for x in w.tokens.values()}
-    for asset in [ETH] + sorted(names):
-        accrued = w.chain.read(w.pool, "fees(address)", [asset])
-        before = w.holds(asset, w.receiver)
-        w.chain.send(f"send the fees in {names.get(asset, 'ETH')} to the receiver, from any account", w.who["attacker"],
-                     w.pool, calldata("send_fees(address)", [asset]))
-        if w.holds(asset, w.receiver) - before != accrued - 1 or w.chain.read(w.pool, "fees(address)", [asset]) != 1:
-            raise Surprise(f"the fees in {asset} did not reach the receiver")
+def recovery(w):
+    """A wallet restored from its phrase."""
     w.audit()
     # A wallet restored from the phrase alone reads the same history and holds the same notes.
     from wallets import PHRASES

@@ -37,7 +37,6 @@ import live  # noqa: E402
 from deploy import deploy_one, expected, planner, save, state  # noqa: E402  (contracts/deploy)
 import chain as devnet_chain  # noqa: E402  (contracts/devnet, on the path by live)
 
-RECEIVER = "0x" + "fe" * 20
 KEY = "0x" + "11" * 32
 
 
@@ -120,9 +119,9 @@ def sends(srv):
 def test_nothing_is_sent_to_a_public_chain_without_mainnet(public, keystore, tmp_path):
     srv, url = public
     st = str(tmp_path / "d.json")
-    code, out = script("--rpc", url, "--deployer", "0x" + "d0" * 20, "--fee-receiver", RECEIVER, "--state", st)
+    code, out = script("--rpc", url, "--deployer", "0x" + "d0" * 20, "--state", st)
     assert code == 1 and "not a local anvil" in out
-    code, out = script("--rpc", url, "--keystore", keystore, "--fee-receiver", RECEIVER, "--state", st)
+    code, out = script("--rpc", url, "--keystore", keystore, "--state", st)
     assert code == 1 and "not a local anvil" in out
     assert not sends(srv) and not os.path.exists(st)
 
@@ -130,14 +129,14 @@ def test_nothing_is_sent_to_a_public_chain_without_mainnet(public, keystore, tmp
 @pytest.mark.parametrize("public", [11155111, 17000, 8453], indirect=True)
 def test_mainnet_is_chain_id_1_only(public, keystore, tmp_path):
     srv, url = public
-    code, out = script("--rpc", url, "--mainnet", "--keystore", keystore, "--fee-receiver", RECEIVER,
+    code, out = script("--rpc", url, "--mainnet", "--keystore", keystore,
                        "--max-fee-gwei", "1", "--state", str(tmp_path / "d.json"))
     assert code == 1 and "not Ethereum mainnet" in out and not sends(srv)
 
 
 def test_mainnet_needs_a_fee_cap_and_a_keystore(public, tmp_path):
     srv, url = public
-    st = ["--state", str(tmp_path / "d.json"), "--fee-receiver", RECEIVER, "--rpc", url, "--mainnet"]
+    st = ["--state", str(tmp_path / "d.json"), "--rpc", url, "--mainnet"]
     code, out = script(*st, "--deployer", "0x" + "d0" * 20)
     assert code == 1 and "--max-fee-gwei" in out
     code, out = script(*st, "--deployer", "0x" + "d0" * 20, "--max-fee-gwei", "1")
@@ -146,7 +145,7 @@ def test_mainnet_needs_a_fee_cap_and_a_keystore(public, tmp_path):
 
 def test_mainnet_sends_nothing_until_the_phrase_is_typed_at_a_terminal(public, keystore, tmp_path):
     srv, url = public
-    args = ["--rpc", url, "--mainnet", "--keystore", keystore, "--fee-receiver", RECEIVER, "--max-fee-gwei", "1",
+    args = ["--rpc", url, "--mainnet", "--keystore", keystore, "--max-fee-gwei", "1",
             "--state", str(tmp_path / "d.json")]
     code, out = script(*args, stdin="a password\ndeploy\n")
     assert code == 1 and "ETHEREUM MAINNET" in out and "typed at a terminal" in out
@@ -172,7 +171,7 @@ def anvil(request):
 def test_a_rehearsal_that_stopped_is_finished_and_verified(anvil, tmp_path):
     who, st = "0x" + "d0" * 19 + "01", str(tmp_path / "d.json")
     anvil.rpc("anvil_setBalance", who, hex(3 * 10**18))
-    args = argparse.Namespace(state=st, fee_receiver=RECEIVER, verify=False, replace=False, accept_gas=False,
+    args = argparse.Namespace(state=st, verify=False, replace=False, accept_gas=False,
                               write_gas=False)
     node = live.Node(anvil.url)
     signer = live.Impersonated(node, who)
@@ -182,7 +181,7 @@ def test_a_rehearsal_that_stopped_is_finished_and_verified(anvil, tmp_path):
     for tx in p["transactions"][:3]:
         deploy_one(node, signer, s, p, tx, args)
     base = ["--rpc", anvil.url, "--state", st]
-    code, out = script(*base, "--deployer", who, "--fee-receiver", RECEIVER)
+    code, out = script(*base, "--deployer", who)
     assert code == 0, out
     assert out.count("  have ") == 3 and "have     T1Fri" in out and "DEPLOYED AND CHECKED" in out
     done = json.load(open(st))
@@ -190,21 +189,21 @@ def test_a_rehearsal_that_stopped_is_finished_and_verified(anvil, tmp_path):
     assert {k: v["gas"] for k, v in done["sent"].items()} == expected()
     code, out = script(*base, "--verify")
     assert code == 0 and "18 codes equal the plan" in out, out
-    code, out = script(*base, "--deployer", who, "--fee-receiver", "0x" + "ab" * 20)
+    code, out = script(*base, "--deployer", "0x" + "ab" * 20)
     assert code == 1 and "another deployment" in out
     part = p["contracts"]["T1Fri"]["address"]
     anvil.rpc("anvil_setCode", part, "0x" + (anvil.code(part) + b"\0").hex())
     assert script(*base, "--verify")[0] == 1
-    code, out = script(*base, "--deployer", who, "--fee-receiver", RECEIVER)
+    code, out = script(*base, "--deployer", who)
     assert code == 1 and "is not the planned code" in out
 
 
 @needs_anvil
 def test_a_keystore_is_refused_in_a_rehearsal(anvil, keystore, tmp_path):
-    code, out = script("--rpc", anvil.url, "--keystore", keystore, "--fee-receiver", RECEIVER,
+    code, out = script("--rpc", anvil.url, "--keystore", keystore,
                        "--state", str(tmp_path / "d.json"))
     assert code == 1 and "a keystore signs with --mainnet only" in out
-    code, out = script("--rpc", anvil.url, "--mainnet", "--keystore", keystore, "--fee-receiver", RECEIVER,
+    code, out = script("--rpc", anvil.url, "--mainnet", "--keystore", keystore,
                        "--max-fee-gwei", "3", "--state", str(tmp_path / "d.json"))
     assert code == 1 and "not Ethereum mainnet" in out
 
@@ -215,7 +214,7 @@ def test_the_mainnet_path_deploys_after_the_typed_phrase(anvil, keystore, tmp_pa
     who, st = Account.from_key(KEY).address, str(tmp_path / "d.json")
     anvil.rpc("anvil_setBalance", who, hex(3 * 10**18))
     pool = planner.address_at(who, 17)
-    args = ["--rpc", anvil.url, "--mainnet", "--keystore", keystore, "--fee-receiver", RECEIVER,
+    args = ["--rpc", anvil.url, "--mainnet", "--keystore", keystore,
             "--max-fee-gwei", "3", "--state", st]
     code, out = typed(args, [("password of", "a password"), ("Type exactly", f"deploy {pool.lower()}")])
     assert code == 1 and "is not the confirmation" in out and anvil.rpc("eth_getTransactionCount", who, "latest") == "0x0"

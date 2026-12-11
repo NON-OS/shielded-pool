@@ -36,7 +36,7 @@ def pool():
     boa.env.set_balance(boa.env.eoa, 10**30)
     # ETH notes to pay every operation's relay from, as a user's notes would.
     units = 50 * (max_cost() // sr.UNIT + 1)
-    K.settle(p, K.record(p, amount_in=units, to=bytes.fromhex(boa.env.eoa[2:])), value=K.gross(units))
+    K.settle(p, K.record(p, amount_in=units, to=bytes.fromhex(boa.env.eoa[2:])), value=K.base(units))
     K.new_tx()
     return p
 
@@ -92,7 +92,7 @@ def test_a_withdrawal_to_an_empty_address_settles_through_the_entry_point(pool):
     c = handle([user_op(pool, raw)])
     assert not c.is_error
     assert pool.count() == n + 1
-    assert boa.env.get_balance("0x" + to.hex()) == K.net(10)
+    assert boa.env.get_balance("0x" + to.hex()) == K.base(10)
     rec = sr.decode(raw)
     assert pool.spent(rec["nf0"]) and pool.spent(rec["nf1"])
     assert pool.owed("0x" + to.hex(), K.EMPTY) == 0
@@ -103,8 +103,8 @@ def test_a_token_withdrawal_settles_through_the_entry_point(pool):
     """Any token: the payout is credited in it during validation and paid by
     the operation's own claim call."""
     tok = load("token.vy", 0)
-    tok.mint(boa.env.eoa, K.gross(50))
-    tok.approve(pool.address, K.gross(50))
+    tok.mint(boa.env.eoa, K.base(50))
+    tok.approve(pool.address, K.base(50))
     asset = bytes.fromhex(tok.address[2:])
     K.settle(pool, K.record(pool, amount_in=50, asset=asset, to=bytes.fromhex(boa.env.eoa[2:])))
     K.new_tx()
@@ -112,17 +112,16 @@ def test_a_token_withdrawal_settles_through_the_entry_point(pool):
     raw = withdrawal(pool, units=20, to=to, asset=asset)
     before = deposit(pool)
     assert not handle([user_op(pool, raw)]).is_error
-    assert tok.balanceOf("0x" + to.hex()) == K.net(20) and boa.env.get_balance("0x" + to.hex()) == 0
+    assert tok.balanceOf("0x" + to.hex()) == K.base(20) and boa.env.get_balance("0x" + to.hex()) == 0
     assert pool.owed("0x" + to.hex(), tok.address) == 0
     # The rest of the relay waits in ETH for a claim(to, ETH) by anyone.
     assert pool.owed("0x" + to.hex(), K.EMPTY) == refund(sr.decode(raw)["relay"], max_cost(), before)
-    assert pool.fees(tok.address) == 70 * K.FEE_PER_UNIT
     assert deposit(pool) <= max_cost()
 
 
 def test_a_withdrawal_inserts_the_named_payments(pool):
     for i in range(4):
-        pool.pay(K.EMPTY, 2, [i, 1, 2, 3], os.urandom(1186), value=K.gross(2))
+        pool.pay(K.EMPTY, 2, [i, 1, 2, 3], os.urandom(1186), value=K.base(2))
     K.new_tx()
     n = pool.count()
     assert not handle([user_op(pool, withdrawal(pool, units=4), idx=[3, 0, 2])]).is_error
@@ -149,24 +148,23 @@ def test_the_deposit_never_holds_more_than_one_prefund(pool):
         assert not handle([operation(pool.address, raw, K.proof(pool, raw, K.ENTRY_POINT), [], fee=fee)]).is_error, i
         K.new_tx()
         assert deposit(pool) <= top, (i, deposit(pool), top)
-        assert boa.env.get_balance("0x" + to.hex()) == K.net(sr.decode(raw)["amount_out"]) + refund(relay, prefund, before)
+        assert boa.env.get_balance("0x" + to.hex()) == K.base(sr.decode(raw)["amount_out"]) + refund(relay, prefund, before)
 
 
-def test_the_user_pays_exactly_what_the_counterparty_the_entry_point_and_the_fee_receive(pool):
+def test_the_user_pays_exactly_what_the_counterparty_and_the_entry_point_receive(pool):
     """Conservation, to the wei: the notes pay relay and amount out; the
-    counterparty, the EntryPoint (the beneficiary and the deposit) and the
-    fee account receive exactly that, and the pool keeps nothing more."""
+    counterparty and the EntryPoint (the beneficiary and the deposit)
+    receive exactly that, and the pool keeps nothing."""
     for units, extra in [(1, 0), (7, 12_345), (3, 10**6)]:
         to = os.urandom(20)
         relay = -(-max_cost() // sr.UNIT) + extra
         raw = withdrawal(pool, units=units, relay=relay, to=to)
-        d0, b0, f0, p0 = deposit(pool), boa.env.get_balance(BENEFICIARY), pool.fees(K.EMPTY), boa.env.get_balance(pool.address)
+        d0, b0, p0 = deposit(pool), boa.env.get_balance(BENEFICIARY), boa.env.get_balance(pool.address)
         assert not handle([user_op(pool, raw)]).is_error
         K.new_tx()
         got = boa.env.get_balance("0x" + to.hex())
         entry = deposit(pool) - d0 + boa.env.get_balance(BENEFICIARY) - b0
-        fees = pool.fees(K.EMPTY) - f0
-        assert got + entry + fees == relay * sr.UNIT + units * sr.UNIT
+        assert got + entry == relay * sr.UNIT + units * sr.UNIT
         assert p0 - boa.env.get_balance(pool.address) == got + entry
 
 
@@ -217,7 +215,7 @@ def test_every_operation_the_pool_does_not_settle_is_refused(pool, bad, reason):
         op = user_op(pool, raw, vgl=VGL * 10)
     elif bad in ("idx", "twice", "five"):
         for i in range(5):
-            pool.pay(K.EMPTY, 2, [i, 2, 3, 4], os.urandom(1186), value=K.gross(2))
+            pool.pay(K.EMPTY, 2, [i, 2, 3, 4], os.urandom(1186), value=K.base(2))
         op = user_op(pool, raw, idx=[0], sig_idx={"idx": [1], "twice": [0, 0], "five": [0, 1, 2, 3, 4]}[bad])
     elif bad == "queue":
         op = user_op(pool, raw, proof=os.urandom(32), sig_idx=[0])

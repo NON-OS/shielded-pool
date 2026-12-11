@@ -4,14 +4,14 @@
 `contracts/src/ShieldedPool.vy` read as a state machine over its storage:
 the queue of `queue.vy` (`ShieldedPool.Queue.Q`: the commitment pending at
 each index, and the tail), the nullifiers of `spend.vy`, the count of
-`ring.vy`, the fees of `fee.vy` and the credits of `payout.vy`, with the
-holding of each asset in base units, and three ghosts: the notes not spent,
-the commitment each payment wrote at its index, and the indices inserted,
-in order. Each external call is one constructor of `Call`, each `assert` a
-condition of its step; `none` is a revert.
+`ring.vy` and the credits of `payout.vy`, with the holding of each asset in
+base units, and three ghosts: the notes not spent, the commitment each
+payment wrote at its index, and the indices inserted, in order. Each
+external call is one constructor of `Call`, each `assert` a condition of
+its step; `none` is a revert. The pool takes no fee.
 
-* `pay`: the value and 0.3% on top come in, the fee accrues and the
-  commitment is written at the next index (`queue.push`). A commitment of
+* `pay`: exactly the value comes in and the commitment is written at the
+  next index (`queue.push`). A commitment of
   the zero word would be a Poseidon2 preimage of zero, which no payer can
   find; the model takes that as the condition `cm ≠ 0`.
 * `settle`: both nullifiers are spent through `spend.spend` (in the
@@ -22,13 +22,13 @@ condition of its step; `none` is a revert.
   `n == count` with `n < 2^(DEPTH - 3)` (`record.index_ok`, `tree.vy`);
   `queue.take(idx)` reads the commitments at up to four named pending
   indices into the statement and clears them; `ring.push` counts the insert.
-  A deposit and its fee come in, the fee on a payout accrues, the payout goes
-  out or, refused, is credited, and relay and tip go out in ETH.
+  A deposit comes in whole, the payout goes out whole or, refused, is
+  credited, and relay and tip go out in ETH.
 * `validateUserOp`: the same with no deposit, no tip and the payout
   credited; of the relay only `missing` goes to the EntryPoint, and the rest
   is credited in ETH to the counterparty.
-* `claim`, `send_fees`: a credit, or the fees of an asset but one base
-  unit, go out. `stake` passes its value through to the EntryPoint.
+* `claim`: a credit goes out. `stake` passes its value through to the
+  EntryPoint.
 
 The proof enters as a precondition of `settle` (`Rec.proved`): the inputs
 it spends are notes of the tree, and the values balance in each asset with
@@ -65,9 +65,6 @@ def RESERVE : Nat := INDEX_LIMIT / 8
 /-- The address of the pool itself. -/
 opaque POOL : Nat
 
-/-- `fee.of`: 0.3% of a public amount. -/
-def cut (a : Nat) : Nat := a * 30 / 10000
-
 /-- A credit of `payout.owed`: recipient, asset, amount. -/
 abbrev Credit := Nat × Nat × Nat
 
@@ -91,7 +88,6 @@ structure S where
   q : Q
   spent : List Nat
   count : Nat
-  fees : Nat → Nat
   owed : List Credit
   /-- The base units of each asset the contract holds. -/
   hold : Nat → Nat
@@ -102,7 +98,7 @@ structure S where
   /-- Ghost: the indices inserted, in order. -/
   ins : List Nat
 
-def S.empty : S := ⟨⟨fun _ => 0, 0⟩, [], 0, fun _ => 0, [], fun _ => 0, [], fun _ => 0, []⟩
+def S.empty : S := ⟨⟨fun _ => 0, 0⟩, [], 0, [], fun _ => 0, [], fun _ => 0, []⟩
 
 /-- `spend.spend(nf)`. -/
 def spend (sp : List Nat) (nf : Nat) : Option (List Nat) :=
@@ -158,17 +154,16 @@ theorem balances_all {s : S} {r : Rec} (hp : r.proved s) (b : Nat) : r.balances 
 abbrev Rec.exits (r : Rec) : Prop := r.aIn = 0 ∧ 0 < r.aOut ∧ r.who ≠ POOL
 
 /-- What a settlement adds to the holding of `b`, and what it sends out. -/
-def inflow (r : Rec) (b : Nat) : Nat := if b = r.asset then r.aIn * UNIT + cut (r.aIn * UNIT) else 0
+def inflow (r : Rec) (b : Nat) : Nat := if b = r.asset then r.aIn * UNIT else 0
 
 def outflow (r : Rec) (sent : Bool) (b : Nat) : Nat :=
-  (if b = r.asset ∧ sent = true then r.aOut * UNIT - cut (r.aOut * UNIT) else 0) +
+  (if b = r.asset ∧ sent = true then r.aOut * UNIT else 0) +
     (if b = ETH then (r.relay + r.tip) * UNIT else 0)
 
 /-- The state after a settlement, its checks passed. -/
 def settled (s : S) (r : Rec) (sp : List Nat) (q : Q) (idx : List Nat) (sent : Bool) : S :=
   { q := q, spent := sp, ins := s.ins ++ idx, paidCm := s.paidCm, count := s.count + 1,
-    fees := bumpA s.fees r.asset (cut (r.aIn * UNIT) + cut (r.aOut * UNIT)),
-    owed := if sent then s.owed else (r.who, r.asset, r.aOut * UNIT - cut (r.aOut * UNIT)) :: s.owed,
+    owed := if sent then s.owed else (r.who, r.asset, r.aOut * UNIT) :: s.owed,
     hold := fun b => s.hold b + inflow r b - outflow r sent b,
     notes := r.outs ++ removeAll r.ins s.notes }
 
@@ -192,7 +187,6 @@ inductive Call
   | settle (r : Rec) (idx : List Nat) (sent : Bool)
   | validate (r : Rec) (idx : List Nat) (missing : Nat)
   | claim (to a : Nat)
-  | sendFees (a : Nat)
   | stake
 
 def step (s : S) : Call → Option S
@@ -200,8 +194,7 @@ def step (s : S) : Call → Option S
     if s.count + RESERVE < INDEX_LIMIT ∧ 0 < units ∧ units < 2 ^ 61 ∧ cm ≠ 0 then
       some { s with q := Queue.push s.q cm,
                     paidCm := fun j => if j = s.q.tail then cm else s.paidCm j,
-                    fees := bumpA s.fees asset (cut (units * UNIT)),
-                    hold := bumpA s.hold asset (units * UNIT + cut (units * UNIT)),
+                    hold := bumpA s.hold asset (units * UNIT),
                     notes := (cm, asset, units) :: s.notes }
     else none
   | .settle r idx sent => settle s r idx sent
@@ -215,11 +208,6 @@ def step (s : S) : Call → Option S
     if 0 < owedTo to a s.owed then
       some { s with owed := dropTo to a s.owed,
                     hold := fun b => if b = a then s.hold b - owedTo to a s.owed else s.hold b }
-    else none
-  | .sendFees a =>
-    if 1 < s.fees a then
-      some { s with fees := fun b => if b = a then 1 else s.fees b,
-                    hold := fun b => if b = a then s.hold b - (s.fees a - 1) else s.hold b }
     else none
   | .stake => some s
 

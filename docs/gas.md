@@ -30,15 +30,15 @@ verifier beside it is a reference.
 | verify the pinned proof, Vyper reference | 2,739,304 | | same |
 | the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,332,412 | | same |
 | the verifier call the pool forwards, Vyper reference | 2,739,304 | | same |
-| transfer, real proof, two notes inserted, steady state | 1,496,519 | 2,377,447 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| transfer, real proof, two notes inserted, first writes, 56,516 bytes of calldata | 1,538,619 | 2,419,547 | same |
-| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,542,174 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
-| gasless withdrawal, `handleOps`, 57,444 bytes of calldata | 1,791,006 | 2,651,038 | `pytest -s contracts/test/test_account_real.py` |
-| `validateUserOp` of that withdrawal, traced, Yul | 1,619,980 of the 5,000,000 bundler cap (32%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
-| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,039,585 of the 5,000,000 bundler cap (60%) | | same |
-| `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 405,518 | | same |
-| `pay` in ETH, first payment of a fresh pool | 101,729 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
-| `pay` in ETH, steady state: a fresh queue slot, as every payment writes | 67,529 | | same |
+| transfer, real proof, two notes inserted, steady state | 1,495,948 | 2,376,876 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| transfer, real proof, two notes inserted, first writes, 56,516 bytes of calldata | 1,538,048 | 2,418,976 | same |
+| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,541,603 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
+| gasless withdrawal, `handleOps`, 57,444 bytes of calldata | 1,768,243 | 2,628,275 | `pytest -s contracts/test/test_account_real.py` |
+| `validateUserOp` of that withdrawal, traced, Yul | 1,597,240 of the 5,000,000 bundler cap (31%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
+| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,016,845 of the 5,000,000 bundler cap (60%) | | same |
+| `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 405,124 | | same |
+| `pay` in ETH, first payment of a fresh pool | 79,282 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
+| `pay` in ETH, steady state: a fresh queue slot, as every payment writes | 62,182 | | same |
 | the Poseidon2 `commit` inside `pay` | 15,784 | | `pytest -s contracts/test/test_notes.py -k poseidon2` |
 
 A transfer carries the complete calldata of its verifier call, `verify(proof, words)`: the
@@ -57,18 +57,18 @@ of pending notes.
 ## The pool alone
 
 The execution of the pool without the verifier call (`pytest -s contracts/test/test_gas_real.py`):
-157,802 for a real transfer in steady state, 199,902 with its first writes, and 278,954 for the
+157,231 for a real transfer in steady state, 199,331 with its first writes, and 256,214 for the
 `validateUserOp` of a real withdrawal. With a stand-in verifier (`pytest -s
-contracts/test/test_gas.py -k total`), a transfer that inserts one pending note costs 139,675
-and a withdrawal to an account that holds nothing 179,227. The parts of a transfer:
+contracts/test/test_gas.py -k total`), a transfer that inserts one pending note costs 139,104
+and a withdrawal to an account that holds nothing 173,534. The parts of a transfer:
 
 | Part | Gas |
 |---|---|
 | two nullifier writes | 40,140 |
 | root ring write and count, each slot already non-zero | 8,067 |
-| the 80 public words and their check against the call | 21,734 |
+| the 80 public words and their check against the call | 21,732 |
 | reading and clearing one pending note, and naming it in the event | 5,668 |
-| the verifier call: the shape checks and the forward | 11,436 |
+| the verifier call: the shape checks and the forward | 11,433 |
 | the `Transfer` event, with the 1,506-byte record | 15,196 |
 
 The event carries the record and the queue indices themselves (`docs/contracts.md`, Events): 8 gas

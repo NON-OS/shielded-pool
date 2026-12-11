@@ -11,10 +11,10 @@
         holds the proof; it inserts up to four pending notes, named by queue
         index, and its three outputs. The pool is also an ERC-4337 account, so
         a withdrawal can be submitted by any bundler with no ETH anywhere. No
-        owner, pause, upgrade or setter; the verifier, the Poseidon2 contract
-        and the EntryPoint (each pinned by code hash) and the fee receiver are
-        fixed at deployment, the empty tree's root and the 0.3% fee rate in
-        the source.
+        owner, pause, upgrade or setter, and no fee: every base unit paid in
+        is paid out. The verifier, the Poseidon2 contract and the EntryPoint
+        (each pinned by code hash) are fixed at deployment, the empty tree's
+        root in the source.
 """
 
 import record as sr
@@ -22,7 +22,6 @@ import statement as st
 import ring as ring
 import spend as spend
 import payout as payout
-import fee as fee_mod
 import transfer as op_mod
 import account as aa
 import queue as queue
@@ -36,15 +35,14 @@ import scale as scale
 initializes: ring
 initializes: spend
 initializes: payout
-initializes: fee_mod
 initializes: op_mod[ring := ring, spend := spend]
 initializes: queue
-initializes: exits[payout := payout, fee_mod := fee_mod]
+initializes: exits[payout := payout]
 initializes: check
 initializes: scale
 
-exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, fee_mod.fees, queue.queued,
-          queue.tail, exits.claim, exits.send_fees, exits.FEE_RECEIVER, check.VERIFIER, scale.unit_of)
+exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, queue.queued,
+          queue.tail, exits.claim, check.VERIFIER, scale.unit_of)
 
 CALL_MAX: constant(uint256) = aa.CALL_MAX
 # An X-Wing payment ciphertext: one shape for every payment.
@@ -67,17 +65,15 @@ event Pay:
 
 POSEIDON: public(immutable(address))
 ENTRY_POINT: public(immutable(address))  # paired: the ERC-4337 EntryPoint, pinned by code hash, not an account
-FEE_BPS: public(constant(uint256)) = fee_mod.FEE_BPS
 
 
 @deploy
 def __init__(entry: address, entry_codehash: bytes32, poseidon: address, poseidon_codehash: bytes32,
-             fee_receiver: address, entry_point: address, entry_point_codehash: bytes32):
+             entry_point: address, entry_point_codehash: bytes32):
     check.__init__(entry, entry_codehash)
     assert poseidon.codehash == poseidon_codehash, "poseidon code"
     assert entry_point.codehash == entry_point_codehash, "entry point code"
     POSEIDON = poseidon
-    exits.__init__(fee_receiver)
     ENTRY_POINT = entry_point
 
 
@@ -97,9 +93,9 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
            permit: intake.Permit = empty(intake.Permit)):
     """
     @notice Settles one proven transfer.
-    @dev A deposit is taken from the sender, who must be its counterparty, with
-         0.3% on top; the pool must receive exactly that. A payout, less 0.3%,
-         goes to the counterparty or is credited to it if refused.
+    @dev A deposit is taken from the sender, who must be its counterparty; the
+         pool must receive exactly the amount. A payout goes whole to the
+         counterparty or is credited to it if refused. The pool takes no fee.
     @param record The 1,506-byte transfer record.
     @param call The calldata of the verifier call, verify(proof, words): its
            selector, the offset 2592, the 80 public words of the record, the
@@ -112,7 +108,7 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     o: op_mod.Opened = op_mod.open(record, msg.sender)
     o = op_mod.priced(o, scale.fix(o.asset))
     self._reserve(o.n, o.a_in, o.a_out, o.who)
-    assert msg.value == (o.a_in + o.cut_in if o.asset == empty(address) else 0), "value"
+    assert msg.value == (o.a_in if o.asset == empty(address) else 0), "value"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
     pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.take(idx))
     assert len(call) >= check.HEAD, "shape"
@@ -129,9 +125,8 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=record, idx=idx)
     if o.a_in > 0 and o.asset != empty(address):
-        intake.take(o.asset, msg.sender, o.a_in + o.cut_in, permit)
-    fee_mod.accrue(o.asset, o.cut_in + o.cut_out)
-    payout.pay(o.asset, o.who, o.a_out - o.cut_out)
+        intake.take(o.asset, msg.sender, o.a_in, permit)
+    payout.pay(o.asset, o.who, o.a_out)
     if o.relay + o.tip > 0:
         send(payee, (o.relay + o.tip) * sr.UNIT)
 
@@ -201,8 +196,7 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     op_mod.spend_both(o)
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=record, idx=idx)
-    fee_mod.accrue(o.asset, o.cut_out)
-    payout.credit(o.asset, o.who, o.a_out - o.cut_out)
+    payout.credit(o.asset, o.who, o.a_out)
     # missing <= the maximum cost <= relay, checked above.
     payout.credit(empty(address), o.who, o.relay * sr.UNIT - missing)
     if missing > 0:
@@ -216,7 +210,7 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
 def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], permit: intake.Permit = empty(intake.Permit)):
     """
     @notice Pays `units` of `asset` into a private note, from any account,
-            with no proof. The pool takes the amount and 0.3% on top,
+            with no proof. The pool takes exactly the amount,
             computes the commitment of the note and queues it; any later
             transfer that names its queue index inserts it into the tree.
     @param asset ETH (the zero address) or a token.
@@ -231,13 +225,11 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
     assert ring.count + tree.RESERVE < tree.INDEX_LIMIT, "reserve"
     cm: bytes32 = pay_mod.commit(POSEIDON, t, units, asset)
     a: uint256 = units * scale.fix(asset)
-    cut: uint256 = fee_mod.of(a)
     if asset == empty(address):
-        assert msg.value == a + cut, "value"
+        assert msg.value == a, "value"
     else:
         assert msg.value == 0, "value"
-        intake.take(asset, msg.sender, a + cut, permit)
-    fee_mod.accrue(asset, cut)
+        intake.take(asset, msg.sender, a, permit)
     log Pay(index=queue.push(cm), cm=cm, asset=asset, payment=payment)
 
 

@@ -46,12 +46,11 @@ def entry_point(chain):
     return at
 
 
-def deploy(chain, deployer, receiver):
+def deploy(chain, deployer):
     """Sends the planned deployment; the plan, with the gas of each transaction."""
     entry_point(chain)
     nonce = int(chain.rpc("eth_getTransactionCount", deployer.address, "latest"), 16)
-    p = planner.plan({"chain_id": chain.chain_id, "deployer": deployer.address, "nonce": nonce,
-                      "fee_receiver": receiver})
+    p = planner.plan({"chain_id": chain.chain_id, "deployer": deployer.address, "nonce": nonce})
     if len(p["transactions"]) != 18:
         raise Surprise(f"the plan holds {len(p['transactions'])} transactions, not 18")
     bad = hashes.differences(p)
@@ -80,14 +79,13 @@ def check(chain, p):
         if "0x" + keccak(chain.code(c["address"])).hex() != c["codehash"]:
             raise Surprise(f"{name}: code hash differs from the plan")
     pool = p["pool"]
-    pins = {"VERIFIER()": p["verifier"], "POSEIDON()": p["poseidon"], "ENTRY_POINT()": p["entry_point"],
-            "FEE_RECEIVER()": p["fee_receiver"]}
+    pins = {"VERIFIER()": p["verifier"], "POSEIDON()": p["poseidon"], "ENTRY_POINT()": p["entry_point"]}
     for getter, want in pins.items():
         got = chain.read(pool, getter, out=["address"])
         if to_checksum_address(got) != to_checksum_address(want):
             raise Surprise(f"the pool holds {got} as {getter}, the plan {want}")
-    if chain.read(pool, "FEE_BPS()") != 30 or chain.read(pool, "count()") != 0:
-        raise Surprise("the pool is not a fresh pool at 0.3%")
+    if chain.read(pool, "count()") != 0:
+        raise Surprise("the pool is not a fresh pool")
     words = [int(x) for x in json.load(open(os.path.join(PIN, "words.json")))["words"]]
     proof = open(os.path.join(PIN, "proof.bin"), "rb").read()
     if not chain.read(p["entry"], VERIFY, [proof, words], ["bool"]):

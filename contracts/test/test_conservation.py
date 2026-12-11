@@ -3,12 +3,11 @@
 # Copyright (C) 2026 NONOS Contributors
 """Money is conserved: random sequences of deposits, public payments,
 transfers that insert any pending payments they name, in any order, withdrawals, refused payouts,
-claims, fee sends and refused attempts, checked after every step against a
-ghost model of the notes and the fees. Per asset:
+claims and refused attempts, checked after every step against a
+ghost model of the notes. Per asset:
   ETH held   = unspent ETH notes + queued ETH payments + credits owed in ETH
-               + ETH fees
-  token held = unspent token notes + queued token payments + token fees
-the receiver holds exactly the fees sent to it, and the pool's spent set is
+  token held = unspent token notes + queued token payments
+the pool takes no fee, and its spent set is
 exactly the model's. Every record the model makes satisfies the transfer
 relation; the stand-in verifier accepts any record whose digest is bound,
 so the pool's own accounting is what is tested. SHIELD_EXAMPLES raises the
@@ -30,17 +29,15 @@ class Conservation(Ledger):
     def deposit(self, units, token):
         asset = self.tok if token else ETH
         raw, nfs = self._record([], [units], asset, a_in=units, to=bytes.fromhex(self.me[2:]))
-        self._settle(raw, value=0 if token else K.gross(units))
-        self.fees[asset] += units * K.FEE_PER_UNIT
+        self._settle(raw, value=0 if token else K.base(units))
         self._apply(nfs, [], asset, [units])
 
     @rule(units=st.integers(1, 10**6), token=st.booleans())
     def pay(self, units, token):
         asset = self.tok if token else ETH
         t = [int.from_bytes(os.urandom(8), "big") % sr.P for _ in range(4)]
-        self.pool.pay("0x" + asset.hex(), units, t, os.urandom(1186), value=0 if token else K.gross(units))
+        self.pool.pay("0x" + asset.hex(), units, t, os.urandom(1186), value=0 if token else K.base(units))
         K.new_tx()
-        self.fees[asset] += units * K.FEE_PER_UNIT
         self.queue[self.paid] = (asset, units)
         self.paid += 1
 
@@ -91,21 +88,10 @@ class Conservation(Ledger):
         to = bytes.fromhex(REJECTER.address[2:]) if refuse and asset == ETH else os.urandom(20)
         raw, nfs = self._record(ins, [], asset, a_out=out, to=to)
         self._settle(raw)
-        self.fees[asset] += out * K.FEE_PER_UNIT
         if asset == ETH and not refuse:
-            self.out_eth += K.net(out)
+            self.out_eth += K.base(out)
         self._apply(nfs, ins, asset, [total - out] if total > out else [])
 
-    @rule(token=st.booleans())
-    def send_fees(self, token):
-        asset = self.tok if token else ETH
-        if self.fees[asset] <= 1:
-            with boa.reverts("no fees"):
-                self.pool.send_fees("0x" + asset.hex())
-        else:
-            self.pool.send_fees("0x" + asset.hex())
-            self.sent[asset] += self.fees[asset] - 1
-            self.fees[asset] = 1
         K.new_tx()
 
     @precondition(lambda self: self.pool.owed(REJECTER.address, K.EMPTY) > 0)
@@ -129,9 +115,9 @@ class Conservation(Ledger):
     def deposit_with_wrong_value(self, units):
         raw, _ = self._record([], [], ETH, a_in=units, to=bytes.fromhex(self.me[2:]))
         with boa.reverts("value"):
-            self._settle(raw, value=K.gross(units) - 1)
+            self._settle(raw, value=K.base(units) - 1)
         with boa.reverts("value"):
-            self._settle(raw, value=units * U)
+            self._settle(raw, value=K.base(units) + 1)
         K.new_tx()
 
     @rule()
@@ -157,18 +143,14 @@ class Conservation(Ledger):
             return
         held = boa.env.get_balance(self.pool.address)
         notes = (sum(v for _, v in self.notes[ETH]) + self._pending(ETH)) * U
-        assert held == notes + self.pool.owed(REJECTER.address, K.EMPTY) + self.fees[ETH]
-        assert self.pool.fees(K.EMPTY) == self.fees[ETH]
-        assert boa.env.get_balance(K.RECEIVER) == self.sent[ETH]
+        assert held == notes + self.pool.owed(REJECTER.address, K.EMPTY)
 
     @invariant()
     def token_is_conserved(self):
         if not hasattr(self, "pool"):
             return
         notes = sum(v for _, v in self.notes[self.tok]) + self._pending(self.tok)
-        assert NOX.balanceOf(self.pool.address) == notes * U + self.fees[self.tok]
-        assert self.pool.fees(NOX.address) == self.fees[self.tok]
-        assert NOX.balanceOf(K.RECEIVER) == self.sent[self.tok]
+        assert NOX.balanceOf(self.pool.address) == notes * U
 
     @invariant()
     def spent_set_is_the_model(self):

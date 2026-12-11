@@ -54,7 +54,7 @@ def test_a_payment_through_a_contract_is_whole_in_its_log():
     fwd = load("forwarder.vy")
     boa.env.set_balance(boa.env.eoa, 10**30)
     t, payment = [random.randrange(sr.P) for _ in range(4)], os.urandom(PAYMENT)
-    computation = through(fwd, pool, "pay", [K.EMPTY, 7, t, payment], payment, K.gross(7))
+    computation = through(fwd, pool, "pay", [K.EMPTY, 7, t, payment], payment, K.base(7))
     [(index, body)] = logs_of(pool, computation, PAY)
     cm, asset, logged = decode(["bytes32", "address", "bytes"], body)
     assert index == 0 and cm == K.word(K.commit(t, 7, bytes(20)))
@@ -67,7 +67,7 @@ def test_a_transfer_through_a_contract_is_whole_in_its_log():
     fwd = load("forwarder.vy")
     boa.env.set_balance(boa.env.eoa, 10**30)
     for _ in range(3):
-        pool.pay(K.EMPTY, 1, [random.randrange(sr.P) for _ in range(4)], os.urandom(PAYMENT), value=K.gross(1))
+        pool.pay(K.EMPTY, 1, [random.randrange(sr.P) for _ in range(4)], os.urandom(PAYMENT), value=K.base(1))
     K.new_tx()
     raw, idx = K.record(pool), [2, 0]
     args = [raw, K.proof(pool, raw, boa.env.eoa, idx), boa.env.eoa, idx]
@@ -92,7 +92,7 @@ def event_cases():
     for k in range(3):
         t = [int.from_bytes(det(f"t{k}/{i}", 8), "big") % sr.P for i in range(4)]
         payment = det(f"payment{k}", PAYMENT)
-        pool.pay(K.EMPTY, 5 + k, t, payment, value=K.gross(5 + k))
+        pool.pay(K.EMPTY, 5 + k, t, payment, value=K.base(5 + k))
         [(index, body)] = logs_of(pool, pool._computation, PAY)
         out[f"pay{k}"] = {"topics": [PAY.hex(), index.to_bytes(32, "big").hex()], "data": body.hex(),
                           "index": index, "cm": K.word(K.commit(t, 5 + k, bytes(20))).hex(), "asset": asset,

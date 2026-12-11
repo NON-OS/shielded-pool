@@ -33,14 +33,14 @@ pub enum Action {
         /// The amount.
         units: u64,
     },
-    /// A public payout to an account, less the pool's 0.3%.
+    /// A public payout to an account, paid in full.
     Withdraw {
         /// The account paid.
         to: [u8; 20],
         /// The amount spent from the notes.
         units: u64,
     },
-    /// A public deposit from an account, which pays the pool's 0.3% on top.
+    /// A public deposit from an account, which pays exactly the amount.
     Deposit {
         /// The account the deposit comes from; it must send the settlement.
         from: [u8; 20],

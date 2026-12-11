@@ -1,7 +1,7 @@
 /-
 # validateUserOp when the verifier refuses the proof
 
-`contracts/src/ShieldedPool.vy` at pool 0da069e: before the verifier call,
+`contracts/src/ShieldedPool.vy` : before the verifier call,
 `validateUserOp` only reads (`transfer.open` and `_reserve` are `@view`,
 `queue.read` and `check.shape` are views, the call is static); with the
 proof accepted it does what `Contract.step (.validate ...)` does; with the
@@ -53,14 +53,14 @@ def validateAt (s : S) (r : Rec) (idx : List Nat) (missing : Nat) (ok : Bool) : 
 theorem refused_writes_nothing {s s' : S} {r : Rec} {idx : List Nat} {missing k : Nat}
     (h : validateAt s r idx missing false = some (k, s')) :
     k = SIG_VALIDATION_FAILED ∧ s'.q = s.q ∧ s'.spent = s.spent ∧ s'.ins = s.ins ∧
-      s'.paidCm = s.paidCm ∧ s'.count = s.count ∧ s'.fees = s.fees ∧ s'.owed = s.owed ∧
+      s'.paidCm = s.paidCm ∧ s'.count = s.count ∧ s'.owed = s.owed ∧
       s'.notes = s.notes ∧ s'.hold ETH = s.hold ETH - missing ∧
       ∀ b, b ≠ ETH → s'.hold b = s.hold b := by
   unfold validateAt at h
   split at h
   · simp only [Bool.false_eq_true, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by simp [prefunded], ?_⟩
+    refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by simp [prefunded], ?_⟩
     intro b hb
     simp [prefunded, hb]
   · exact absurd h (by simp)

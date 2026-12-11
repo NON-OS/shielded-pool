@@ -71,7 +71,7 @@ def test_a_real_withdrawal_passes_erc7562_at_its_verification_limit(world):
     assert t.findings == [], t.findings[:10]
     assert used < BUNDLER_CAP
     prefund = (VGL + CGL + PVG) * FEE
-    assert boa.env.get_balance(to) == K.net(w[47]) + refund(w[44], prefund, before)
+    assert boa.env.get_balance(to) == K.base(w[47]) + refund(w[44], prefund, before)
     assert deposit(pool) <= prefund
 
 

@@ -18,18 +18,18 @@ every theorem below depends only on `propext` and `Quot.sound` (`#print axioms`)
 
 `Contract.lean` reads `ShieldedPool.vy` as a state machine over its storage: the queue of
 `queue.vy` (the commitment pending at each index, and the tail), the nullifiers of `spend.vy`,
-the count of `ring.vy`, the fees of `fee.vy`, the credits of `payout.vy`, and the holding of each
-asset in base units. Each external call (`pay`, `settle`, `validateUserOp`, `claim`,
-`send_fees`, `stake`) is one step, each `assert` one of its conditions.
+the count of `ring.vy`, the credits of `payout.vy`, and the holding of each asset in base units.
+Each external call (`pay`, `settle`, `validateUserOp`, `claim`, `stake`) is one step, each
+`assert` one of its conditions. The pool takes no fee, and the model has no fee state.
 
 ## What is proved
 
 Over every state a run of the pool reaches:
 
-* **Money** (`money`): each asset held is `10^9` times the value of the notes not spent in it,
-  plus its accrued fees, plus its credits. A transfer moves value in its asset and, for relay and
-  tip, in ETH; a deposit pays 0.3% on top, a payout 0.3% out of it, and a refused payout is
-  credited.
+* **Money** (`money`): each asset held is exactly `10^9` times the value of the notes not spent
+  in it, plus its credits, and nothing else. A transfer moves value in its asset and, for relay
+  and tip, in ETH; a deposit comes in whole, a payout goes out whole, and a refused payout is
+  credited whole.
 * **The queue** (`pending_exact`, `inserted_paid`, `inserted_once`, `leaves_paid`): an index is
   pending exactly while it is paid and not inserted, and holds the commitment its payment wrote.
   Every inserted index was paid and none is inserted twice. The leaves a settlement inserts are

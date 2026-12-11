@@ -3,7 +3,7 @@
 # Copyright (C) 2026 NONOS Contributors
 """The ghost ledger test_conservation.py checks the pool against: a
 pool with the stand-in verifier, the notes, the pending payments (a set,
-by queue index), spent nullifiers and fees the model holds, and the steps
+by queue index), and spent nullifiers the model holds, and the steps
 that keep it in line with each settlement, which inserts the pending notes
 it names. REJECTER refuses every ETH payment, so a payout to it
 is credited."""
@@ -42,8 +42,6 @@ class Ledger(RuleBasedStateMachine):
         self.notes = {ETH: [], self.tok: []}  # unspent: (nf, value in units)
         self.spent = set()
         self.out_eth = 0  # ETH that left the pool to anyone, by record or claim
-        self.fees = {ETH: 0, self.tok: 0}  # fees the pool holds, by the model
-        self.sent = {ETH: 0, self.tok: 0}  # fees the receiver has been sent
         self.queue = {}  # paid notes not yet in the tree: queue index -> (asset, value in units)
         self.paid = 0  # payments made: the tail of the pool
 

@@ -36,7 +36,7 @@ def shallow():
         open(tree, "w").write(text.replace("DEPTH: constant(uint256) = 26", f"DEPTH: constant(uint256) = {DEPTH}"))
         pool = load_path(os.path.join(src, "ShieldedPool.vy"), *K.pool_args(load("verifier_stub.vy")))
     boa.env.set_balance(boa.env.eoa, 10**30)
-    K.settle(pool, K.record(pool, amount_in=10**6, to=bytes.fromhex(boa.env.eoa[2:])), value=K.gross(10**6))
+    K.settle(pool, K.record(pool, amount_in=10**6, to=bytes.fromhex(boa.env.eoa[2:])), value=K.base(10**6))
     K.new_tx()
     boa.env.set_balance(pool.address, 10**24)
     return pool
@@ -59,17 +59,17 @@ def test_the_real_reserve_is_an_eighth():
 
 def test_before_the_reserve_everything_settles(shallow):
     at(shallow, LIMIT - RESERVE - 1)
-    shallow.pay(K.EMPTY, 2, [1, 2, 3, 4], os.urandom(1186), value=K.gross(2))
-    K.settle(shallow, K.record(shallow, amount_in=3, to=me()), value=K.gross(3))
+    shallow.pay(K.EMPTY, 2, [1, 2, 3, 4], os.urandom(1186), value=K.base(2))
+    K.settle(shallow, K.record(shallow, amount_in=3, to=me()), value=K.base(3))
     assert shallow.count() == LIMIT - RESERVE
 
 
 def test_in_the_reserve_only_a_withdrawal_out_settles(shallow):
     at(shallow, LIMIT - RESERVE)
     with boa.reverts("reserve"):
-        shallow.pay(K.EMPTY, 2, [1, 2, 3, 4], os.urandom(1186), value=K.gross(2))
+        shallow.pay(K.EMPTY, 2, [1, 2, 3, 4], os.urandom(1186), value=K.base(2))
     with boa.reverts("reserve"):
-        K.settle(shallow, K.record(shallow, amount_in=3, to=me()), value=K.gross(3))
+        K.settle(shallow, K.record(shallow, amount_in=3, to=me()), value=K.base(3))
     with boa.reverts("reserve"):
         K.settle(shallow, K.record(shallow))
     with boa.reverts("reserve"):
@@ -77,11 +77,11 @@ def test_in_the_reserve_only_a_withdrawal_out_settles(shallow):
     to = os.urandom(20)
     K.settle(shallow, K.record(shallow, amount_out=3, to=to))
     K.new_tx()
-    assert boa.env.get_balance("0x" + to.hex()) == K.net(3)
+    assert boa.env.get_balance("0x" + to.hex()) == K.base(3)
     to = os.urandom(20)
     assert not handle([user_op(shallow, withdrawal(shallow, units=4, to=to))]).is_error
     K.new_tx()
-    assert boa.env.get_balance("0x" + to.hex()) >= K.net(4)
+    assert boa.env.get_balance("0x" + to.hex()) >= K.base(4)
     assert shallow.count() == LIMIT - RESERVE + 2
 
 

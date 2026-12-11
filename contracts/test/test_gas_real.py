@@ -67,7 +67,7 @@ def real(make, steady=False):
                     boa.env.set_storage(pool.address, ring, 1)
                     boa.env.set_balance("0x" + fx["payee"], 1)
                 for p in fx["pays"]:
-                    pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+                    pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
                 K.new_tx()
                 raw = record(fx)
                 if path == FIX:

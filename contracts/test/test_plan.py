@@ -5,7 +5,7 @@
 deployments (the 14 Yul parts, the Yul verifier, the entry, the Poseidon2,
 the pool) land at the predicted addresses with the planned code, the entry
 holds the planned Yul verifier, the pool pins the entry and the Poseidon2
-and carries the configured fee receiver, the planned Poseidon2 hashes as
+and names no fee receiver, the planned Poseidon2 hashes as
 the reference does, the planned entry verifies the pinned proof, a changed
 code anywhere fails the self-check, and a configuration that could not be
 what it claims is refused. Nothing is sent anywhere."""
@@ -25,7 +25,7 @@ import plan  # noqa: E402
 
 
 def config(**kw):
-    cfg = {"chain_id": 1, "deployer": "0x" + "ab" * 20, "nonce": 3, "fee_receiver": "0x" + "fe" * 20}
+    cfg = {"chain_id": 1, "deployer": "0x" + "ab" * 20, "nonce": 3}
     cfg.update(kw)
     return cfg
 
@@ -59,10 +59,9 @@ def test_the_plan_deploys_what_it_predicts(planned):
         from test_verifier import pinned
         assert entry.verify(*reversed(pinned()))
         assert keccak(boa.env.get_code(p["poseidon"])) == K.POSEIDON_CODEHASH
-        assert pool.FEE_RECEIVER().lower() == cfg["fee_receiver"] and pool.FEE_BPS() == 30
         t = [11, 12, 13, 14]
-        boa.env.set_balance(boa.env.eoa, K.gross(3))
-        pool.pay(K.EMPTY, 3, t, b"\0" * 1186, value=K.gross(3))
+        boa.env.set_balance(boa.env.eoa, K.base(3))
+        pool.pay(K.EMPTY, 3, t, b"\0" * 1186, value=K.base(3))
         assert pool.queued(0) == K.word(K.commit(t, 3, bytes(20)))
         assert pool.EMPTY_ROOT() == K.EMPTY_ROOT and pool.count() == 0
         part = p["contracts"]["T1Fri"]["address"]
@@ -88,8 +87,6 @@ def test_the_creation_code_is_the_committed_code(planned):
 @pytest.mark.parametrize("bad,reason", [
     ({"deployer": "0x12"}, "20 bytes"),
     ({"nonce": -1}, "nonce"),
-    ({"fee_receiver": "0x" + "00" * 20}, "zero address"),
-    ({"fee_receiver": "0x12"}, "20 bytes"),
 ])
 def test_refused_configurations(bad, reason):
     with pytest.raises(plan.PlanError, match=reason):

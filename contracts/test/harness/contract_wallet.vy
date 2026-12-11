@@ -32,8 +32,5 @@ def __default__():
     if raw_call(self.pool, abi_encode(me, empty(address), method_id=method_id("claim(address,address)")),
                 revert_on_failure=False):
         self.entered += 1
-    if raw_call(self.pool, abi_encode(empty(address), method_id=method_id("send_fees(address)")),
-                revert_on_failure=False):
-        self.entered += 1
     if raw_call(self.pool, method_id("stake()"), revert_on_failure=False):
         self.entered += 1

@@ -3,7 +3,7 @@
 # Copyright (C) 2026 NONOS Contributors
 """The real deposit of vectors/deposit (the settlement with 100 units in from
 its counterparty 0xde..de, built and proved by the core): it settles when
-sent by the counterparty with the amount and 0.3% on top, and is refused,
+sent by the counterparty with exactly the amount, and is refused,
 with nothing moved, when sent by another account ("depositor"), with any
 other value ("value"), with the amount changed against the proof ("words")
 or with one bit of its proof flipped ("proof")."""
@@ -29,7 +29,7 @@ def world():
         tv.place(pool, fx)
         boa.env.set_balance(boa.env.eoa, 10**24)
         for p in fx["pays"]:
-            pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+            pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
         who = "0x" + sr.decode(tv.record(fx))["counterparty"].hex()
         boa.env.set_balance(who, 10**24)
         yield fx, proof, pool, who
@@ -50,11 +50,11 @@ def test_the_real_deposit_settles(world):
     units = sr.decode(tv.record(fx))["amount_in"]
     assert units == 100
     before = boa.env.get_balance(pool.address)
-    settle(pool, fx, proof, who, K.gross(units))
+    settle(pool, fx, proof, who, K.base(units))
     assert pool.count() == fx["count"] + 1
-    # The deposit and its fee stay in the pool; relay and tip go to the payee.
+    # The deposit stays in the pool; relay and tip go to the payee.
     w = fx["words"]
-    assert boa.env.get_balance(pool.address) == before + K.gross(units) - (w[44] + w[45]) * sr.UNIT
+    assert boa.env.get_balance(pool.address) == before + K.base(units) - (w[44] + w[45]) * sr.UNIT
 
 
 @pytest.mark.parametrize("case,reason", [("sender", "depositor"), ("less", "value"), ("more", "value"),
@@ -62,7 +62,7 @@ def test_the_real_deposit_settles(world):
 def test_a_changed_deposit_is_refused_with_nothing_moved(world, case, reason):
     fx, proof, pool, who = world
     units = sr.decode(tv.record(fx))["amount_in"]
-    value, sender, raw = K.gross(units), who, None
+    value, sender, raw = K.base(units), who, None
     if case == "sender":
         sender = boa.env.eoa
     elif case == "less":
@@ -73,7 +73,7 @@ def test_a_changed_deposit_is_refused_with_nothing_moved(world, case, reason):
         r = sr.decode(tv.record(fx))
         r["amount_in"] = units + 1
         raw = sr.encode(r)
-        value = K.gross(units + 1)
+        value = K.base(units + 1)
     else:
         bad = bytearray(proof)
         bad[30000] ^= 1

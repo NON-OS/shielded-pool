@@ -27,13 +27,13 @@ transaction with a real proof from the wallet core:
 - withdrawals through `handleOps` with no relayer, in ETH and in a token, and by `settle`;
 - a withdrawal against the oldest root of the ring, 8,191 transfers back, and its refusal one
   root further;
-- `stake`, `claim` and `send_fees`, and a wallet restored from its phrase;
+- `stake` and `claim`, and a wallet restored from its phrase;
 - every refusal: a forged proof, a changed public word, a spent nullifier, a stale root, a root
   out of the window, the wrong unit, another depositor, a replayed operation, a second stake, and
   a reentrant token and payee.
 
 After every step it checks, to the base unit, that for every asset the pool holds exactly the
-notes of the wallets, the accrued fees and the credits, and that every wallet rebuilt the root of
+notes of the wallets and the credits, and that every wallet rebuilt the root of
 the pool. It prints every transaction with its gas and exits nonzero on any surprise. With
 `NOX_FORK_RPC` it runs the same again on a local fork of mainnet, read only, against the USDC,
 USDT, DAI and WETH of mainnet. After each run it rehearses the deploy package of the owner on a
@@ -46,7 +46,7 @@ second node: `deploy.py`, its `--verify`, and `first_use.py`.
 | File | What it is |
 |---|---|
 | `hashes.json`, `hashes.py` | the keccak256 and length of the creation code of all 18 contracts; `hashes.py` rebuilds and compares |
-| `gas.json` | the gas of each deployment transaction and of `stake()`, measured on anvil (Osaka) on a fork of mainnet: 61,185,160 in all |
+| `gas.json` | the gas of each deployment transaction and of `stake()`, measured on anvil (Osaka) on a fork of mainnet: 60,997,303 in all |
 | `deploy.py` | sends the plan, one transaction at a time, each code compared with the plan after; resumes from its state file; `--verify` checks a finished deployment and sends nothing |
 | `first_use.py` | one small deposit and one withdrawal by the owner, with real proofs |
 | `live.py` | the guard: a local anvil, or chain id 1 with `--mainnet` and the typed phrase; a keystore signs only with `--mainnet` |
@@ -60,7 +60,7 @@ does, and the whole path, the `--mainnet` one included, to a local anvil.
 python3 contracts/script/plan.py CONFIG.json > PLAN.json
 ```
 
-`CONFIG.json` is `{"chain_id": 1, "deployer": "0x...", "nonce": 7, "fee_receiver": "0x..."}`.
+`CONFIG.json` is `{"chain_id": 1, "deployer": "0x...", "nonce": 7}`.
 The plan holds 18 unsigned transactions at consecutive nonces: the 14 Yul verifier parts, the
 Yul verifier holding their predicted addresses, the thin entry that pins them, the Poseidon2
 runtime, and the pool pinning the code hashes of the entry, the Poseidon2 and the EntryPoint. It

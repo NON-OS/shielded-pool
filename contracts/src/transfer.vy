@@ -16,7 +16,6 @@
 import record as sr
 import ring as ring
 import spend as spend
-import fee as fee_mod
 
 uses: ring
 uses: spend
@@ -33,8 +32,6 @@ struct Opened:
     a_out: uint256
     asset: address
     who: address
-    cut_in: uint256
-    cut_out: uint256
 
 
 @internal
@@ -42,7 +39,7 @@ struct Opened:
 def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
     """
     @notice The record's checked fields, both nullifiers unspent and
-            distinct, its public amounts in units and no fee yet (`priced`
+            distinct, its public amounts in units (`priced`
             turns them into base units); nothing is written, so a proof that fails after it
             leaves no write behind. `spend_both` spends them once the proof
             is accepted.
@@ -85,7 +82,6 @@ def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
         w=w, n=n, r_mem=r_mem, r_old=r_old,
         relay=sr.value_ok(w[sr.RELAY]), tip=sr.value_ok(w[sr.TIP]),
         a_in=a_in, a_out=a_out, asset=asset, who=who,
-        cut_in=0, cut_out=0,
     )
 
 
@@ -94,13 +90,11 @@ def open(record: Bytes[sr.RECORD], sender: address) -> Opened:
 def priced(o: Opened, unit: uint256) -> Opened:
     """
     @notice The amounts `open` read in units, in base units of the asset
-            (`unit` base units a unit, scale.vy) with the fee on each side.
+            (`unit` base units a unit, scale.vy).
     """
     p: Opened = o
     p.a_in = o.a_in * unit
     p.a_out = o.a_out * unit
-    p.cut_in = fee_mod.of(p.a_in)
-    p.cut_out = fee_mod.of(p.a_out)
     return p
 
 

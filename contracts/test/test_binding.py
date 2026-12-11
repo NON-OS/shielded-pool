@@ -32,7 +32,7 @@ def world():
         tv.place(pool, fx)
         boa.env.set_balance(boa.env.eoa, 10**24)
         for p in fx["pays"]:
-            pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+            pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
         yield fx, proof, pool
 
 
@@ -132,7 +132,7 @@ def test_a_replay_on_another_pool(fx):
         tv.place(other, fx)
         boa.env.set_balance(boa.env.eoa, 10**24)
         for p in fx["pays"]:
-            other.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+            other.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
         refused(other, fx, "words")
 
 

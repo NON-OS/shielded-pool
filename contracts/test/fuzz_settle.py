@@ -21,7 +21,7 @@ The third argument picks the settlement vector: vectors/settle (two
 payments, on a placed pool), vectors/self_insert (one payment of an
 empty pool, inserted and spent by the transfer that names it) or
 vectors/deposit (the settlement with 100 units in, sent by its
-counterparty with the amount and 0.3% on top)."""
+counterparty with exactly the amount)."""
 
 import os
 import random
@@ -65,15 +65,15 @@ def main():
         tv.place(pool, fx)
     boa.env.set_balance(boa.env.eoa, 10**24)
     for p in fx["pays"]:
-        pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.gross(p["units"]))
+        pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
     K.new_tx()
     idx = list(range(len(fx["pays"])))
     raw, payee, call = tv.record(fx), "0x" + fx["payee"], K.call(proof, fx["words"])
-    # A deposit is sent by its counterparty with the amount and 0.3% on top.
+    # A deposit is sent by its counterparty with exactly the amount.
     units = sr.decode(raw)["amount_in"]
     who = "0x" + sr.decode(raw)["counterparty"].hex() if units else boa.env.eoa
     boa.env.set_balance(who, 10**24)
-    pay = {"sender": who, "value": K.gross(units) if units else 0}
+    pay = {"sender": who, "value": K.base(units) if units else 0}
     seen, bad = {}, 0
     for k in range(count):
         if k % 100 == 0:

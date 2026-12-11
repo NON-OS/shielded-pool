@@ -18,8 +18,8 @@ from eth_hash.auto import keccak
 import kit as K
 import ref_record as sr
 
-# The queue storage (the layout test in test_fee): its map and its tail.
-QUEUED, TAIL = 5, 6
+# The queue storage (the layout test in test_no_fee): its map and its tail.
+QUEUED, TAIL = 4, 5
 PAYMENT = 1186
 
 
@@ -34,7 +34,7 @@ def tag():
 
 def pay(pool, units=1):
     t = tag()
-    pool.pay(K.EMPTY, units, t, os.urandom(PAYMENT), value=K.gross(units))
+    pool.pay(K.EMPTY, units, t, os.urandom(PAYMENT), value=K.base(units))
     return K.word(K.commit(t, units, bytes(20)))
 
 

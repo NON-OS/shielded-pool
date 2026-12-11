@@ -8,16 +8,15 @@
         into base units with the figure of the asset. ETH is 10**9 wei. The
         figure of a token is read once, from its `decimals()`, the first time
         the pool takes it, and stored: 10**(decimals - 9) from 12 decimals
-        up, so an 18-decimal token keeps 10**9; 1,000 base units below 12,
-        so the 0.3% fee stays a whole number of base units (1,000 * 30 /
-        10,000 = 3). A USDC unit is 0.001 USDC and a WBTC unit 0.00001 WBTC.
+        up, so an 18-decimal token keeps 10**9; 1,000 base units below 12.
+        A USDC unit is 0.001 USDC and a WBTC unit 0.00001 WBTC.
         A token with no readable `decimals()` takes 10**9. The figure never
         changes after it is stored, whatever the token later reports, so a
         note is always worth what it was paid in.
 """
 
 ETH_UNIT: constant(uint256) = 10**9
-# The least figure: 1,000 base units keeps the fee exact.
+# The least figure, for a token of fewer than 12 decimals.
 MIN_UNIT: constant(uint256) = 10**3
 # Above this the figure would pass 10**27 and the base units of a note could pass 2**256.
 MAX_DECIMALS: constant(uint256) = 36

@@ -8,7 +8,7 @@ the deployer to send.
 Run by the deployer only. This tool prints; it never signs, sends or
 deploys, and holds no key. From a configuration:
 
-  {"chain_id": 1, "deployer": "0x...", "nonce": 7, "fee_receiver": "0x..."}
+  {"chain_id": 1, "deployer": "0x...", "nonce": 7}
 
 it plans 18 unsigned transactions from the deployer at consecutive nonces:
 the 14 Yul verifier parts and the Yul verifier holding their 15 predicted
@@ -19,8 +19,9 @@ taking the verifier and the 15 part addresses, which it refuses unless every
 one holds exactly the code of that build; the Poseidon2 runtime
 (contracts/src/poseidon2) behind a 12-byte constructor that returns it
 unchanged; then the pool holding the entry address and the hash of its
-exact code, the Poseidon2's address and code hash, the fee receiver, and
-the ERC-4337 EntryPoint v0.7's address and code hash. It predicts every
+exact code, the Poseidon2's address and code hash, and the ERC-4337
+EntryPoint v0.7's address and code hash. The pool takes no fee and names
+no receiver. It predicts every
 address and every runtime code (that of a Yul contract by running its creation
 code on a scratch local EVM), then dry-runs all 18 on a local EVM, so a
 constructor that would refuse is caught and every deployed code is compared
@@ -73,10 +74,7 @@ def _bytes(hexstr, n, what):
 
 def check(cfg):
     """The configuration, refused where it could not be what it claims."""
-    for k in ("deployer", "fee_receiver"):
-        _bytes(cfg[k], 20, k)
-    if not any(_bytes(cfg["fee_receiver"], 20, "fee_receiver")):
-        raise PlanError("fee_receiver is the zero address")
+    _bytes(cfg["deployer"], 20, "deployer")
     if not isinstance(cfg["nonce"], int) or cfg["nonce"] < 0:
         raise PlanError("nonce must be a non-negative integer")
 
@@ -119,7 +117,6 @@ def yul_runtime(initcode):
 def plan(cfg):
     check(cfg)
     me, n0 = to_checksum_address(cfg["deployer"]), cfg["nonce"]
-    receiver = to_checksum_address(cfg["fee_receiver"])
     txs, contracts = [], {}
 
     def add(name, initcode, runtime):
@@ -144,16 +141,16 @@ def plan(cfg):
     code = poseidon_runtime()
     poseidon = add("Poseidon2", returning(code), code)
     # The immutables of the pool, in the order the compiler lays them out:
-    # those of each module (exits, check), then those of the pool itself.
+    # those of its module (check), then those of the pool itself.
     pool = os.path.join(SRC, "ShieldedPool.vy")
     add("ShieldedPool", compiled(pool, "bytecode") + encode(
-        ["address", "bytes32", "address", "bytes32", "address", "address", "bytes32"],
-        [entry, ehash, poseidon, POSEIDON_CODEHASH, receiver, ENTRY_POINT, ENTRY_POINT_CODEHASH]),
-        compiled(pool, "bytecode_runtime") + word(receiver) + word(verifier) + word(poseidon) + word(ENTRY_POINT))
+        ["address", "bytes32", "address", "bytes32", "address", "bytes32"],
+        [entry, ehash, poseidon, POSEIDON_CODEHASH, ENTRY_POINT, ENTRY_POINT_CODEHASH]),
+        compiled(pool, "bytecode_runtime") + word(verifier) + word(poseidon) + word(ENTRY_POINT))
     out = {"chain_id": cfg["chain_id"], "transactions": txs, "contracts": contracts,
            "pool": contracts["ShieldedPool"]["address"], "entry": entry, "entry_codehash": "0x" + ehash.hex(),
            "verifier": verifier, "yul_parts": parts, "poseidon": poseidon,
-           "poseidon_codehash": "0x" + POSEIDON_CODEHASH.hex(), "fee_receiver": receiver,
+           "poseidon_codehash": "0x" + POSEIDON_CODEHASH.hex(),
            "entry_point": ENTRY_POINT, "entry_point_codehash": "0x" + ENTRY_POINT_CODEHASH.hex()}
     out["after"] = [{"name": "stake", "from": "any account, once", "to": out["pool"], "value": STAKE_WEI,
                      "data": "0x" + keccak(b"stake()")[:4].hex(),

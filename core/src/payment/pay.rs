@@ -6,7 +6,7 @@
 //! The payer draws a fresh three-lane blinding r, computes the one-time owner
 //! tag `t = compress(pk, [r0, r1, r2, 6])` from the address of the recipient,
 //! and seals r and the value to the X-Wing key of the recipient. The pool takes
-//! the amount and its fee, computes `cm = compress(t, [units, a0, a1, a2 + 2^48])`
+//! exactly the amount, computes `cm = compress(t, [units, a0, a1, a2 + 2^48])`
 //! itself and queues it, so the value is
 //! bound without a proof. `t` is fresh for every payment and unlinkable to `pk`
 //! without r, so the call shows the payer, the amount, the asset and the time,
