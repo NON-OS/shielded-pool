@@ -70,6 +70,21 @@ def test_the_plan_deploys_what_it_predicts(planned):
         assert not plan.self_check(p, boa.env.get_code)
 
 
+def test_the_creation_code_is_the_committed_code(planned):
+    """contracts/deploy/hashes.json: the 18 creation codes this tree builds,
+    and those of the plan, are the committed ones; a changed byte is seen."""
+    sys.path.insert(0, os.path.join(HERE, "..", "deploy"))
+    import hashes
+    _, p = planned
+    assert hashes.differences(p) == []
+    assert len(hashes.committed()["creation"]) == 18
+    assert hashes.committed()["vyper_settings"] == plan.VYPER_SETTINGS == ["--evm-version", "prague", "-O", "gas"]
+    tx = dict(p["transactions"][17])
+    tx["data"] = tx["data"][:200] + ("0" if tx["data"][200] != "0" else "1") + tx["data"][201:]
+    bad = hashes.differences({"transactions": p["transactions"][:17] + [tx]})
+    assert bad == ["ShieldedPool: the planned creation code is not the committed code"]
+
+
 @pytest.mark.parametrize("bad,reason", [
     ({"deployer": "0x12"}, "20 bytes"),
     ({"nonce": -1}, "nonce"),

@@ -42,6 +42,8 @@ jobs:
           "$RUNNER_TEMP/venv/bin/vyper" --version
       - name: No test compiles a contract on each deploy
         run: python3 ci/no_boa_load.py
+      - name: The creation code of the deployment hashes to the committed hashes
+        run: python3 contracts/deploy/hashes.py
       # One pytest process a file, each under a 2 GiB resident cap, its peak
       # printed: one process for the whole suite carries the state of each file
       # into the next.

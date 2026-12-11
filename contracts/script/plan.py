@@ -50,9 +50,14 @@ class PlanError(ValueError):
     pass
 
 
+# The settings every deployed Vyper contract is compiled with, given to the
+# pinned compiler by name so that no default decides a byte of the code.
+VYPER_SETTINGS = ["--evm-version", "prague", "-O", "gas"]
+
+
 def compiled(path, fmt):
-    return bytes.fromhex(subprocess.run([sys.executable, "-m", "vyper", "-p", os.path.dirname(path), "-f", fmt, path],
-                                        capture_output=True, text=True, check=True).stdout.strip().removeprefix("0x"))
+    cmd = [sys.executable, "-m", "vyper", *VYPER_SETTINGS, "-p", os.path.dirname(path), "-f", fmt, path]
+    return bytes.fromhex(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip().removeprefix("0x"))
 
 
 def address_at(deployer, nonce):

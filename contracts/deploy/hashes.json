@@ -1,0 +1,88 @@
+{
+ "vyper": "0.4.3",
+ "vyper_settings": [
+  "--evm-version",
+  "prague",
+  "-O",
+  "gas"
+ ],
+ "solc": "0.8.28",
+ "creation": {
+  "T1Merkle": {
+   "keccak256": "0x989613142929efcc9710240193773c9ce3a436fb951f55e4ec1d7ba2adcb5f1d",
+   "bytes": 20322
+  },
+  "T1Deep": {
+   "keccak256": "0x70280b592ac5e59b81d6a377487973cc140d64fe0324298dd6beb180c9535869",
+   "bytes": 15402
+  },
+  "T1Fri": {
+   "keccak256": "0x623e6306d99394e4e0a76e1000b0456b400d3c22d166c345c1330f134bde6942",
+   "bytes": 12330
+  },
+  "T1Periodic": {
+   "keccak256": "0x73f38a092131369797d0774d57adfaaa09c2cb9ec7c4e9e9c3a88c91e2ae9cb7",
+   "bytes": 24323
+  },
+  "T1Lane0": {
+   "keccak256": "0xf89d4a2510dd2e04619fd34a878eac4a0f555e20010c970b4a73dcb7908e69a1",
+   "bytes": 14431
+  },
+  "T1Lane1": {
+   "keccak256": "0x79177a18d99acff77549b68a337ca0f6bbf291f92834bb266e8afca1933f479c",
+   "bytes": 14484
+  },
+  "T1Transitions": {
+   "keccak256": "0x0b8d3d9b4744db950821090f4cf015d52e2e455e1cc6596257a1ad87c0f68f63",
+   "bytes": 12144
+  },
+  "T1Rules1": {
+   "keccak256": "0x2256c8d736838aa700fca5f02e7675d2c1edc649e2d3f215ea0156467f3ae0a0",
+   "bytes": 19918
+  },
+  "T1Rules2": {
+   "keccak256": "0x2f3efb6edb9ccaa50430facc5745d4585154ea696cdc4ad290e56162558b04c7",
+   "bytes": 20012
+  },
+  "T1Rules3": {
+   "keccak256": "0x7a241f4942fa978f728bad3d902a2599564c3e15f1bfada372e104e2e2e5af53",
+   "bytes": 16399
+  },
+  "T1Rules4": {
+   "keccak256": "0x82ef5ce09ccaebe31f075152d622cd654c20bc8047d53250eb4cfdcb4f7dd062",
+   "bytes": 20574
+  },
+  "T1Inverses1": {
+   "keccak256": "0xbeda93e584972e17088fa665546bad105f98c6c4b8f866be889a33908b308557",
+   "bytes": 20607
+  },
+  "T1Inverses2": {
+   "keccak256": "0x4fe85f3719800164f38d02cd264032d40eb4e0cdc3d7632a2717decb222652b4",
+   "bytes": 17247
+  },
+  "T1Rest": {
+   "keccak256": "0xa8f21b39650b1ca295f1463b0a9c476a8243f454b8182d87ebfc162539294b5a",
+   "bytes": 15268
+  },
+  "T1VerifierYul": {
+   "keccak256": "0xe487432bc5cfff9d44c204f0566cab60b2b92f86c63920a355fabea7f19a5d94",
+   "bytes": 7795
+  },
+  "entry": {
+   "keccak256": "0xa31ab4e20e9b17b87c271b9be7bb10b7d7a33ec32055abd3e807172d8254101f",
+   "bytes": 5936
+  },
+  "Poseidon2": {
+   "keccak256": "0x0c1a542b648415ab0ca65e1687643d0a2a306d880f407ca84c907c4f25fef7c0",
+   "bytes": 10134
+  },
+  "ShieldedPool": {
+   "keccak256": "0xdaef459bb1dd1becdbe2aaddc6a1962fb19b746a0c3963041387ebd321ef1c6c",
+   "bytes": 17660
+  }
+ },
+ "pinned": {
+  "Poseidon2 runtime": "0x8448c55df8272940a050d80b4b7b1d72f951a41bf48e699a657cbeff2bd70cc1",
+  "EntryPoint v0.7 runtime": "0x8db5ff695839d655407cc8490bb7a5d82337a86a6b39c3f0258aa6c3b582fc58"
+ }
+}
