@@ -1,9 +1,12 @@
 # The pool in contracts/: the pinned Vyper, installed only by the wheel hashes
 # in contracts/src/compiler.lock, and every suite in contracts/test, among them
 # the real proofs through the transfer verifier, the ERC-7562 scan and trace,
-# and the privilege scans. The anvil fork tests run where anvil is installed.
-# Then anvil (Foundry 1.10.1, Osaka) replays the measured transfer and
-# withdrawal as real transactions; their gas must equal the figures of the suite.
+# the privilege scans, and the deploy script against a local anvil (Foundry
+# 1.10.1, Osaka). The creation code of all 18 contracts must hash to
+# contracts/deploy/hashes.json on this machine too. Then anvil replays the
+# measured transfer and withdrawal as real transactions; their gas must equal
+# the figures of the suite. Last, the devnet: the deployment of the mainnet
+# plan and every flow and refusal on a fresh local chain, in one command.
 name: contracts
 
 on:
@@ -44,17 +47,21 @@ jobs:
         run: python3 ci/no_boa_load.py
       - name: The creation code of the deployment hashes to the committed hashes
         run: python3 contracts/deploy/hashes.py
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
+        with:
+          version: v1.10.1
       # One pytest process a file, each under a 2 GiB resident cap, its peak
       # printed: one process for the whole suite carries the state of each file
       # into the next.
       - name: Every suite
         run: python3 ci/pytest_files.py --cap-mib 2048
-      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
-        with:
-          version: v1.10.1
       - name: The gas of docs/gas.md as real transactions on anvil (Osaka)
         working-directory: contracts/test
         run: |
           set -euo pipefail
           anvil --version
           python3 anvil_gas.py
+      - name: The Rust toolchain of rust-toolchain.toml, for the wallet side of the devnet
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: The devnet, on a fresh local chain
+        run: python3 contracts/devnet/run.py

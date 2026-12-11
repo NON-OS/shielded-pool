@@ -1,0 +1,237 @@
+# Deploying the pool to Ethereum mainnet
+
+This is the procedure of the owner. Nothing in this repository sends to a public chain by
+itself: `deploy.py` and `first_use.py` serve a local anvil, and Ethereum mainnet only with
+`--mainnet` and a phrase typed at a terminal. Every other chain is refused.
+
+The deployment is final. The pool has no owner, admin, pause, upgrade or proxy, and no call
+changes the fee receiver, the fee or the verifier. A mistake is not fixed; it is deployed again
+at another address. Rehearse first.
+
+## What is deployed
+
+18 contracts, from one account at 18 consecutive nonces, then one call:
+
+| # | Contract | What it is |
+|---|---|---|
+| 1 to 14 | `T1Merkle` ... `T1Rest` | the 14 parts of the Yul verifier (solc 0.8.28) |
+| 15 | `T1VerifierYul` | the verifier, holding the 15 part addresses |
+| 16 | `entry` | the thin entry (Vyper 0.4.3); refuses to deploy unless every part holds its exact code |
+| 17 | `Poseidon2` | the hash of the note tree, a fixed runtime |
+| 18 | `ShieldedPool` | the pool (Vyper 0.4.3); pins the code hash of the entry, the Poseidon2 and the EntryPoint v0.7 |
+| 19 | `stake()` on the pool | 1 ETH, staked for the pool at the EntryPoint; no call of the pool unlocks it |
+
+Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first nonce fix all
+18 addresses before anything is sent, and the script prints them.
+
+## Decide before starting
+
+- **The deployer.** An account used for this deployment, with no pending transaction. It holds
+  no power after: the pool does not know it.
+- **The fee receiver.** The account that receives the 0.3% fees, for ever. `send_fees` pays it
+  and anyone may call it. An account that cannot receive ETH or tokens loses the fees and
+  harms no user. Check every character: it is an immutable of the pool.
+- **The fee cap**, `--max-fee-gwei`: the most a unit of gas may cost. The deployment is
+  61,112,257 gas (below), so a cap of 1 gwei bounds the gas at 0.0611 ETH and a cap of 0.2 gwei
+  at 0.0122 ETH. What is paid is the base fee of each block and the priority fee, never more
+  than the cap. The priority fee is the one the node suggests unless `--priority-gwei` names
+  it; the script prints the base fee, the priority fee and the cost at that price before the
+  phrase is asked for. A cap under the base fee leaves a transaction pending; see "If it
+  stops". On 2026-12-11 the base fee of mainnet was 0.077 gwei (block 26,606,457).
+- **The node.** Use a node that is trusted to answer truthfully, and run `--verify` against a
+  second one after. A node that lies cannot change what is deployed, since the creation code is
+  inside each signed transaction, but it can misreport a check.
+- **The keystore.** An encrypted keystore file of the deployer (Web3 Secret Storage, as
+  `cast wallet import` and `cast wallet new` write it). The script asks for its password at the
+  terminal, keeps the key in memory for the run, and writes it nowhere. Any other signer works
+  too: see "Another signer".
+
+The deployer needs the gas at the fee cap with a tenth to spare, and 1 ETH for the stake.
+
+## 1. Reproduce the code
+
+From a clean clone at the commit to deploy:
+
+```
+python3 -m venv .venv && . .venv/bin/activate
+pip install --require-hashes -r contracts/src/compiler.lock
+pip install -r contracts/test/requirements.txt
+python3 contracts/verifier/yul/build.py --check
+python3 contracts/deploy/hashes.py
+```
+
+`build.py --check` rebuilds the Yul verifier from its source with the pinned solc and compares
+it byte for byte. `hashes.py` builds the creation code of all 18 contracts and compares each
+keccak256 with `hashes.json`; it must print `0 differences`. `deploy.py` runs both again and
+refuses to go on otherwise.
+
+Then the suite and the devnet, which sends this exact deployment to a local node and a local
+fork of mainnet and runs every flow and refusal on it:
+
+```
+cd contracts/test && python3 ../../ci/pytest_files.py --cap-mib 2048 && cd ../..
+NOX_FORK_RPC=<mainnet rpc> python3 contracts/devnet/run.py
+```
+
+## 2. Rehearse on a fork
+
+Start a fork of mainnet on the local machine. It reads mainnet and sends nothing to it.
+
+```
+anvil --fork-url <mainnet rpc> --hardfork osaka
+```
+
+In another terminal, with the real address of the deployer and the real fee receiver, and no
+key:
+
+```
+python3 contracts/deploy/deploy.py --rpc http://127.0.0.1:8545 \
+    --deployer <deployer address> --fee-receiver <fee receiver> --state rehearsal.json
+python3 contracts/deploy/deploy.py --rpc http://127.0.0.1:8545 --state rehearsal.json --verify
+python3 contracts/deploy/first_use.py --rpc http://127.0.0.1:8545 --state rehearsal.json \
+    --as <deployer address>
+```
+
+The fork signs for the address of the deployer, so the rehearsal deploys from the real nonce
+to the addresses mainnet will give, against the real EntryPoint. The pool address it prints is
+the mainnet address, as long as the deployer sends nothing else in between. If the deployer
+holds too little on mainnet, the rehearsal says so; `cast rpc anvil_setBalance <address>
+0x56BC75E2D63100000` funds it on the fork only.
+
+Delete `rehearsal.json` after. Never reuse a rehearsal state file for mainnet.
+
+## 3. Deploy
+
+```
+python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --mainnet \
+    --keystore <keystore file> --fee-receiver <fee receiver> \
+    --max-fee-gwei <cap> --state deployment.json
+```
+
+The script, in order:
+
+1. refuses any chain but chain id 1;
+2. rebuilds the verifier and compares all 18 creation codes with `hashes.json`;
+3. asks for the keystore password;
+4. plans the 18 transactions, dry-runs them on a local EVM, and compares the creation code in
+   each planned transaction with `hashes.json`;
+5. checks the EntryPoint v0.7 on the chain against its pinned code hash;
+6. prints the chain, the deployer, its nonce and balance, the fee receiver, each contract
+   with its address and expected gas, the total, and the pool address;
+7. asks for the phrase `deploy <pool address>`, typed at the terminal. Anything else stops
+   the run with nothing sent;
+8. sends the 18 transactions one at a time. Before each it asks the node for a gas estimate
+   and stops if it is more than 5% from the measured figure. After each it compares the code
+   at the planned address with the plan, byte for byte, and writes `deployment.json`;
+9. sends `stake()` with 1 ETH (`--no-stake` leaves it to another account; any account may
+   send it, once);
+10. checks the finished deployment (below) and prints `DEPLOYED AND CHECKED` with the pool
+    address.
+
+Compare the pool address at step 6 with the one the rehearsal printed before typing the phrase.
+
+### Expected gas
+
+Measured by `deploy.py --write-gas` on anvil 1.10.1 with `--hardfork osaka`, on a fork of
+mainnet at block 26,606,474; the figures are in `gas.json`. Mainnet runs the Osaka rules
+(`eth_config` of a mainnet node on 2026-12-11: the fork of 2026-01-07, no next fork scheduled).
+
+| Transaction | Gas | Transaction | Gas |
+|---|---|---|---|
+| `T1Merkle` | 4,433,940 | `T1Rules4` | 4,475,532 |
+| `T1Deep` | 3,354,522 | `T1Inverses1` | 4,488,287 |
+| `T1Fri` | 2,698,128 | `T1Inverses2` | 3,761,948 |
+| `T1Periodic` | 5,282,663 | `T1Rest` | 3,335,895 |
+| `T1Lane0` | 3,152,182 | `T1VerifierYul` | 1,630,446 |
+| `T1Lane1` | 3,163,630 | `entry` | 399,302 |
+| `T1Transitions` | 2,662,047 | `Poseidon2` | 2,225,686 |
+| `T1Rules1` | 4,334,278 | `ShieldedPool` | 3,722,519 |
+| `T1Rules2` | 4,354,997 | `stake()` | 58,056 |
+| `T1Rules3` | 3,578,199 | **total, 19 transactions** | **61,112,257** |
+
+The largest transaction is 5,282,663 gas, under the cap of 16,777,216 a transaction
+(EIP-7825). The gas of a deployment depends on the deployer only through the zero bytes of the
+addresses in the constructor arguments, a few thousand gas at most. If a later fork of
+Ethereum reprices deployment, the estimate of the node leaves the 5% band and the script stops
+before sending; read the change, then go on with `--accept-gas`.
+
+## 4. Check the deployment
+
+```
+python3 contracts/deploy/deploy.py --rpc <a second mainnet rpc> --state deployment.json --verify
+```
+
+`--verify` sends nothing and needs no key. It rebuilds the code from this tree, plans the
+deployment again from the deployer, the first nonce and the fee receiver in `deployment.json`,
+and checks, on the chain:
+
+- `self_check`: each of the 18 addresses holds exactly the planned runtime code, immutables
+  included, and its code hash;
+- the pool reports the planned `VERIFIER`, `POSEIDON`, `ENTRY_POINT` and `FEE_RECEIVER`, a
+  fee of 30 basis points, and a count of 0;
+- the deployed verifier accepts the pinned proof (51,626 bytes) and refuses it under one
+  changed public word;
+- the pool is staked with 1 ETH at the EntryPoint, with no withdrawal scheduled.
+
+Run it once right after the deployment, and again after the deployment block is finalized
+(two epochs, about 13 minutes), before the address is announced.
+
+## 5. First use
+
+One small deposit and one withdrawal, by the owner, with real proofs:
+
+```
+python3 contracts/deploy/first_use.py --rpc <mainnet rpc> --mainnet \
+    --keystore <keystore file> --max-fee-gwei <cap> --state deployment.json
+```
+
+It builds the wallet core (`cargo`), makes a fresh wallet, prints what it will deposit, asks
+for the phrase `use <pool address>`, and sends three transactions from the account:
+
+| Transaction | Gas, measured in the rehearsal | What is checked after |
+|---|---|---|
+| `pay`: a deposit of ETH to the wallet, no proof | 132,906 | the pool queued the commitment the wallet computed |
+| `settle`: the payment moves from the queue into the tree | 2,389,227 | the count moved by one |
+| `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 2,528,357 | the recipient received the amount less 0.3% and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
+
+The deposit is the withdrawal (`--units`, default 1,000,000 units, 0.001 ETH) and the relay:
+the most the withdrawal operation can cost, 7,600,000 gas at the fee cap. At a cap of 0.2 gwei
+the relay is 0.00152 ETH. The EntryPoint takes that prefund from the note, pays the account
+that sent `handleOps` for the gas, and keeps the rest as the deposit of the pool, where it
+lowers the prefund of later withdrawals: it does not come back to the owner. For this command,
+choose a cap near twice the base fee, not a generous one. The secret of the wallet is kept in
+`deployment.json.first_use_wallet` until the run is finished; if the run stops, the same
+command finishes it.
+
+## If it stops
+
+`deploy.py` exits nonzero with `STOPPED:` and the reason. Nothing is lost: run the same command
+with the same `--state` file. It reads the chain, checks and skips what is deployed, waits for
+what is pending, and goes on.
+
+- **A transaction stays pending** (the fee cap is under the base fee): run again with a
+  higher `--max-fee-gwei` and `--replace`. The node accepts a replacement only at caps at
+  least a tenth higher.
+- **A deployment transaction reverts or the code differs from the plan**: stop. Do not send
+  the rest by hand. The pool of this plan can no longer exist at its address; start again
+  from the current nonce with a new state file. Nothing deployed so far holds any value.
+- **The deployer sent another transaction in between**: its nonce no longer matches the
+  plan; the script says so. Start again with a new state file.
+- **The estimate is outside the 5% band**: see "Expected gas".
+
+## Another signer
+
+`contracts/script/plan.py CONFIG.json` prints the same 18 unsigned transactions for any
+signer, a hardware wallet included. Send them in order from the planned nonces, then `stake()`.
+To check the result, write the state file by hand and run `--verify`:
+
+```
+{"chain_id": 1, "deployer": "0x...", "nonce": <first nonce>, "fee_receiver": "0x...",
+ "sent": {"ShieldedPool": {"block": <its block>}}}
+```
+
+## After
+
+Publish the pool address, the commit, `deployment.json` and `hashes.json`. With them anyone
+repeats section 1 and section 4 and holds the same result with no trust in the deployer: the
+deployed code is the code this repository builds, and the pool pins everything it calls.

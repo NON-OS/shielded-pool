@@ -1,0 +1,24 @@
+{
+ "measured": "anvil 1.10.1, --hardfork osaka, a fork of mainnet; contracts/deploy/deploy.py --write-gas",
+ "gas": {
+  "T1Merkle": 4433940,
+  "T1Deep": 3354522,
+  "T1Fri": 2698128,
+  "T1Periodic": 5282663,
+  "T1Lane0": 3152182,
+  "T1Lane1": 3163630,
+  "T1Transitions": 2662047,
+  "T1Rules1": 4334278,
+  "T1Rules2": 4354997,
+  "T1Rules3": 3578199,
+  "T1Rules4": 4475532,
+  "T1Inverses1": 4488287,
+  "T1Inverses2": 3761948,
+  "T1Rest": 3335895,
+  "T1VerifierYul": 1630446,
+  "entry": 399302,
+  "Poseidon2": 2225686,
+  "ShieldedPool": 3722519,
+  "stake": 58056
+ }
+}
