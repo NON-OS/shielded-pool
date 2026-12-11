@@ -5,6 +5,19 @@ figures come from.
 
 ## 2026-12-11
 
+- **A fee receiver or a recipient that is a contract could not be paid ETH by a plain call.**
+  `claim` and `send_fees` sent ETH with the 2,300 gas stipend. A multisig behind a proxy needs
+  more to take ETH, so `send_fees` to such a receiver reverted, and so did the `claim` of a
+  withdrawal to a contract wallet; each went through only with an access list that names the
+  wallet. The fee receiver is fixed for ever, so the fees in ETH would have depended on that
+  for ever. Both now forward all the gas left (`exits.vy`). The amount is cleared before the
+  call and all six functions that change the pool hold one lock. Found on a local fork of
+  mainnet with a 3 of 5 Safe 1.4.1 as the receiver: the plain `send_fees` failed, the same call
+  with an access list paid. A payout inside a settlement still forwards 2,300 and credits what
+  is refused. `contracts/test/test_exits.py`, 3 tests, with `harness/contract_wallet.vy`: a
+  contract wallet is credited by the settlement and paid by `claim`; the fees reach a receiver
+  that is one; a recipient that calls `claim`, `send_fees` and `stake` while it is paid is
+  refused each time and paid once.
 - **A call through another contract hid the record from every wallet.** The `Transfer` and
   `Pay` events logged the keccak256 of the record and of the payment, and a wallet read the bytes
   from the input of the transaction. A `settle` or a `pay` sent through another contract (a

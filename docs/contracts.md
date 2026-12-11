@@ -68,6 +68,11 @@ its depth from the transfer statement (`air8::shield::layout`) and checks it aga
 A payout forwards 2,300 gas for ETH and 100,000 for a token; one that fails is credited to its
 recipient and paid by `claim`, so no recipient can make a transfer revert.
 
+`claim` and `send_fees` forward all the gas left with the ETH they send, so a recipient that is a
+contract (a multisig, a smart account) is paid by a plain call. The credit or the fees are cleared
+before the call, and every function that changes the pool holds the one lock, so a recipient that
+calls back is refused. One that reverts stops only its own payment, which stays owed.
+
 A token call that returns nothing counts as done: `transferFrom` on the way in (`intake.vy`),
 `transfer` in a payout (`payout.vy`) and in `claim` and `send_fees` (`exits.vy`), as the USDT of
 mainnet answers. One that returns false is refused. On the way in the pool also requires that its

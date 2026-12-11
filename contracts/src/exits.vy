@@ -35,7 +35,10 @@ def __init__(fee_receiver: address):
 @internal
 def _send(asset: address, to: address, amount: uint256):
     if asset == empty(address):
-        send(to, amount)
+        # All the gas left: a wallet that is a contract takes more than the
+        # 2,300 a bounded payout forwards. The credit is cleared before this
+        # call and every function that changes the pool is locked.
+        send(to, amount, gas=msg.gas)
     else:
         assert extcall Token(asset).transfer(to, amount, default_return_value=True), "transfer"
 
