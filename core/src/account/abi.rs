@@ -30,7 +30,7 @@ pub(crate) fn address(a: &[u8; 20]) -> Word {
 }
 
 /// A dynamic `bytes` tail: its length, then its data zero padded to a word.
-fn tail(b: &[u8]) -> Vec<u8> {
+pub(super) fn tail(b: &[u8]) -> Vec<u8> {
     let mut out = uint(b.len() as u128).to_vec();
     out.extend_from_slice(b);
     out.resize(out.len().next_multiple_of(32), 0);
@@ -45,7 +45,7 @@ fn array(xs: &[u64]) -> Vec<u8> {
 }
 
 /// Head words then tails, each `None` head slot the offset of the next tail.
-fn encode(head: &[Option<Word>], tails: Vec<Vec<u8>>) -> Vec<u8> {
+pub(super) fn encode(head: &[Option<Word>], tails: Vec<Vec<u8>>) -> Vec<u8> {
     let mut offset = head.len().saturating_mul(32);
     let mut tails = tails.into_iter();
     let mut out = Vec::new();
@@ -65,7 +65,7 @@ fn encode(head: &[Option<Word>], tails: Vec<Vec<u8>>) -> Vec<u8> {
     out
 }
 
-fn call(signature: &str, args: Vec<u8>) -> Vec<u8> {
+pub(super) fn call(signature: &str, args: Vec<u8>) -> Vec<u8> {
     let mut out = selector(signature).to_vec();
     out.extend(args);
     out

@@ -172,6 +172,8 @@ class World:
         data = sel(f"handleOps({OP}[],address)") + encode([f"{OP}[]", "address"], [[packed], holder.address])
         if expect == 0:
             return self.chain.refused(what, holder, self.ep, data, want)
+        if bytes.fromhex(op["handle_ops"][2:]) != data:
+            raise Surprise(f"{what}: the handleOps call of the wallet core is not the encoding of the operation")
         return self.chain.send(f"{what} ({proved['proof_bytes']:,}-byte proof)", holder, self.ep, data)
 
     def refuse(self, what, sender, data, want, value=0, to=None):

@@ -142,12 +142,15 @@ def withdraw(node, d, who, to, pool, ep, units, caps):
     """The withdrawal through the EntryPoint, and the recipient paid to the wei."""
     wd = d.ask("transfer", name="owner", asset=ETH, action="withdraw", to=to, units=units, relay=0, tip=0,
                speed="private", payee=ETH,
-               op={"max_fee": caps["maxFeePerGas"], "max_priority_fee": caps["maxPriorityFeePerGas"]})
+               op={"max_fee": caps["maxFeePerGas"], "max_priority_fee": caps["maxPriorityFeePerGas"],
+                   "sender": who.address})
     op = wd["op"]
     packed = (op["sender"], int(op["nonce"], 16), b"", bytes.fromhex(op["call_data"][2:]),
               bytes.fromhex(op["account_gas_limits"][2:]), op["pre_verification_gas"],
               bytes.fromhex(op["gas_fees"][2:]), b"", bytes.fromhex(op["signature"][2:]))
     data = sel(f"handleOps({OP}[],address)") + encode([f"{OP}[]", "address"], [[packed], who.address])
+    if bytes.fromhex(op["handle_ops"][2:]) != data:
+        raise Surprise("the handleOps call of the wallet core is not the encoding of the operation")
     missing = max(0, OP_GAS * caps["maxFeePerGas"] - node.read(ep, "balanceOf(address)", [pool]))
     before = node.balance(to)
     r = node.send(f"handleOps: withdraw, no relayer ({wd['proof_bytes']:,}-byte proof, proved in "

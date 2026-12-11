@@ -13,9 +13,11 @@
 //! A withdrawal can also be settled directly with [`abi::settle_call`].
 
 pub mod abi;
+mod entry;
 mod op;
 mod rpc;
 
+pub use entry::handle_ops_call;
 pub use op::{nonce, withdrawal, UserOperation};
 pub use rpc::{Bundler, Request};
 

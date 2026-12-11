@@ -6,16 +6,16 @@
 //! `withdraw` to an account, `deposit` from an account, `insert`), the relay,
 //! the tip, the speed and the payee. With `idx` the transfer inserts those
 //! queue indices; without, the cover the planner names. With `op`, the fee
-//! caps of an ERC-4337 operation, the payee is the EntryPoint, the relay is
-//! the smallest that covers the maximum cost, and the reply carries the
-//! operation. With `stale`, the notes are chosen on the view `save` kept and
+//! caps of an ERC-4337 operation and the account that will send it, the
+//! payee is the EntryPoint, the relay is the smallest that covers the maximum
+//! cost, and the reply carries the operation and its `handleOps` call. With `stale`, the notes are chosen on the view `save` kept and
 //! the transfer is built on the tree as it is now: a wallet that spends a
 //! note again, which the pool must refuse.
 
 use std::time::Instant;
 
 use serde_json::{json, Value};
-use shielded_pool_core::account::{withdrawal, Gas, UserOperation, ENTRY_POINT};
+use shielded_pool_core::account::{handle_ops_call, withdrawal, Gas, UserOperation, ENTRY_POINT};
 use shielded_pool_core::keys::Address;
 use shielded_pool_core::transfer::{
     build, plan, plan_inserting, prove, Action, Intent, Proved, Speed,
@@ -53,8 +53,9 @@ pub fn proved_json(p: &Proved, ms: u64) -> Value {
 }
 
 /// The fields of a PackedUserOperation v0.7, in its order.
-fn op_json(op: &UserOperation, relay: u64) -> Value {
+fn op_json(op: &UserOperation, relay: u64, sender: &[u8; 20]) -> Value {
     json!({ "sender": hex(&op.sender), "nonce": hex(&op.nonce), "call_data": hex(&op.call_data),
+            "handle_ops": hex(&handle_ops_call(op, sender)),
             "account_gas_limits": hex(&op.account_gas_limits()),
             "pre_verification_gas": op.gas.pre_verification, "gas_fees": hex(&op.gas_fees()),
             "signature": hex(&op.signature), "relay": relay })
@@ -85,7 +86,9 @@ pub fn run(state: &State, req: &Value) -> Result<Value, String> {
     let mut out = proved_json(&proved, ms);
     if let (Some(g), Some(fields)) = (gas, out.as_object_mut()) {
         let op = e(withdrawal(&pool.address, &proved, g))?;
-        fields.insert(String::from("op"), op_json(&op, relay));
+        // The account that sends handleOps and is paid for the gas.
+        let sender = fixed(req.get("op").unwrap_or(req), "sender")?;
+        fields.insert(String::from("op"), op_json(&op, relay, &sender));
     }
     Ok(out)
 }

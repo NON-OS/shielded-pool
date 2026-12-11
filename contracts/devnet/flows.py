@@ -95,7 +95,8 @@ def op_withdrawal(w, what, asset, units, label, first=None):
     is called with the proved operation before it is sent."""
     out, fees = w.fresh(label), w.chain.fees()
     proved = w.prove("bob", asset, "withdraw", to=out, units=units,
-                     op={"max_fee": fees["maxFeePerGas"], "max_priority_fee": fees["maxPriorityFeePerGas"]})
+                     op={"max_fee": fees["maxFeePerGas"], "max_priority_fee": fees["maxPriorityFeePerGas"],
+                         "sender": w.who["holder"].address})
     if first:
         first(proved)
     deposit = w.chain.read(w.ep, "balanceOf(address)", [w.pool])
