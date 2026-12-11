@@ -2,7 +2,7 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """The pool with the real format 8 transfer verifier (contracts/verifier,
-from NON-OS/STARKs 6bee549) and real proofs.
+from NON-OS/STARKs d3997a7) and real proofs.
 
 The pinned proof (vectors/t1_pin, NON-OS/STARKs spec/t1) verifies through
 the Yul verifier behind the entry and through the Vyper reference against
