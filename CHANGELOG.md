@@ -3,6 +3,34 @@
 The pool, its verifier and the wallet core. Git holds the detail; each line names the commit its
 figures come from.
 
+## 2026-12-11
+
+- **A token whose calls return nothing was refused.** `pay` and a deposit by proof reverted on a
+  token whose `transferFrom` returns no value, and `claim` and `send_fees` on one whose `transfer`
+  returns none: the USDT of mainnet is such a token. `intake.vy` and `exits.vy` now take an empty
+  answer as done (`default_return_value=True`); a token that answers false is still refused, the
+  pool still requires its balance to rise by exactly the amount, and an account with no code is
+  still not a token. Found by the devnet on a fork of mainnet. Runtime 16,770 to 16,818 bytes.
+  `contracts/test/test_token.py`, 3 tests, with `contracts/test/harness/mute_token.vy`.
+- The devnet, one command (`contracts/devnet/run.py`): anvil on 127.0.0.1, the 18 transactions of
+  the mainnet plan, then every flow and every refusal as real transactions with real proofs, each
+  balance checked to the base unit after every step. On a fresh chain: 72 transactions accepted,
+  28 refused as expected. On a local fork of mainnet, read only, with the USDC, USDT, DAI and
+  WETH of mainnet: 66 accepted, 28 refused. The wallet side is `core/examples/devnet`.
+- The deploy package (`contracts/deploy`): `hashes.json`, the keccak256 of the creation code of
+  all 18 contracts; `deploy.py`, which serves a local anvil, and mainnet only with `--mainnet`
+  and a typed phrase, compares each deployed code with the plan and resumes where it stopped;
+  `first_use.py`, one deposit and one withdrawal by the owner; `MAINNET.md`. The deployment is
+  61,112,257 gas in 19 transactions (anvil 1.10.1, Osaka, a fork of mainnet). Vyper is now given
+  its settings by name (`--evm-version prague -O gas`); the code is the code of the defaults.
+- The verifier is held to NON-OS/STARKs `d3997a7` (`ci/starks_pin.py`): its 18 generators pass
+  `--check`, every vendored verifier file equals its file there, and its `ci/cross_verify.py`
+  agrees across the Rust, wasm, Vyper and Yul verifiers on 73 cases of `spec/t1` and 73 of
+  `spec/t1-user`, the Yul side being the deployment `plan.py` plans.
+- `docs/contracts.md` named a tree of depth 32 and its empty root; the tree is of depth 26 and
+  the root is `0x0a20974d92799973f6cc1400b912444a022bf6f44a35002634d503eccc221251`, as `tree.vy`
+  and the tests hold.
+
 ## 2026-12-09
 
 - **NKA-2026-172.** A proof the verifier refused reached neither of its intended answers: the

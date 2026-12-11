@@ -60,7 +60,10 @@ hashes and CI are in [docs/reproducibility.md](docs/reproducibility.md).
   ERC-7562.
 - [Wallet](docs/wallet.md): keys, note discovery, proving on a laptop.
 - [Gas](docs/gas.md): every path measured, with its command.
-- [Deployment](docs/deployment.md): local and fork runs, and the deployment plan.
+- [Deployment](docs/deployment.md): the devnet in one command, fork runs, the deployment plan and
+  the deploy package.
+- [Mainnet](contracts/deploy/MAINNET.md): the procedure of the owner, the committed code hashes,
+  the expected gas and the checks after.
 - [Reproducibility](docs/reproducibility.md): pins, hashes, CI.
 
 [SECURITY.md](SECURITY.md) says how to report a vulnerability. The code is under the GNU Affero

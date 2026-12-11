@@ -46,12 +46,12 @@ contract.
 | `ENTRY_POINT` | the ERC-4337 EntryPoint v0.7, its code hash checked at construction |
 | `FEE_RECEIVER` | the account `send_fees` pays; not the zero address |
 | `FEE_BPS` | 30, in the source |
-| `EMPTY_ROOT` | `0x199a78e0a50830836086c538cf06dc58d2af4010fc7b735abf8a09a5d8c129d0`, the root of the empty tree: `ZEROS[DEPTH]` of `tree.vy` |
+| `EMPTY_ROOT` | `0x0a20974d92799973f6cc1400b912444a022bf6f44a35002634d503eccc221251`, the root of the empty tree: `ZEROS[DEPTH]` of `tree.vy` |
 
-`contracts/src/tree.vy` is the one place the depth of the note tree is set: `DEPTH` (32, that
+`contracts/src/tree.vy` is the one place the depth of the note tree is set: `DEPTH` (26, that
 of the transfer statement), `SUB_HEIGHT` (3), the subtree index bound `INDEX_LIMIT =
 2 ** (DEPTH - SUB_HEIGHT)` (the bound on every transfer count), and the table `ZEROS` of the
-empty node at every height 0 to 32, from which `EMPTY_ROOT` is read. Vyper folds each to a
+empty node at every height 0 to 26, from which `EMPTY_ROOT` is read. Vyper folds each to a
 literal. The Python reference reads the same constants from that file, and the wallet core takes
 its depth from the transfer statement (`air8::shield::layout`) and checks it against the file.
 
@@ -59,6 +59,12 @@ its depth from the transfer statement (`air8::shield::layout`) and checks it aga
 
 A payout forwards 2,300 gas for ETH and 100,000 for a token; one that fails is credited to its
 recipient and paid by `claim`, so no recipient can make a transfer revert.
+
+A token call that returns nothing counts as done: `transferFrom` on the way in (`intake.vy`),
+`transfer` in a payout (`payout.vy`) and in `claim` and `send_fees` (`exits.vy`), as the USDT of
+mainnet answers. One that returns false is refused. On the way in the pool also requires that its
+balance rose by exactly the amount, so a token that delivers less is refused, and an account with
+no code is not a token (`contracts/test/test_token.py`).
 
 ## ERC-4337
 
@@ -84,7 +90,8 @@ code of the EntryPoint itself.
 
 ## The verifier
 
-The pool verifier is the Yul transfer verifier of NON-OS/STARKs `6bee549` behind the thin entry
+The pool verifier is the Yul transfer verifier of NON-OS/STARKs `d3997a7` (its files unchanged
+since `6bee549`; `ci/starks_pin.py` holds them to a checkout of that commit) behind the thin entry
 `contracts/verifier/entry.vy`. The 14 Yul parts and the verifier are the creation code that solc
 0.8.28 builds from `contracts/verifier/yul/src` (`contracts/verifier/yul/build.py`). The entry
 holds the runtime code hash of every part and of the verifier, so its constructor refuses any
