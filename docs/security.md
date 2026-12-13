@@ -7,6 +7,35 @@ in the contracts answers to an account. The privacy of a user holds against anyo
 chain; against the network, it holds to the extent the connection of the user hides their
 address.
 
+```mermaid
+flowchart LR
+    subgraph ADV["who may act against a user"]
+        C["any caller<br/>forged records, proofs and calls"]
+        B["a bundler or block builder<br/>copies, reorders, alters operations"]
+        O["a reader of the chain<br/>every log and every input"]
+        N["the network<br/>who sends what, from where"]
+        L["a process on the same device<br/>time and instruction counts"]
+    end
+    subgraph DEF["what stands against it"]
+        D1["the proof, checked against the 80 words<br/>the pool computes itself, by the pinned verifier;<br/>the nullifier set; no privileged entry"]
+        D2["the proof binds the payee, the counterparty,<br/>the amounts and the queue indices,<br/>so a copy pays the same accounts;<br/>the nonce of an operation comes from its nullifiers"]
+        D3["commitments, nullifiers unlinkable to their notes,<br/>sealed payments and notes blocks"]
+        D4["the pool as the ERC-4337 sender;<br/>the route the shell of the wallet chooses"]
+        D5["the timing job: static reads,<br/>callgrind, wasm fuel and counters"]
+    end
+    C --> D1
+    B --> D2
+    O --> D3
+    N --> D4
+    L --> D5
+```
+
+Each line on the right is stated exactly below: the guarantees of a settled transfer, the
+assumptions, the privacy an observer of the chain is left with, privacy on the network, and
+timing on secret values. Inclusion itself is Ethereum: the pool cannot make a builder include a
+transaction, but any account may send one, and no order between pending notes lets one user hold
+up another ([Liveness](#liveness)).
+
 ## What a settled transfer guarantees
 
 A transfer settles only if the verifier accepts its proof for the 80 words the pool computes
@@ -64,7 +93,8 @@ and `contracts/test/test_conservation.py`.
 What an observer of the chain learns, and nothing more:
 
 - **A pay** shows the paying account, the amount, the asset, the commitment and its queue index,
-  and the hash of the payment ciphertext. It never shows the recipient.
+  and the payment ciphertext, which the `Pay` event logs whole, sealed to the recipient. It never
+  shows the recipient.
 - **An insert** shows which queue indices a transfer inserts, so the link from a pay to the
   transfer that inserts it is public. The inserting transfer itself hides its spender, the
   values of its notes and its recipients; its relay, tip, deposit or withdrawal are public as in
@@ -205,8 +235,8 @@ The receive path runs on every incoming payment with the long-term X-Wing key
   entropy written by the host: a phrase to its seed, a seed to its keys and address, a payment, an
   open (and the two refusals, together), a build of an insert and of a send. The module is
   rewritten first so every function entry, every `br_if` (run and taken) and every `br_table`
-  target keeps a counter; for every path the fuel and the 2,469 counters are the same over eight
-  seeds. The keys are held to the counts of a payment to them, which samples the same ML-KEM
+  target keeps a counter; for every path the fuel and the 2,469 counters are the same for every
+  seed (CI runs four). The keys are held to the counts of a payment to them, which samples the same ML-KEM
   matrix from the public key. A branch planted on the view tag match between the two refusals
   shows. What it found: `nonos_hd` PBKDF2 keys HMAC with the phrase text in each of its 2,048
   rounds, and wasmtime charges a copy by the byte: the fuel grows by 2,049 for each byte of the

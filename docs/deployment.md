@@ -67,8 +67,10 @@ runtime, and the pool pinning the code hashes of the entry, the Poseidon2 and th
 predicts every address and every runtime code, dry-runs every transaction on a local EVM, checks
 that the planned entry verifies the pinned proof, and compares each deployed code with the plan.
 `plan.self_check(plan, code_at)` checks a deployment, contract by contract, against the plan.
-After deployment, any account sends the one-time EntryPoint stake of the pool, 1 ETH, by
-`stake()`, which the pool can never unlock.
+After deployment, any account may send the one-time EntryPoint stake of the pool, 1 ETH, by
+`stake()`, which the pool can never unlock. The stake is optional: it only raises how many
+gasless withdrawals public bundlers keep pending at once. The mainnet pool has none
+([mainnet.md](mainnet.md)).
 
 ## A fork of mainnet
 

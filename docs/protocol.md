@@ -10,7 +10,7 @@ A note is a value `v` of one asset owned under an owner tag `t`.
 | `nk`, `pk` | `nk = H_NK(sk)`, `pk = H_PK(nk)` | `air8::shield::hash` |
 | owner tag | `t = compress(pk, [r0, r1, r2, 6])`, `r` three fresh words (192 bits) chosen by the payer | `air8::shield::hash`, `core/src/note` |
 | asset | three limbs of 56, 56 and 48 bits of the token address, low first; ETH is `[0, 0, 0]` | `contracts/src/pay.vy` |
-| value | units of 10^9 base units, `0 < v < 2^61` | `contracts/src/record.vy` |
+| value | units of the asset, `0 < v < 2^61`: 10^9 wei for ETH; for a token, 10^(decimals - 9) base units from 12 decimals up and 1,000 below, read once and fixed on first use | `contracts/src/record.vy`, `contracts/src/scale.vy` |
 | commitment | `cm = compress(t, [v, a0, a1, a2 + 2^48])`, one permutation | `air8::shield::hash`, `contracts/src/pay.vy` |
 | nullifier | `nf = H_NF(nk, cm, position)`; that of a dummy input is `H_NF_DUMMY(seed)` | `air8::shield::hash` |
 
@@ -41,8 +41,8 @@ included, inserts one: after the last no transfer settles, and a note still unsp
 never leave the pool. Each transfer proves against the current count, so about one settles a
 block: filling the tree takes 3.19 years at one a block (12 seconds), 22.97 years at 1,000 a
 day, 229.67 years at 100 a day. Someone could fill it on purpose with transfers of dummy notes
-at the cost of their gas, about 2.36 million a transfer: 1,981 ETH at 0.1 gwei, 19,815 ETH at
-1 gwei, spent at most one a block over years.
+at the cost of their gas: 2^23 transfers, each close to a real transfer, 3,379,204 gas in
+steady state ([gas.md](gas.md)), and at most one a block over years.
 
 The last eighth, `tree.RESERVE` = 2^20 subtrees, is kept for exits. Once the count reaches
 `2^23 - 2^20` the pool takes no payment and settles only a withdrawal to an outside account:
@@ -61,7 +61,8 @@ transfer statement and its verifiers, so it is not part of this pool.
 `pay(asset, units, t, payment)` takes exactly the value from any account, computes
 `cm` and writes it at the next queue index, which the `Pay` event logs. `payment` is the
 1,186-byte X-Wing ciphertext that carries the three lanes of `r` and `v` to the recipient
-(`core/src/payment`); the pool logs its hash.
+(`core/src/payment`); the `Pay` event logs it whole, so a wallet finds its payments in the logs
+of the pool alone ([contracts.md](contracts.md#events)).
 
 ## The queue
 
@@ -78,10 +79,44 @@ no value. Spam costs the attacker the gas of each payment and locks the value it
 in notes of its own until it inserts and spends them; it delays no one, since no transfer
 has to name a spam note.
 
+## The life of a note
+
+A note has three states on chain, and the pool keeps each in its own storage: the queue slot of
+a paid note (`queue.vy`), its leaf in the tree (the root ring of `ring.vy`), and the nullifier
+that spends it (`spend.vy`). A paid note starts pending; an output of a transfer starts in the
+tree.
+
+```mermaid
+stateDiagram-v2
+    state "pending: queued[i] = cm" as Pending
+    state "in the tree: a leaf of subtree n" as InTree
+    state "spent: spent[nf] = True" as Spent
+
+    [*] --> Pending: pay writes queued[tail], tail + 1
+    Pending --> InTree: a transfer names i in idx, slot cleared to zero
+    [*] --> InTree: an output of a transfer, inserted with it
+    InTree --> Spent: a transfer proves nf for it and marks it
+    Spent --> [*]
+
+    note right of Pending
+        any transfer may name any pending index
+        an unpaid, inserted or repeated index is refused
+    end note
+    note right of Spent
+        a second use of nf is refused
+        the nullifier does not say which leaf it spends
+    end note
+```
+
+`queued(i)` is zero before the payment and zero after the insert, so each index is pending once
+(Lean `pending_exact`, `inserted_once`). A nullifier goes from unseen to spent and never back
+(Lean `no_double_spend`). The one shortcut is a transfer that spends a leaf it inserts, against
+its own root R': legal, and public ([What an observer learns](#what-an-observer-learns)).
+
 ## What an observer learns
 
 - **From a pay:** the paying account, the amount, the asset, the commitment and its queue index
-  (and the hash of the payment ciphertext). Never the recipient: the owner tag is a compression
+  (and the payment ciphertext itself, sealed to the recipient). Never the recipient: the owner tag is a compression
   of the recipient key with a fresh 192-bit `r`, and only the recipient opens the X-Wing
   ciphertext.
 - **From an insert:** which queue indices a transfer inserts, in which order, so the link from
@@ -102,6 +137,31 @@ outputs 0 and 1 are in the asset of the transfer; input 1 and output 2 are in ET
 relay fee and the tip. It may take a public deposit into the asset or pay a public withdrawal
 out of it, never both. Its record is 1,506 bytes (`contracts/src/record.vy`): a 272-byte header
 and the 1,234-byte notes block that carries the outputs to their owners.
+
+```mermaid
+flowchart LR
+    subgraph A["in the asset of the transfer"]
+        direction LR
+        I0["input 0"] --> SA(("="))
+        DEP["amount in<br/>(a deposit)"] --> SA
+        SA --> O0["output 0"]
+        SA --> O1["output 1"]
+        SA --> WD["amount out<br/>(a withdrawal)"]
+    end
+    subgraph B["in ETH"]
+        direction LR
+        I1["input 1"] --> SB(("="))
+        SB --> O2["output 2"]
+        SB --> RL["relay"]
+        SB --> TP["tip"]
+    end
+```
+
+The two sums balance apart for a token; when the asset is ETH they are one asset and their total
+balances (`vendor/air8/src/shield/values.rs`). Amount in and amount out are never both non-zero
+(`one_way` in `contracts/src/record.vy`). By `settle`, relay and tip go to the payee bound in
+words 6..10. Through the EntryPoint that payee is the EntryPoint, the tip is zero, and the relay
+pays the prefund with the rest credited to the counterparty ([contracts.md](contracts.md#erc-4337)).
 
 ## The statement
 

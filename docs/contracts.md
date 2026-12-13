@@ -14,12 +14,97 @@ from any account.
 | `stake()` | adds the value sent to the EntryPoint stake of the pool, which nothing can unlock |
 
 Views: `count`, `root(i)`, `EMPTY_ROOT`, `spent(nf)`, `owed(to, asset)`,
-`queued(i)`, `tail`, `VERIFIER`, `POSEIDON`, `ENTRY_POINT`.
+`queued(i)`, `tail`, `unit_of(asset)` (the base units of a note unit, fixed on first use,
+`scale.vy`), `VERIFIER`, `POSEIDON`, `ENTRY_POINT`.
 
 The pool takes no fee: a deposit and a payment cost exactly their amount, a withdrawal pays
 exactly its amount, and for every asset the pool holds the notes and the credits and nothing
 more. It has no rate, no receiver and no entry that could start one
 (`contracts/test/test_no_fee.py`).
+
+## Modules
+
+`ShieldedPool.vy` holds the entries and the events; each piece of state and each check lives in
+one module, compiled into the one contract. An arrow is an import; `initializes` and `uses` are
+the Vyper 0.4 declarations of `ShieldedPool.vy`, `transfer.vy` and `exits.vy`.
+
+```mermaid
+flowchart LR
+    SP["ShieldedPool.vy<br/>entries, events, lock"]
+
+    subgraph INIT["initialized by the pool"]
+        ring["ring.vy<br/>count, root ring of 8,192"]
+        spend["spend.vy<br/>spent"]
+        queue["queue.vy<br/>queued, tail"]
+        payout["payout.vy<br/>owed, payouts"]
+        scale["scale.vy<br/>unit_of"]
+        check["check.vy<br/>VERIFIER, call shape"]
+        transfer["transfer.vy<br/>open, spend_both"]
+        exits["exits.vy<br/>claim"]
+    end
+    subgraph LIB["imported only"]
+        record["record.vy<br/>the 1,506-byte record"]
+        statement["statement.vy<br/>the 80 words"]
+        account["account.vy<br/>ERC-4337 layout, nonce"]
+        pay["pay.vy<br/>commit through Poseidon2"]
+        intake["intake.vy<br/>tokens in"]
+        tree["tree.vy<br/>DEPTH, RESERVE, ZEROS"]
+    end
+
+    SP --> ring & spend & queue & payout & scale & check & transfer & exits
+    SP --> record & statement & account & pay & intake & tree
+    transfer -->|"uses"| ring
+    transfer -->|"uses"| spend
+    exits -->|"uses"| payout
+    transfer --> record
+    check --> statement & account
+    statement --> record
+    account --> record
+    pay --> record
+    record --> tree
+    ring --> tree
+```
+
+| Module | Holds or does |
+|---|---|
+| `record.vy` | the layout of the record and its field checks: values below `2^61`, field elements below p, `one_way` |
+| `statement.vy` | the 80 public words, built from the state of the pool and the record |
+| `transfer.vy` | `open`: the record read, `n == count` (`"stale"`), both roots in the window, both nullifiers unspent and distinct; `spend_both` once the proof is accepted |
+| `ring.vy` | the count and the last 8,192 roots; `root(i)` refuses outside the window |
+| `spend.vy` | the nullifier set |
+| `queue.vy` | the queue of paid commitments, below |
+| `check.vy` | the verifier address, read from the pinned entry, the exact shape of the verifier call, and the one accepted answer, 32 bytes holding 1 |
+| `account.vy` | the ERC-4337 signature layout, the nonce key, the maximum cost of an operation |
+| `pay.vy` | the commitment of a paid note through the Yul Poseidon2 |
+| `intake.vy`, `payout.vy`, `exits.vy` | tokens in, payouts and credits, `claim` |
+| `scale.vy` | the base units of a note unit for each asset |
+| `tree.vy` | the depth of the tree and every constant that follows from it |
+
+## A settlement, step by step
+
+The order of `settle` in `ShieldedPool.vy`. A refusal at any step reverts the whole call, so it
+leaves the pool as it was (`contracts/test/test_binding.py`).
+
+```mermaid
+flowchart TD
+    A["settle(record, call, payee, idx, permit)"] --> B["transfer.open<br/>shape, n == count, roots in the window,<br/>values and fields in range, one way,<br/>a depositor is the sender, nullifiers unspent and distinct"]
+    B --> C["scale.fix: amounts in base units"]
+    C --> D["reserve: in the last eighth only<br/>a withdrawal to an outside account"]
+    D --> E["msg.value is the ETH deposit, else zero"]
+    E --> F["the 80 words: statement.words,<br/>with queue.take(idx) for words 64..79"]
+    F --> G["check.shape: selector, offset 2592, length,<br/>zero padding, nothing after, the words"]
+    G --> H{"staticcall the verifier,<br/>4,000,000 gas, answer 1?"}
+    H -->|"no"| X["revert: proof"]
+    H -->|"yes"| I["mark nf0 and nf1, push the new root,<br/>log Transfer"]
+    I --> J["take a token deposit (intake.take)"]
+    J --> K["pay the withdrawal or credit it"]
+    K --> L["send relay and tip to payee"]
+```
+
+`queue.take` clears the slots it reads before the proof is checked; a revert undoes it.
+`validateUserOp` runs the same checks with `queue.read` in place of `take`, so that a refused
+proof, which returns rather than reverts, leaves no write; it takes the slots only after the
+proof is accepted.
 
 ## The queue
 
@@ -88,7 +173,8 @@ that one layout, as its signature, `call` the verifier calldata as in `settle` a
 three offsets 96, 1664 and `1696 + ceil32(len(call))`; the record length 1506 at 96, the record
 padded to 1,536 bytes; the call length at 1664 and the call padded to 32; the length of `idx` at
 its offset and its words; nothing after. `SIGNATURE_MAX` is `96 + 32 + 1536 + 32 + CALL_MAX
-rounded up to 32 + 32 + 128`, 74,528 bytes (`CALL_MAX` 72,644). Its nonce key is the low 192
+rounded up to 32 + 32 + 128`, 104,512 bytes, with `CALL_MAX` 102,628 for a proof of at most
+`PROOF_MAX` 100,000 bytes (`contracts/src/account.vy`). Its nonce key is the low 192
 bits of `keccak256(nf0 || nf1)`.
 Validation refuses a deposit, any init code or paymaster, and a relay below the maximum cost of
 the operation, and a tip: the bundler is paid through the priority fee inside the gas price the

@@ -10,7 +10,7 @@ at another address. Rehearse first.
 
 ## What is deployed
 
-20 contracts, from one account at 20 consecutive nonces, then one call:
+20 contracts, from one account at 20 consecutive nonces, then one optional call:
 
 | # | Contract | What it is |
 |---|---|---|
@@ -19,7 +19,7 @@ at another address. Rehearse first.
 | 18 | `entry` | the thin entry (Vyper 0.4.3); refuses to deploy unless every part holds its exact code |
 | 19 | `Poseidon2` | the hash of the note tree, a fixed runtime |
 | 20 | `ShieldedPool` | the pool (Vyper 0.4.3); pins the code hash of the entry, the Poseidon2 and the EntryPoint v0.7 |
-| 21 | `stake()` on the pool | 1 ETH, staked for the pool at the EntryPoint; no call of the pool unlocks it |
+| 21 | `stake()` on the pool, optional | 1 ETH, staked for the pool at the EntryPoint; no call of the pool unlocks it |
 
 Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first nonce fix all
 20 addresses before anything is sent, and the script prints them.
@@ -28,9 +28,14 @@ Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first n
 
 - **The deployer.** An account used for this deployment, with no pending transaction. It holds
   no power after: the pool does not know it.
+- **The stake.** `stake()` locks 1 ETH for the pool at the EntryPoint for good. The pool works
+  the same without it. It only matters to public bundlers, whose mempool rules (ERC-7562) let
+  an unstaked sender keep fewer operations pending at once; every gasless withdrawal has the
+  pool as its sender. Any account can send it later. `--no-stake` leaves it out of the run and
+  out of `--verify`. The mainnet deployment of [docs/mainnet.md](../../docs/mainnet.md) has none.
 - **The fee cap**, `--max-fee-gwei`: the most a unit of gas may cost. The deployment is
-  63,118,451 gas (below), so a cap of 1 gwei bounds the gas at 0.0632 ETH and a cap of 0.2 gwei
-  at 0.0127 ETH, besides the stake of 1 ETH. What is paid is the base fee of each block and the priority fee, never more
+  63,060,395 gas without the stake and 63,118,451 with it (below), so a cap of 1 gwei bounds
+  the gas at 0.0631 ETH and a cap of 0.2 gwei at 0.0126 ETH. What is paid is the base fee of each block and the priority fee, never more
   than the cap. The priority fee is the one the node suggests unless `--priority-gwei` names
   it; the script prints the base fee, the priority fee and the cost at that price before the
   phrase is asked for. A cap under the base fee leaves a transaction pending; see "If it
@@ -43,7 +48,8 @@ Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first n
   terminal, keeps the key in memory for the run, and writes it nowhere. Any other signer works
   too: see "Another signer".
 
-The deployer needs the gas at the fee cap with a tenth to spare, and 1 ETH for the stake.
+The deployer needs the gas at the fee cap with a tenth to spare, and 1 ETH more if it sends the
+stake.
 
 ## 1. Reproduce the code
 
@@ -101,7 +107,7 @@ Delete `rehearsal.json` after. Never reuse a rehearsal state file for mainnet.
 ```
 python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --mainnet \
     --keystore <keystore file> \
-    --max-fee-gwei <cap> --state deployment.json
+    --max-fee-gwei <cap> --state deployment.json [--no-stake]
 ```
 
 The script, in order:
@@ -116,11 +122,10 @@ The script, in order:
    with its address and expected gas, the total, and the pool address;
 7. asks for the phrase `deploy <pool address>`, typed at the terminal. Anything else stops
    the run with nothing sent;
-8. sends the 21 transactions one at a time. Before each it asks the node for a gas estimate
+8. sends the 20 deployments one at a time. Before each it asks the node for a gas estimate
    and stops if it is more than 5% from the measured figure. After each it compares the code
    at the planned address with the plan, byte for byte, and writes `deployment.json`;
-9. sends `stake()` with 1 ETH (`--no-stake` leaves it to another account; any account may
-   send it, once);
+9. unless `--no-stake`, sends `stake()` with 1 ETH (any account may send it later, once);
 10. checks the finished deployment (below) and prints `DEPLOYED AND CHECKED` with the pool
     address.
 
@@ -147,6 +152,10 @@ state); the figures are in `gas.json`. Mainnet runs the Osaka rules
 | `T2Rules3` | 3,578,199 | `stake()` | 58,056 |
 | `T2Rules4` | 4,475,532 | **total, 21 transactions** | **63,118,451** |
 
+On mainnet (blocks 26,623,074 to 26,623,094) every deployment used exactly this gas but
+`T2VerifierYul` and `entry`, 12 less each from the zero bytes of the mainnet addresses: 63,060,371
+in all, without the stake.
+
 The largest transaction is 5,282,663 gas, under the cap of 16,777,216 a transaction
 (EIP-7825). The gas of a deployment depends on the deployer only through the zero bytes of the
 addresses in the constructor arguments, a few thousand gas at most. If a later fork of
@@ -156,7 +165,7 @@ before sending; read the change, then go on with `--accept-gas`.
 ## 4. Check the deployment
 
 ```
-python3 contracts/deploy/deploy.py --rpc <a second mainnet rpc> --state deployment.json --verify
+python3 contracts/deploy/deploy.py --rpc <a second mainnet rpc> --state deployment.json --verify [--no-stake]
 ```
 
 `--verify` sends nothing and needs no key. It rebuilds the code from this tree, plans the
@@ -168,7 +177,8 @@ and checks, on the chain:
 - the pool reports the planned `VERIFIER`, `POSEIDON` and `ENTRY_POINT`, and a count of 0;
 - the deployed verifier accepts the pinned proof (70,116 bytes, T2) and refuses it under one
   changed public word;
-- the pool is staked with 1 ETH at the EntryPoint, with no withdrawal scheduled.
+- without `--no-stake`, the pool is staked with 1 ETH at the EntryPoint, with no withdrawal
+  scheduled.
 
 Run it once right after the deployment, and again after the deployment block is finalized
 (two epochs, about 13 minutes), before the address is announced.
@@ -268,7 +278,8 @@ what is pending, and goes on.
 ## Another signer
 
 `contracts/script/plan.py CONFIG.json` prints the same 20 unsigned transactions for any
-signer, a hardware wallet included. Send them in order from the planned nonces, then `stake()`.
+signer, a hardware wallet included. Send them in order from the planned nonces, then, if wanted,
+`stake()`.
 To check the result, write the state file by hand and run `--verify`:
 
 ```

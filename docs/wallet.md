@@ -5,18 +5,42 @@ it opens no connection.
 
 ## Keys
 
-The seed is a BIP-39 phrase. The hardened BIP-32 path `m/1314082892'/account'` and
-HKDF-SHA256 give the spend key `sk` (four Goldilocks words), the X-Wing receiving key and the
-outgoing key (`core/src/keys`). An address is `nox1` followed by base32 of the version, `pk`
-and the X-Wing encapsulation key, with a four-byte checksum. Secrets are zeroized on drop.
+The seed is a BIP-39 phrase. The hardened BIP-32 path `m/1314082892'/account'` (1314082892 is
+"NSPL" in ASCII) and HKDF-SHA256 give the spend key `sk` (four Goldilocks words) and the X-Wing
+receiving key; the outgoing key is HKDF-SHA256 of the nullifier key `nk` (`core/src/keys`). An
+address is `nox1` followed by base32 of the version, `pk` and the X-Wing encapsulation key, with
+a four-byte checksum. Secrets are zeroized on drop.
+
+```mermaid
+flowchart TD
+    PH["BIP-39 phrase"] -->|"PBKDF2, BIP-39"| SEED["seed"]
+    SEED -->|"BIP-32, hardened<br/>m/1314082892'/account'"| NODE["account node<br/>key and chain code"]
+    NODE -->|"HKDF-SHA256 extract<br/>salt: nonos shielded pool keys v1"| PRK["account key material"]
+    PRK -->|"expand 64 bytes: spend key v1<br/>first four 8-byte chunks below p"| SK["sk<br/>four Goldilocks words, never leaves the device"]
+    PRK -->|"expand 32 bytes: receive key v1"| XS["X-Wing seed"]
+    SK -->|"H_NK"| NK["nk<br/>computes nullifiers"]
+    NK -->|"H_PK"| PK["pk"]
+    NK -->|"HKDF-SHA256<br/>NONOS shield ovk v1"| OVK["ovk, the outgoing key"]
+    XS --> XK["X-Wing key pair<br/>ML-KEM-768 and X25519"]
+    OVK -->|"over nf0, nf1, cm0"| CB["blindings of the two change outputs"]
+    OVK -->|"over the 272-byte header"| SEAL["seal key of the record"]
+    PK --> ADDR["address: nox1 and base32 of<br/>version, pk, encapsulation key, checksum"]
+    XK --> ADDR
+```
+
+`sk` proves ownership inside a transfer and never leaves the device; `nk` computes nullifiers;
+`pk` and the X-Wing encapsulation key form the address; `ovk` reopens the change and the sent
+history. A restored phrase restores every key
+(`core/src/keys/mod.rs`, `derive.rs`, `outgoing.rs`, `address.rs`).
 
 ## Receiving
 
 A payer draws a fresh three-lane `r`, computes `t = compress(pk, [r0, r1, r2, 6])` and seals `r`
 and `v` to the encapsulation key of the recipient in the 1,186-byte payment ciphertext. Its view
-tag comes from the shared secret, so a wallet rejects the payment of another with one key
-agreement and a byte comparison, and keeps a note only if it recomputes to its commitment
-(`core/src/payment`).
+tag comes from the shared secret. A wallet decapsulates every payment and opens its seal whatever
+the view tag, then refuses on one branch over both results, so the time of a refusal does not say
+whether the tag matched; it keeps a note only if it recomputes to its commitment
+(`core/src/payment/xwing.rs`, [security.md](security.md#timing-on-secret-values)).
 
 | Offset | Bytes | Field |
 |---|---|---|
@@ -38,6 +62,22 @@ outgoing key over `nf0 || nf1 || cm0`, each 8-byte lane reduced mod p (`core/src
 payments and notes blocks addressed to the wallet, follows its nullifiers and rebuilds the tree.
 The same scan from the seed alone recovers every note, the change, and the sent history from the
 outgoing seal.
+
+```mermaid
+flowchart LR
+    LOGS["eth_getLogs on the pool<br/>Pay and Transfer"] --> PAYS["each Pay:<br/>open the 1,186-byte payment"]
+    LOGS --> RECS["each Transfer:<br/>the 1,506-byte record and idx"]
+    PAYS -->|"X-Wing, AEAD, view tag,<br/>commitment recomputed"| MINE["pending notes of the wallet"]
+    RECS --> TREE["the tree rebuilt:<br/>4 inserted leaves, 3 outputs"]
+    RECS -->|"notes block, outgoing seal"| CHANGE["outputs and change of the wallet"]
+    RECS -->|"nf0, nf1"| SPENT["notes of the wallet now spent"]
+    MINE --> PLAN["planner: insert, then spend<br/>(Speed::Private)"]
+    TREE --> PLAN
+    CHANGE --> PLAN
+    SPENT --> PLAN
+    PLAN --> PROVE["witness, proof at T2,<br/>own verification"]
+    PROVE --> OUT["the record and the proof, for settle,<br/>or a PackedUserOperation v0.7"]
+```
 
 ## Inserting and spending a payment
 
@@ -67,11 +107,13 @@ never waits on it.
 
 | Measure | Value |
 |---|---|
-| median, p99, min, max over 20 proofs | 445.5 ms, 677.8 ms, 366.7 ms, 677.8 ms |
-| peak resident memory | 219.7 MB (219,652 kB) |
-| proof size | 51,551 bytes (the last run; it varies by a few hundred bytes with the entropy) |
+| proving one T2 transfer and verifying it, median and p99 over 20 proofs | 2.78 s, 4.46 s |
+| peak resident memory | 848 MiB |
+| proof size | 70,116 bytes for the pinned proof (`contracts/test/vectors/t2_pin`); 69,521 to 70,676 bytes for the six settlement fixtures of `contracts/test/vectors` |
 
-`cargo run --release --example prove_bench -- 20` on an Intel Xeon at 2.30 GHz with AVX-512, 4 threads, 16 GB (a cloud container), at tree depth 26.
+`cargo run --release --example prove_bench -- 20` on a 4-vCPU Xeon at 2.1 GHz with AVX-512, 4
+threads, at tree depth 26, as in the [README](../README.md#cost). The proof size varies by a few
+hundred bytes with the entropy.
 
 ## A transfer for another prover
 
