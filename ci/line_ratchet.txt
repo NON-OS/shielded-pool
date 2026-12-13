@@ -41,7 +41,7 @@
 163 vendor/stark8/src/stark/mod.rs
 153 vendor/stark8/src/stark/verify.rs
 136 vendor/stark8/src/stark/zk.rs
-204 vendor/stark8/src/transcript.rs
+203 vendor/stark8/src/transcript.rs
 128 vendor/stark8/src/wire/compact.rs
 128 vendor/stark8/src/wire/decode.rs
 132 vendor/stark8/tests/rowsets.rs
