@@ -3,10 +3,10 @@
 # Copyright (C) 2026 NONOS Contributors
 """The deployment of the devnet: the mainnet plan, sent to the local node.
 
-`contracts/script/plan.py` plans the 18 transactions the deployer sends on
+`contracts/script/plan.py` plans the 20 transactions the deployer sends on
 mainnet: the creation code, the constructor arguments and the order. This
 module compares the creation code of each with the committed hashes
-(contracts/deploy/hashes.json), sends exactly those 18, from the deployer at
+(contracts/deploy/hashes.json), sends exactly those 20, from the deployer at
 its planned nonces, to the local node, then checks what the chain holds
 against the plan: every
 address, every runtime code, the code hashes the pool pins, the pinned proof
@@ -51,12 +51,12 @@ def deploy(chain, deployer):
     entry_point(chain)
     nonce = int(chain.rpc("eth_getTransactionCount", deployer.address, "latest"), 16)
     p = planner.plan({"chain_id": chain.chain_id, "deployer": deployer.address, "nonce": nonce})
-    if len(p["transactions"]) != 18:
-        raise Surprise(f"the plan holds {len(p['transactions'])} transactions, not 18")
+    if len(p["transactions"]) != 20:
+        raise Surprise(f"the plan holds {len(p['transactions'])} transactions, not 20")
     bad = hashes.differences(p)
     if bad:
         raise Surprise("the devnet would not deploy the committed creation code: " + "; ".join(bad))
-    print("  the 18 creation codes are those of contracts/deploy/hashes.json")
+    print("  the 20 creation codes are those of contracts/deploy/hashes.json")
     total = 0
     for tx in p["transactions"]:
         if int(chain.rpc("eth_getTransactionCount", deployer.address, "latest"), 16) != tx["nonce"]:
@@ -66,7 +66,7 @@ def deploy(chain, deployer):
         if to_checksum_address(r["contractAddress"]) != want:
             raise Surprise(f"{tx['name']} is at {r['contractAddress']}, planned at {want}")
         total += int(r["gasUsed"], 16)
-    print(f"  deployment: 18 transactions, {total:,} gas")
+    print(f"  deployment: 20 transactions, {total:,} gas")
     p["gas"] = total
     return p
 

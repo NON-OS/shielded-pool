@@ -50,7 +50,7 @@ FIX = os.path.join(TEST, "vectors", "withdraw")
 UTILITY_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"
 # Rundler prices pre-verification gas at the EIP-7623 floor for the 60 KB
 # signature; 8 gwei keeps (VGL + CGL + PVG) x FEE within the fixture's relay.
-VGL, CGL, PVG, FEE = 5_000_000, 100_000, 2_500_000, 8 * 10**9
+VGL, CGL, PVG, FEE = 4_400_000, 100_000, 3_300_000, 8 * 10**9
 
 
 def rpc(url, method, *params):
@@ -66,7 +66,7 @@ def deploy_pool(node, fx):
     """The pool verifier, the Poseidon2 and the pool, the pool code placed
     at the fixture address with the fixture storage."""
     entry, contracts = node.yul_verifier()
-    return node.pool_at(entry, fx, node.acct.address), contracts + [entry]
+    return node.pool_at(entry, fx), contracts + [entry]
 
 
 def user_op(fx, proof, pool):

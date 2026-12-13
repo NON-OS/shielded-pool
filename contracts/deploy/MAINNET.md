@@ -192,8 +192,8 @@ for the phrase `use <pool address>`, and sends three transactions from the accou
 | `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 2,549,624 | the recipient received the whole amount and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
 
 The deposit is the withdrawal (`--units`, default 1,000,000 units, 0.001 ETH) and the relay:
-the most the withdrawal operation can cost, 7,600,000 gas at the fee cap. At a cap of 0.2 gwei
-the relay is 0.00152 ETH. The EntryPoint takes that prefund from the note, pays the account
+the most the withdrawal operation can cost, 7,800,000 gas at the fee cap. At a cap of 0.2 gwei
+the relay is 0.00156 ETH. The EntryPoint takes that prefund from the note, pays the account
 that sent `handleOps` for the gas, and keeps the rest as the deposit of the pool, where it
 lowers the prefund of later withdrawals: it does not come back to the owner. For this command,
 choose a cap near twice the base fee, not a generous one. The secret of the wallet is kept in

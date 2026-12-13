@@ -24,7 +24,7 @@ ETH = assets.ETH
 PEOPLE = ("deployer", "alice", "bob", "carol", "submitter", "holder", "attacker")
 WALLETS = ("alice", "bob", "carol", "dana")
 # The limits of a withdrawal operation (core/src/account/mod.rs, Gas::withdrawal).
-OP_GAS = 5_000_000 + 100_000 + 2_500_000
+OP_GAS = 4_400_000 + 100_000 + 3_300_000
 
 
 def base(units, unit):

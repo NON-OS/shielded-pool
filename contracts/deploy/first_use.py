@@ -62,7 +62,7 @@ from wallets import OP, TRANSFER, Driver, DriverError, Sync  # noqa: E402
 ETH = "0x" + "00" * 20
 NAMES = {"ETH": ETH, "NOX": "0x0a26c80Be4E060e688d7C23aDdB92cBb5D2C9eCA"}
 UNIT = 10**9
-OP_GAS = 5_000_000 + 100_000 + 2_500_000  # core/src/account/mod.rs, Gas::withdrawal
+OP_GAS = 4_400_000 + 100_000 + 3_300_000  # core/src/account/mod.rs, Gas::withdrawal
 USER_OP_EVENT = keccak(b"UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)")
 
 
