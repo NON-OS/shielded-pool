@@ -29,8 +29,8 @@ Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first n
 - **The deployer.** An account used for this deployment, with no pending transaction. It holds
   no power after: the pool does not know it.
 - **The fee cap**, `--max-fee-gwei`: the most a unit of gas may cost. The deployment is
-  60,997,303 gas (below), so a cap of 1 gwei bounds the gas at 0.0610 ETH and a cap of 0.2 gwei
-  at 0.0122 ETH. What is paid is the base fee of each block and the priority fee, never more
+  63,118,451 gas (below), so a cap of 1 gwei bounds the gas at 0.0632 ETH and a cap of 0.2 gwei
+  at 0.0127 ETH, besides the stake of 1 ETH. What is paid is the base fee of each block and the priority fee, never more
   than the cap. The priority fee is the one the node suggests unless `--priority-gwei` names
   it; the script prints the base fee, the priority fee and the cost at that price before the
   phrase is asked for. A cap under the base fee leaves a transaction pending; see "If it
