@@ -11,7 +11,7 @@
     clippy::integer_division
 )]
 
-//! Measures proving one transfer at T1 on this machine: a private ETH send built
+//! Measures proving one transfer at T2 on this machine: a private ETH send built
 //! through the core's API, proved `runs` times with fresh entropy (each proof
 //! verified, as every proof the core returns is), then the median, the p99
 //! (nearest rank) and the process's peak resident memory.
@@ -88,7 +88,7 @@ fn main() {
         if runs % 2 == 1 { times[runs / 2] } else { (times[runs / 2 - 1] + times[runs / 2]) / 2 };
     let p99 = times[(runs * 99).div_ceil(100) - 1];
     let peak = proc_line("/proc/self/status", "VmHWM").unwrap_or_else(|| "unavailable".into());
-    println!("proof: {size} bytes, T1, prove and self-verify per run");
+    println!("proof: {size} bytes, T2, prove and self-verify per run");
     println!(
         "median {:.1} ms, p99 {:.1} ms, min {:.1} ms, max {:.1} ms over {runs} runs; \
          peak RSS {peak}",

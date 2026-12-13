@@ -12,7 +12,8 @@ every theorem below depends only on `propext` and `Quot.sound` (`#print axioms`)
 | `ShieldedPool/ContractRun.lean` | over every reachable state: `money`, `pending_exact`, `inserted_paid`, `inserted_once`, `leaves_paid`, `no_double_spend`, `same_nullifier_refused`, `count_in_range`, `reserve_refuses_pay`, `reserve_settles_only_exits`, `no_privilege`, `liveness` |
 | `ShieldedPool/Validate.lean` | `validateUserOp` with the verifier answer as an argument: `refused_writes_nothing` (a refused proof returns SIG_VALIDATION_FAILED and only the prefund leaves), `accepted_is_the_step`, `step_passes_reads` |
 | `ShieldedPool/Ring.lean` | `contracts/src/ring.vy`: `window_exact` (the last 8,192 roots answer, no other), `root_is_history` (every root answered is the true root after that many transfers) |
-| `soundness/t1.md` | the summed soundness of the transfer proof, 100.24 bits at rate 2^-7 |
+| `soundness/t2.md` | the summed soundness of the transfer proof, 141.4 bits at rate 2^-9 |
+| `soundness/t1.md` | the previous set, 100.24 bits at rate 2^-7 |
 
 ## The contract
 
@@ -53,7 +54,7 @@ Over every state a run of the pool reaches:
   tree, and values that balance in each asset with the deposit, the payout and, in ETH, the
   relay and tip.
 * The hashing of the tree is the proved insert of the statement and is not modelled.
-* The soundness of the proof is `soundness/t1.md`.
+* The soundness of the proof is `soundness/t2.md`.
 * Whether a payout is accepted is the choice of the recipient, an argument of `settle`. The
   commitment `pay` computes is an argument of the call, as `H_CM` is not modelled; it is never
   the zero word, a Poseidon2 preimage of zero no payer can find, which `pay` takes as `cm ≠ 0`.

@@ -11,10 +11,10 @@
     deploy.py --rpc URL --verify
         the checks of a finished deployment, reading only
 
-It sends the 18 transactions of contracts/script/plan.py from the deployer
+It sends the 20 transactions of contracts/script/plan.py from the deployer
 at consecutive nonces, then the one-time EntryPoint stake of 1 ETH. Before
 anything is sent it rebuilds the Yul verifier from source, compares the
-creation code of all 18 contracts with hashes.json, plans and dry-runs the
+creation code of all 20 contracts with hashes.json, plans and dry-runs the
 deployment on a local EVM, and prints every address, the expected gas and
 the cost at the fee cap. After each transaction it compares the code at the
 planned address with the plan, and at the end it runs the checks of
@@ -56,7 +56,7 @@ def preflight():
     bad = hashes.differences()
     if bad:
         raise Refused("this tree does not build the code of hashes.json:\n  " + "\n  ".join(bad))
-    print("  the Yul verifier rebuilds from source; 18 creation codes equal hashes.json")
+    print("  the Yul verifier rebuilds from source; 20 creation codes equal hashes.json")
 
 
 def state(args, node, who):
@@ -185,12 +185,12 @@ def run(args):
     s = state(args, node, who.address)
     p = planner.plan(s)
     bad = hashes.differences(p)
-    if bad or len(p["transactions"]) != 18:
+    if bad or len(p["transactions"]) != 20:
         raise Refused("the plan is not the committed code:\n  " + "\n  ".join(bad))
     entry_point(node, p)
     need = summary(node, s, p, where, not args.no_stake)
     left = [t for t in p["transactions"] if node.nonce(who.address) <= t["nonce"]]
-    if len(left) == 18 and node.balance(who.address) < need:
+    if len(left) == 20 and node.balance(who.address) < need:
         raise Refused(f"the deployer holds less than {need / 1e18:.6f} ETH: the expected gas and a tenth at the fee "
                       "cap, and the stake")
     if args.mainnet:
@@ -211,7 +211,7 @@ def run(args):
         if not node.local or args.mainnet:
             raise Refused("--write-gas records a rehearsal on a local anvil")
         with open(GAS, "w") as f:
-            json.dump({"measured": "anvil 1.10.1, --hardfork osaka, a fork of mainnet; contracts/deploy/deploy.py "
+            json.dump({"measured": "anvil 1.10.1, --hardfork osaka, on 127.0.0.1; contracts/deploy/deploy.py "
                        "--write-gas", "gas": {k: v["gas"] for k, v in s["sent"].items()}}, f, indent=1)
             f.write("\n")
 

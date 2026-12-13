@@ -4,7 +4,7 @@
 //!
 //! The NØNOS Shielded Pool keeps private balances in ETH and any ERC-20 in one on-chain pool. A
 //! transfer spends up to two notes and creates three, and its transparent STARK
-//! proof (format 8, the T1 parameter set) is verified by the pool in the same
+//! proof (format 8, the T2 parameter set) is verified by the pool in the same
 //! transaction. Anyone pays a private address with the pool's public `pay`; the
 //! pool computes the commitment of that note and queues it at the next queue index,
 //! and each proved transfer inserts up to four pending notes, named by queue

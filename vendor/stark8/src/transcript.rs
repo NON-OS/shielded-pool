@@ -15,15 +15,14 @@
 use crate::fp::{Fp, P};
 use crate::fp3::Fp3;
 use crate::keccak::Keccak;
-use crate::merkle::Digest;
 
 #[derive(Clone)]
 pub struct Transcript {
-    state: Digest,
+    state: [u8; 32],
     counter: u64,
 }
 
-fn hash(state: &Digest, tag: u8, data: &[u8]) -> Digest {
+fn hash(state: &[u8; 32], tag: u8, data: &[u8]) -> [u8; 32] {
     let mut k = Keccak::default();
     k.update(state);
     k.update(&[tag]);
@@ -42,7 +41,7 @@ impl Transcript {
 
     /// The chain's current state, for a verifier that starts from a constant
     /// prefix (an on-chain one holds the state after the fixed absorbs).
-    pub fn state(&self) -> Digest {
+    pub fn state(&self) -> [u8; 32] {
         self.state
     }
 
@@ -76,7 +75,7 @@ impl Transcript {
     }
 
     /// The next 32 squeezed bytes.
-    fn squeeze(&mut self) -> Digest {
+    fn squeeze(&mut self) -> [u8; 32] {
         let out = hash(&self.state, 1, &self.counter.to_be_bytes());
         self.counter += 1;
         out

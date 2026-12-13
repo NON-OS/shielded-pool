@@ -10,12 +10,12 @@ deploys, and holds no key. From a configuration:
 
   {"chain_id": 1, "deployer": "0x...", "nonce": 7}
 
-it plans 18 unsigned transactions from the deployer at consecutive nonces:
-the 14 Yul verifier parts and the Yul verifier holding their 15 predicted
+it plans 20 unsigned transactions from the deployer at consecutive nonces:
+the 16 Yul verifier parts and the Yul verifier holding their 17 predicted
 addresses, from the solc 0.8.28 creation code of
-contracts/verifier/yul/t1_yul.json (reproduced by its build.py --check);
+contracts/verifier/yul/t2_yul.json (reproduced by its build.py --check);
 the entry (contracts/verifier/entry.vy, compiled with the pinned vyper)
-taking the verifier and the 15 part addresses, which it refuses unless every
+taking the verifier and the 17 part addresses, which it refuses unless every
 one holds exactly the code of that build; the Poseidon2 runtime
 (contracts/src/poseidon2) behind a 12-byte constructor that returns it
 unchanged; then the pool holding the entry address and the hash of its
@@ -23,7 +23,7 @@ exact code, the Poseidon2's address and code hash, and the ERC-4337
 EntryPoint v0.7's address and code hash. The pool takes no fee and names
 no receiver. It predicts every
 address and every runtime code (that of a Yul contract by running its creation
-code on a scratch local EVM), then dry-runs all 18 on a local EVM, so a
+code on a scratch local EVM), then dry-runs all 20 on a local EVM, so a
 constructor that would refuse is caught and every deployed code is compared
 with the plan before anything is sent. `self_check(plan, code_at)` checks a
 deployed code of a deployment, contract by contract, against the plan. The plan also
@@ -43,7 +43,7 @@ from eth_abi import encode
 from eth_utils import keccak, to_checksum_address
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
-YUL = os.path.join(SRC, "..", "verifier", "yul", "t1_yul.json")
+YUL = os.path.join(SRC, "..", "verifier", "yul", "t2_yul.json")
 ENTRY = os.path.join(SRC, "..", "verifier", "entry.vy")
 
 
@@ -133,9 +133,9 @@ def plan(cfg):
         initcode = bytes.fromhex(code)
         made[name] = add(name, initcode, yul_runtime(initcode))
     parts = [made[n] for n in yul["order"]]
-    initcode = bytes.fromhex(yul["verifier"]) + encode(["address[15]"], [parts])
-    verifier = add("T1VerifierYul", initcode, yul_runtime(initcode))
-    entry = add("entry", compiled(ENTRY, "bytecode") + encode(["address", "address[15]"], [verifier, parts]),
+    initcode = bytes.fromhex(yul["verifier"]) + encode([f"address[{len(parts)}]"], [parts])
+    verifier = add("T2VerifierYul", initcode, yul_runtime(initcode))
+    entry = add("entry", compiled(ENTRY, "bytecode") + encode(["address", f"address[{len(parts)}]"], [verifier, parts]),
                 compiled(ENTRY, "bytecode_runtime") + word(verifier))
     ehash = bytes.fromhex(contracts["entry"]["codehash"][2:])
     code = poseidon_runtime()

@@ -10,7 +10,7 @@
 
 import record as sr
 
-PROOF_MAX: constant(uint256) = 70000
+PROOF_MAX: constant(uint256) = 100000
 # The calldata of the verifier call (check.vy): the selector, the offset, the
 # 80 words, the proof length, and a proof of at most PROOF_MAX bytes padded to 32.
 CALL_MAX: constant(uint256) = 4 + 32 + 2560 + 32 + (PROOF_MAX + 31) // 32 * 32

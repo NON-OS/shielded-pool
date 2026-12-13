@@ -82,15 +82,15 @@ class Node:
         return self.send(None, "0x" + initcode.hex())["contractAddress"]
 
     def yul_verifier(self):
-        """The pool verifier, as verifiers.yul() builds it: the 14 Yul parts
+        """The pool verifier, as verifiers.yul() builds it: the 17 Yul part addresses (16 parts, T2Deep twice)
         and the Yul verifier from their solc creation code, then the entry
         pinning them. The entry address, and every contract it runs."""
         import verifiers
         b = verifiers.yul_build()
         made = {n: self.create(bytes.fromhex(c)) for n, c in b["parts"].items()}
         parts = [made[n] for n in b["order"]]
-        v = self.create(bytes.fromhex(b["verifier"]) + encode(["address[15]"], [parts]))
-        return self.deploy(verifiers.ENTRY, ["address", "address[15]"], [v, parts]), list(made.values()) + [v]
+        v = self.create(bytes.fromhex(b["verifier"]) + encode([f"address[{len(parts)}]"], [parts]))
+        return self.deploy(verifiers.ENTRY, ["address", f"address[{len(parts)}]"], [v, parts]), list(made.values()) + [v]
 
     def pool_at(self, verifier, fx):
         """The pool pinning `verifier`, its code placed at a proof fixture

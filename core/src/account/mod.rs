@@ -45,14 +45,17 @@ pub struct Gas {
 }
 
 impl Gas {
-    /// The limits of a T1 withdrawal at the given fee caps: 5,000,000 gas to
-    /// verify and settle, 100,000 for the claim, and 2,500,000 before
-    /// verification, which covers the 63 kB of calldata at the EIP-7623 floor.
+    /// The limits of a T2 withdrawal at the given fee caps: 4,400,000 gas to
+    /// verify and settle (the verifier call is given 4,000,000, and the pool
+    /// keeps what the 63/64 rule and its own checks need), 100,000 for the
+    /// claim, and 3,300,000 before verification, which covers the about 75 kB
+    /// of calldata of an operation with a T2 proof at the EIP-7623 floor of 40
+    /// gas a nonzero byte.
     pub fn withdrawal(max_fee: u128, max_priority_fee: u128) -> Gas {
         Gas {
-            verification: 5_000_000,
+            verification: 4_400_000,
             call: 100_000,
-            pre_verification: 2_500_000,
+            pre_verification: 3_300_000,
             max_fee,
             max_priority_fee,
         }

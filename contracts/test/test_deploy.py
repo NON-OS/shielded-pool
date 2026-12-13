@@ -183,15 +183,15 @@ def test_a_rehearsal_that_stopped_is_finished_and_verified(anvil, tmp_path):
     base = ["--rpc", anvil.url, "--state", st]
     code, out = script(*base, "--deployer", who)
     assert code == 0, out
-    assert out.count("  have ") == 3 and "have     T1Fri" in out and "DEPLOYED AND CHECKED" in out
+    assert out.count("  have ") == 3 and "have     T2Fri" in out and "DEPLOYED AND CHECKED" in out
     done = json.load(open(st))
-    assert done["pool"] == p["pool"] and len(done["sent"]) == 19
+    assert done["pool"] == p["pool"] and len(done["sent"]) == 21
     assert {k: v["gas"] for k, v in done["sent"].items()} == expected()
     code, out = script(*base, "--verify")
-    assert code == 0 and "18 codes equal the plan" in out, out
+    assert code == 0 and "20 codes equal the plan" in out, out
     code, out = script(*base, "--deployer", "0x" + "ab" * 20)
     assert code == 1 and "another deployment" in out
-    part = p["contracts"]["T1Fri"]["address"]
+    part = p["contracts"]["T2Fri"]["address"]
     anvil.rpc("anvil_setCode", part, "0x" + (anvil.code(part) + b"\0").hex())
     assert script(*base, "--verify")[0] == 1
     code, out = script(*base, "--deployer", who)
@@ -213,12 +213,12 @@ def test_a_keystore_is_refused_in_a_rehearsal(anvil, keystore, tmp_path):
 def test_the_mainnet_path_deploys_after_the_typed_phrase(anvil, keystore, tmp_path):
     who, st = Account.from_key(KEY).address, str(tmp_path / "d.json")
     anvil.rpc("anvil_setBalance", who, hex(3 * 10**18))
-    pool = planner.address_at(who, 17)
+    pool = planner.address_at(who, 19)
     args = ["--rpc", anvil.url, "--mainnet", "--keystore", keystore,
             "--max-fee-gwei", "3", "--state", st]
     code, out = typed(args, [("password of", "a password"), ("Type exactly", f"deploy {pool.lower()}")])
     assert code == 1 and "is not the confirmation" in out and anvil.rpc("eth_getTransactionCount", who, "latest") == "0x0"
     code, out = typed(args, [("password of", "a password"), ("Type exactly", f"deploy {pool}")])
     assert code == 0 and "rehearsing --mainnet" in out and f"the pool is {pool}" in out, out
-    assert anvil.rpc("eth_getTransactionCount", who, "latest") == hex(19)
+    assert anvil.rpc("eth_getTransactionCount", who, "latest") == hex(21)
     assert script("--rpc", anvil.url, "--state", st, "--verify")[0] == 0

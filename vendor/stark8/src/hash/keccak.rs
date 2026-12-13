@@ -70,7 +70,7 @@ impl Challenger for Transcript {
         Transcript::absorb(self, data)
     }
     fn absorb_digest(&mut self, d: &Digest) {
-        Transcript::absorb(self, d)
+        Transcript::absorb(self, &d[..32])
     }
     fn absorb_fp(&mut self, xs: &[Fp]) {
         Transcript::absorb_fp(self, xs)

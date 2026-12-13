@@ -24,7 +24,7 @@ from test_verifier import load_fixture, place, record, verifier
 from tracer import tracing
 
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors", "withdraw")
-VGL, CGL, PVG, FEE = 5_000_000, 100_000, 2_500_000, 8 * 10**9
+VGL, CGL, PVG, FEE = 4_400_000, 100_000, 3_300_000, 8 * 10**9
 
 
 @pytest.fixture

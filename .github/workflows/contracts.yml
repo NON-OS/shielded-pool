@@ -2,7 +2,7 @@
 # in contracts/src/compiler.lock, and every suite in contracts/test, among them
 # the real proofs through the transfer verifier, the ERC-7562 scan and trace,
 # the privilege scans, and the deploy script against a local anvil (Foundry
-# 1.10.1, Osaka). The creation code of all 18 contracts must hash to
+# 1.10.1, Osaka). The creation code of all 20 contracts must hash to
 # contracts/deploy/hashes.json on this machine too. Then anvil replays the
 # measured transfer and withdrawal as real transactions; their gas must equal
 # the figures of the suite. Last, the devnet: the deployment of the mainnet
@@ -43,6 +43,17 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r contracts/src/compiler.lock
           "$RUNNER_TEMP/venv/bin/pip" install -r contracts/test/requirements.txt
           "$RUNNER_TEMP/venv/bin/vyper" --version
+      # The verifier is the one NON-OS/STARKs generates at the pinned commit:
+      # every generator at T1 and T2, the sources, the pinned T2 proof, and
+      # the planned deployment refusing strided one-bit forgeries.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: NON-OS/STARKs
+          ref: ab04a9d08d048e7723a7a79db6a1e5115e0849f2
+          path: starks
+          persist-credentials: false
+      - name: The verifier against NON-OS/STARKs at its pinned commit
+        run: python3 ci/starks_pin.py starks
       - name: No test compiles a contract on each deploy
         run: python3 ci/no_boa_load.py
       - name: The creation code of the deployment hashes to the committed hashes

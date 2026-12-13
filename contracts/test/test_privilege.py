@@ -33,8 +33,7 @@ NAMES = {0x55: "SSTORE", 0x5D: "TSTORE", 0xF1: "CALL", 0xFA: "STATICCALL", 0x33:
 
 
 def sources():
-    return sorted(glob.glob(os.path.join(K.SRC, "*.vy")) + glob.glob(os.path.join(K.ROOT, "verifier", "vyper", "*.vy"))
-                  + [verifiers.ENTRY])
+    return sorted(glob.glob(os.path.join(K.SRC, "*.vy")) + [verifiers.ENTRY])
 
 
 def opcodes(code):
@@ -56,25 +55,22 @@ VERIFIER_FORBIDDEN = {0x55: "SSTORE", 0x5D: "TSTORE", 0x32: "ORIGIN", 0x33: "CAL
 
 
 def test_no_verifier_contract_can_write_state_or_answer_to_a_caller():
-    """Each verifier contract, by its bytecode: the entry and the 18 of the
-    Vyper reference (compiled, walked without the data Vyper appends), and
-    the Yul verifier and its 14 distinct parts (deployed from t1_yul.json,
+    """Each verifier contract, by its bytecode: the entry (compiled, walked
+    without the data Vyper appends), and the Yul verifier and its 16 distinct parts (deployed from t2_yul.json,
     walked up to the solc metadata). No
     storage write, no caller or origin read, no call but a static one, no
     code creation or destruction."""
     from test_erc7562 import compiled
     codes = {}
-    for path in sorted(glob.glob(os.path.join(K.ROOT, "verifier", "vyper", "*.vy"))) + [verifiers.ENTRY]:
-        if "@external" in open(path).read():
-            codes[os.path.basename(path)] = {op for _, op, _ in compiled(path)}
+    codes["entry.vy"] = {op for _, op, _ in compiled(verifiers.ENTRY)}
     for name, code in verifiers.yul_runtimes().items():
         codes[name] = {op for _, op in verifiers.instructions(code)}
     for name, ops in codes.items():
         assert 0xF3 in ops, name
         bad = sorted({VERIFIER_FORBIDDEN[op] for op in ops if op in VERIFIER_FORBIDDEN})
         assert not bad, (name, bad)
-    assert len(codes) == 19 + 15
-    assert 0xFA in codes["entry.vy"] and 0xFA in codes["T1VerifierYul"]
+    assert len(codes) == 1 + 17
+    assert 0xFA in codes["entry.vy"] and 0xFA in codes["T2VerifierYul"]
 
 
 def test_the_sources_hold_no_privilege():

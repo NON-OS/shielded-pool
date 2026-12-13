@@ -60,5 +60,5 @@ pub fn digest<A: Air>(air: &A) -> Option<Digest> {
     k.update(&(cons.len() as u64).to_be_bytes());
     cons.iter()
         .for_each(|&c| k.update(&(c as u64).to_be_bytes()));
-    Some(k.finalize())
+    Some(crate::merkle::wide(k.finalize()))
 }

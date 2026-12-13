@@ -68,7 +68,9 @@ fn prove_frees_no_seed_mask_or_stream_word() {
     let entropy: [u8; 32] = core::array::from_fn(|i| (i as u8).wrapping_mul(97) ^ 0xA5);
     let zk_seed = keccak(&[b"NONOS-STARK8-ZK", &entropy]);
     let salt_seed = keccak(&[b"NONOS-STARK8-SALT", &entropy]);
-    let mut s = Vec::new();
+    // One allocation of the full size: a growing list would free copies of
+    // the secrets before the scan starts, and a later block could reuse them.
+    let mut s = Vec::with_capacity(12 + 4 * 4096);
     words(&entropy, 0, &mut s);
     words(&zk_seed, 1, &mut s);
     words(&salt_seed, 2, &mut s);

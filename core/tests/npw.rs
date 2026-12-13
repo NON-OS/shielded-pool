@@ -3,7 +3,7 @@
 //! A wallet transfer as NPW1, the input of the browser prover and of the
 //! shield device API: Alice inserts her paid note, then sends from it. Its
 //! NPW1 bytes read back with the words the wallet built, pass the checks a
-//! prover makes first, and prove and verify at T1; named spent, or with a
+//! prover makes first, and prove and verify at T2; named spent, or with a
 //! root that is not the one of its words, it is refused before proving.
 
 use air8::shield::air::TransferAir;
@@ -18,8 +18,8 @@ use shielded_pool_core::payment::pay;
 use shielded_pool_core::pool::Pool;
 use shielded_pool_core::scan::{Event, Paid, Settled, View};
 use shielded_pool_core::transfer::{build, plan, prove, Action, Intent, Speed};
-use stark8::hash::Keccak25;
-use stark8::stark::{prove_with, verify_with, T1};
+use stark8::hash::Keccak35;
+use stark8::stark::{prove_with, verify_with, T2};
 
 const POOL: Pool = Pool { chain_id: 11_155_111, address: [0x5e; 20] };
 const ALICE: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon \
@@ -58,8 +58,8 @@ fn a_wallet_transfer_as_npw1_checks_proves_and_is_refused_when_spent() -> Result
         return Err("the NPW1 transfer is not the built one, or is refused".into());
     }
     let air = TransferAir::new(&t.w.words()).ok_or("words")?;
-    let proof = e(prove_with::<Keccak25, _>(&air, &trace(&t.w), &T1, b"npw test entropy"))?;
-    e(verify_with::<Keccak25, _>(&air, &proof, &T1))?;
+    let proof = e(prove_with::<Keccak35, _>(&air, &trace(&t.w), &T2, b"npw test entropy"))?;
+    e(verify_with::<Keccak35, _>(&air, &proof, &T2))?;
 
     // Input 0 named spent: refused before proving, as Spent(0).
     let nf0 = built.words.get(NF[0]..NF[0] + 4).ok_or("nf0")?;

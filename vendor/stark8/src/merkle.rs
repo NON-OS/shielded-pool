@@ -7,24 +7,25 @@
 //! row. A node is the Keccak-256 of its children's digests, two or four of
 //! them as the parameter set says. The depth is fixed by the parameter set and
 //! known to the verifier before it reads a path, so a node and a leaf are never
-//! read at the same height.
-//!
-//! The prover pushes leaf digests one at a time, so a caller streaming rows
-//! holds only the digests: 32 bytes a point, never the columns.
+//! read at the same height. A digest is 35 bytes (`hash::wide` fills them);
+//! here Keccak-256 fills 32, the rest zero, and a node reads 32 a child.
 
 use crate::fp::Fp;
 use crate::keccak::Keccak;
 use alloc::vec::Vec;
 
-pub type Digest = [u8; 32];
+pub type Digest = [u8; 35];
+
+/// A 32-byte hash as a digest, its last three bytes zero.
+pub fn wide(h: [u8; 32]) -> Digest {
+    core::array::from_fn(|i| if i < 32 { h[i] } else { 0 })
+}
 
 /// Hash a row of base-field values as the leaf of its point.
 pub fn leaf(row: &[Fp]) -> Digest {
     let mut k = Keccak::default();
-    for v in row {
-        k.update(&v.value().to_be_bytes());
-    }
-    k.finalize()
+    row.iter().for_each(|v| k.update(&v.value().to_be_bytes()));
+    wide(k.finalize())
 }
 
 /// The bytes `leaf` hashes: each value big-endian.
@@ -36,7 +37,7 @@ pub fn leaf_bytes(row: &[Fp]) -> Vec<u8> {
 pub fn leaves(rows: &[&[Fp]]) -> Vec<Digest> {
     let bytes: Vec<Vec<u8>> = rows.iter().map(|r| leaf_bytes(r)).collect();
     let refs: Vec<&[u8]> = bytes.iter().map(|b| b.as_slice()).collect();
-    crate::keccak::keccak256_many(&refs)
+    crate::keccak::keccak256_many(&refs).into_iter().map(wide).collect()
 }
 
 /// `leaf` of each salted row `salts[k] ‖ row(k)`, eight a permutation, each
@@ -46,23 +47,22 @@ pub fn salted_leaves<'a>(salts: &[[Fp; 2]], width: usize, row: &dyn Fn(usize) ->
     crate::keccak::keccak256_lanes_many(salts.len(), width + 2, |m, w| {
         let v = if w < 2 { salts[m][w] } else { row(m)[w - 2] };
         v.value().swap_bytes()
-    })
+    }).into_iter().map(wide).collect()
 }
 
 /// `node` of each run of `w` children, eight a permutation.
 pub fn nodes(children: &[Digest], w: usize) -> Vec<Digest> {
-    let bytes: Vec<&[u8]> = children.chunks(w).map(|g| g.as_flattened()).collect();
-    crate::keccak::keccak256_many(&bytes)
+    let flat: Vec<u8> = children.iter().flat_map(|c| c[..32].iter().copied()).collect();
+    let bytes: Vec<&[u8]> = flat.chunks(32 * w).collect();
+    crate::keccak::keccak256_many(&bytes).into_iter().map(wide).collect()
 }
 
 /// Hash a group of children into their parent: Keccak-256 of their digests
 /// in order. Two children give the binary node.
 pub fn node(children: &[Digest]) -> Digest {
     let mut k = Keccak::default();
-    for c in children {
-        k.update(c);
-    }
-    k.finalize()
+    children.iter().for_each(|c| k.update(&c[..32]));
+    wide(k.finalize())
 }
 
 /// The bits each level of a tree over 2^log_n leaves consumes at arity

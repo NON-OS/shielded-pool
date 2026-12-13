@@ -10,19 +10,19 @@ at another address. Rehearse first.
 
 ## What is deployed
 
-18 contracts, from one account at 18 consecutive nonces, then one call:
+20 contracts, from one account at 20 consecutive nonces, then one call:
 
 | # | Contract | What it is |
 |---|---|---|
-| 1 to 14 | `T1Merkle` ... `T1Rest` | the 14 parts of the Yul verifier (solc 0.8.28) |
-| 15 | `T1VerifierYul` | the verifier, holding the 15 part addresses |
-| 16 | `entry` | the thin entry (Vyper 0.4.3); refuses to deploy unless every part holds its exact code |
-| 17 | `Poseidon2` | the hash of the note tree, a fixed runtime |
-| 18 | `ShieldedPool` | the pool (Vyper 0.4.3); pins the code hash of the entry, the Poseidon2 and the EntryPoint v0.7 |
-| 19 | `stake()` on the pool | 1 ETH, staked for the pool at the EntryPoint; no call of the pool unlocks it |
+| 1 to 16 | `T2Merkle` ... `T2Last2` | the 16 parts of the T2 Yul verifier (solc 0.8.28) |
+| 17 | `T2VerifierYul` | the verifier, holding the 17 part addresses (`T2Deep` fills two) |
+| 18 | `entry` | the thin entry (Vyper 0.4.3); refuses to deploy unless every part holds its exact code |
+| 19 | `Poseidon2` | the hash of the note tree, a fixed runtime |
+| 20 | `ShieldedPool` | the pool (Vyper 0.4.3); pins the code hash of the entry, the Poseidon2 and the EntryPoint v0.7 |
+| 21 | `stake()` on the pool | 1 ETH, staked for the pool at the EntryPoint; no call of the pool unlocks it |
 
 Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first nonce fix all
-18 addresses before anything is sent, and the script prints them.
+20 addresses before anything is sent, and the script prints them.
 
 ## Decide before starting
 
@@ -58,7 +58,7 @@ python3 contracts/deploy/hashes.py
 ```
 
 `build.py --check` rebuilds the Yul verifier from its source with the pinned solc and compares
-it byte for byte. `hashes.py` builds the creation code of all 18 contracts and compares each
+it byte for byte. `hashes.py` builds the creation code of all 20 contracts and compares each
 keccak256 with `hashes.json`; it must print `0 differences`. `deploy.py` runs both again and
 refuses to go on otherwise.
 
@@ -107,16 +107,16 @@ python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --mainnet \
 The script, in order:
 
 1. refuses any chain but chain id 1;
-2. rebuilds the verifier and compares all 18 creation codes with `hashes.json`;
+2. rebuilds the verifier and compares all 20 creation codes with `hashes.json`;
 3. asks for the keystore password;
-4. plans the 18 transactions, dry-runs them on a local EVM, and compares the creation code in
+4. plans the 20 deployments, dry-runs them on a local EVM, and compares the creation code in
    each planned transaction with `hashes.json`;
 5. checks the EntryPoint v0.7 on the chain against its pinned code hash;
 6. prints the chain, the deployer, its nonce and balance, each contract
    with its address and expected gas, the total, and the pool address;
 7. asks for the phrase `deploy <pool address>`, typed at the terminal. Anything else stops
    the run with nothing sent;
-8. sends the 18 transactions one at a time. Before each it asks the node for a gas estimate
+8. sends the 21 transactions one at a time. Before each it asks the node for a gas estimate
    and stops if it is more than 5% from the measured figure. After each it compares the code
    at the planned address with the plan, byte for byte, and writes `deployment.json`;
 9. sends `stake()` with 1 ETH (`--no-stake` leaves it to another account; any account may
@@ -128,22 +128,24 @@ Compare the pool address at step 6 with the one the rehearsal printed before typ
 
 ### Expected gas
 
-Measured by `deploy.py --write-gas` on anvil 1.10.1 with `--hardfork osaka`, on a fork of
-mainnet at block 26,607,525; the figures are in `gas.json`. Mainnet runs the Osaka rules
+Measured by `deploy.py --write-gas` on anvil 1.10.1 with `--hardfork osaka`, a fresh chain on
+127.0.0.1 with the code of the EntryPoint v0.7 set at its address (deployment reads no other
+state); the figures are in `gas.json`. Mainnet runs the Osaka rules
 (`eth_config` of a mainnet node on 2026-12-11: the fork of 2026-01-07, no next fork scheduled).
 
 | Transaction | Gas | Transaction | Gas |
 |---|---|---|---|
-| `T1Merkle` | 4,433,940 | `T1Rules4` | 4,475,532 |
-| `T1Deep` | 3,354,522 | `T1Inverses1` | 4,488,287 |
-| `T1Fri` | 2,698,128 | `T1Inverses2` | 3,761,948 |
-| `T1Periodic` | 5,282,663 | `T1Rest` | 3,335,895 |
-| `T1Lane0` | 3,152,182 | `T1VerifierYul` | 1,630,446 |
-| `T1Lane1` | 3,163,630 | `entry` | 399,302 |
-| `T1Transitions` | 2,662,047 | `Poseidon2` | 2,225,686 |
-| `T1Rules1` | 4,334,278 | `ShieldedPool` | 3,607,565 |
-| `T1Rules2` | 4,354,997 | `stake()` | 58,056 |
-| `T1Rules3` | 3,578,199 | **total, 19 transactions** | **60,997,303** |
+| `T2Merkle` | 4,371,008 | `T2Inverses1` | 4,488,287 |
+| `T2Deep` | 4,034,636 | `T2Inverses2` | 3,761,960 |
+| `T2Fri` | 1,869,787 | `T2Rest` | 3,637,367 |
+| `T2Periodic` | 5,282,663 | `T2Last1` | 909,695 |
+| `T2Lane0` | 3,152,182 | `T2Last2` | 928,722 |
+| `T2Lane1` | 3,163,630 | `T2VerifierYul` | 1,805,630 |
+| `T2Transitions` | 2,662,035 | `entry` | 416,308 |
+| `T2Rules1` | 4,334,266 | `Poseidon2` | 2,225,686 |
+| `T2Rules2` | 4,354,997 | `ShieldedPool` | 3,607,805 |
+| `T2Rules3` | 3,578,199 | `stake()` | 58,056 |
+| `T2Rules4` | 4,475,532 | **total, 21 transactions** | **63,118,451** |
 
 The largest transaction is 5,282,663 gas, under the cap of 16,777,216 a transaction
 (EIP-7825). The gas of a deployment depends on the deployer only through the zero bytes of the
@@ -161,10 +163,10 @@ python3 contracts/deploy/deploy.py --rpc <a second mainnet rpc> --state deployme
 deployment again from the deployer and the first nonce in `deployment.json`,
 and checks, on the chain:
 
-- `self_check`: each of the 18 addresses holds exactly the planned runtime code, immutables
+- `self_check`: each of the 20 addresses holds exactly the planned runtime code, immutables
   included, and its code hash;
 - the pool reports the planned `VERIFIER`, `POSEIDON` and `ENTRY_POINT`, and a count of 0;
-- the deployed verifier accepts the pinned proof (51,626 bytes) and refuses it under one
+- the deployed verifier accepts the pinned proof (70,116 bytes, T2) and refuses it under one
   changed public word;
 - the pool is staked with 1 ETH at the EntryPoint, with no withdrawal scheduled.
 
@@ -265,7 +267,7 @@ what is pending, and goes on.
 
 ## Another signer
 
-`contracts/script/plan.py CONFIG.json` prints the same 18 unsigned transactions for any
+`contracts/script/plan.py CONFIG.json` prints the same 20 unsigned transactions for any
 signer, a hardware wallet included. Send them in order from the planned nonces, then `stake()`.
 To check the result, write the state file by hand and run `--verify`:
 

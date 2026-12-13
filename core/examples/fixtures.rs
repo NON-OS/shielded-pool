@@ -11,16 +11,16 @@
     clippy::modulo_arithmetic
 )]
 
-//! Writes one of the six pinned T1 settlements (`tests/common/scenario.rs`)
+//! Writes one of the six pinned T2 settlements (`tests/common/scenario.rs`)
 //! into each directory named: `settle.json` and `proof.bin`, the same bytes on
 //! every run and at any thread count. `contracts/test/vectors/{settle,withdraw,
 //! self_insert,deposit,window,reserve}` and
-//! `spec/vectors/{settle,withdraw,self_insert,deposit,window,reserve}_t1`
+//! `spec/vectors/{settle,withdraw,self_insert,deposit,window,reserve}_t2`
 //! are its output; one command writes both copies of a fixture:
 //!
 //!     cargo run --release --example fixtures -- <settle|withdraw|self_insert|deposit|window|reserve> <dir>...
 //!     cargo run --release --example fixtures -- self_insert \
-//!         contracts/test/vectors/self_insert spec/vectors/self_insert_t1
+//!         contracts/test/vectors/self_insert spec/vectors/self_insert_t2
 //!
 //! `reserve` builds a tree of 2^23 - 2^20 subtrees first: minutes and about
 //! half a gigabyte.

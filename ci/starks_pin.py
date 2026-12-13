@@ -5,37 +5,34 @@
 """The verifier the pool deploys is the one NON-OS/STARKs generates at the
 pinned commit, shown against a checkout of that repository.
 
-    python3 ci/starks_pin.py STARKS_DIR [RUST_BIN WASM [--node node]]
+    python3 ci/starks_pin.py STARKS_DIR [--stride N]
 
 STARKS_DIR is a clean checkout of NON-OS/STARKs at COMMIT. In order:
 
 1. the checkout is at COMMIT, with no change under evm/, ci/ or spec/;
 2. every generator of the verifier there (ci/gen_vyper_*.py, ci/gen_yul_*.py)
-   passes --check, so evm/src and evm/vyper are what the generators write;
-3. the 16 Yul sources, the 22 reference Vyper files and the entry of this
-   repository equal the files of the same name there, byte for byte, and
-   the pinned proof and its words are those of spec/t1;
+   passes --check at the T1 set and every one of the T2 set at NONOS_SET=t2,
+   so evm/src and evm/vyper are what the generators write;
+3. the 18 T2 Yul sources and the entry of this repository equal the files of
+   the same name there (evm/src, evm/vyper/t2_entry.vy), byte for byte, and
+   the pinned proof, its words and shape are those of spec/t2;
 4. evm/src/Poseidon2.sol there compiles to the Poseidon2 runtime of this
    repository;
-5. with RUST_BIN (target/release/t1_verify_dir) and WASM (the nox_verify_wasm
-   module) built from that checkout: its ci/cross_verify.py, the cases
-   unchanged, on spec/t1 and spec/t1-user, with the EVM side replaced by this
-   repository: "yul" is the deployment contracts/script/plan.py plans (the
-   18 creation transactions, run on a local EVM, asked through the deployed
-   entry) and "vyper" the reference set of contracts/verifier/vyper. All
-   four verifiers must accept the proof and refuse every forgery.
+5. the deployment contracts/script/plan.py plans (the parts, the verifier and
+   the entry, run on a local EVM) accepts the proof of spec/t2 for its words,
+   refuses it for a changed word, and refuses every proof with one bit of
+   spec/t2/proof.bin flipped, at every N-th bit (default 4096).
 
 Exit 0 when every step holds, 1 otherwise. Nothing is written to either
 repository."""
 
 import argparse
 import glob
-import importlib.util
 import os
 import subprocess
 import sys
 
-COMMIT = "d3997a706a49f8dddbea4369460d07e9b16ab4f5"
+COMMIT = "ab04a9d08d048e7723a7a79db6a1e5115e0849f2"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 VERIFIER = os.path.join(ROOT, "contracts", "verifier")
 TEST = os.path.join(ROOT, "contracts", "test")
@@ -60,15 +57,24 @@ def checkout(starks):
     print(f"1. NON-OS/STARKs at {COMMIT[:7]}, evm/, ci/ and spec/ unchanged")
 
 
+T1_ONLY = {"gen_vyper_divisors.py", "gen_vyper_queries.py", "gen_vyper_sort.py"}
+T2_ONLY = {"gen_yul_last.py"}
+
+
 def generators(starks):
     gens = sorted(glob.glob(os.path.join(starks, "ci", "gen_vyper_*.py")) + glob.glob(os.path.join(starks, "ci", "gen_yul_*.py")))
+    runs = 0
     for g in gens:
-        r = subprocess.run([sys.executable, g, "--check"], cwd=starks, capture_output=True, text=True)
-        if r.returncode:
-            fail(f"{os.path.basename(g)} --check: {(r.stdout + r.stderr).strip()[-400:]}")
-    if len(gens) != 18:
-        fail(f"{len(gens)} generators, expected 18")
-    print(f"2. {len(gens)} generators pass --check: evm/src and evm/vyper are their output")
+        n = os.path.basename(g)
+        for s in [x for x, skip in (("t1", T2_ONLY), ("t2", T1_ONLY)) if n not in skip]:
+            r = subprocess.run([sys.executable, g, "--check"], cwd=starks, capture_output=True, text=True,
+                               env={**os.environ, "NONOS_SET": s})
+            if r.returncode:
+                fail(f"NONOS_SET={s} {n} --check: {(r.stdout + r.stderr).strip()[-400:]}")
+            runs += 1
+    if (len(gens), runs) != (19, 34):
+        fail(f"{len(gens)} generators and {runs} checks, expected 19 and 34")
+    print(f"2. {len(gens)} generators pass {runs} checks at T1 and T2: evm/src and evm/vyper are their output")
 
 
 def same(mine, theirs):
@@ -79,17 +85,14 @@ def same(mine, theirs):
 
 def sources(starks):
     yul = sorted(glob.glob(os.path.join(VERIFIER, "yul", "src", "*.sol")))
-    vy = sorted(glob.glob(os.path.join(VERIFIER, "vyper", "*.vy")))
-    if (len(yul), len(vy)) != (16, 22):
-        fail(f"{len(yul)} Yul sources and {len(vy)} Vyper files, expected 16 and 22")
+    if len(yul) != 18 or not all(os.path.basename(f).startswith("T2") for f in yul):
+        fail(f"{len(yul)} Yul sources, expected the 18 of T2")
     for f in yul:
         same(f, os.path.join(starks, "evm", "src", os.path.basename(f)))
-    for f in vy:
-        same(f, os.path.join(starks, "evm", "vyper", os.path.basename(f)))
-    same(os.path.join(VERIFIER, "entry.vy"), os.path.join(starks, "evm", "vyper", "t1_entry.vy"))
-    for name in ("proof.bin", "words.json"):
-        same(os.path.join(TEST, "vectors", "t1_pin", name), os.path.join(starks, "spec", "t1", name))
-    print("3. 16 Yul sources, 22 Vyper files, the entry and the pinned proof equal those of the checkout")
+    same(os.path.join(VERIFIER, "entry.vy"), os.path.join(starks, "evm", "vyper", "t2_entry.vy"))
+    for name in ("proof.bin", "words.json", "shape.txt"):
+        same(os.path.join(TEST, "vectors", "t2_pin", name), os.path.join(starks, "spec", "t2", name))
+    print("3. 18 Yul sources, the entry and the pinned T2 proof equal those of the checkout")
 
 
 def poseidon(starks):
@@ -108,60 +111,59 @@ def poseidon(starks):
     print(f"4. Poseidon2.sol of the checkout compiles to the {len(built) // 2 - 1:,} bytes of runtime.hex")
 
 
-def pool_evm(all_cases):
-    """The EVM side of cross_verify.py, on this repository: the planned
-    deployment through its entry, and the reference Vyper set."""
+def planned_entry():
+    """The entry of the deployment plan.py plans, deployed on a local EVM."""
     sys.path[:0] = [TEST, os.path.join(ROOT, "contracts", "script")]
     import boa
     import plan
-    import verifiers
     p = plan.plan({"chain_id": 1, "deployer": "0x" + "d0" * 20, "nonce": 0})
-    for tx in p["transactions"][:16]:  # the 14 parts, the verifier, the entry
+    head = [t for t in p["transactions"] if t["name"] not in ("Poseidon2", "ShieldedPool")]
+    for tx in head:  # the parts, the verifier, the entry
         boa.env.evm.vm.state.set_nonce(bytes.fromhex(tx["from"][2:]), tx["nonce"])
         boa.env.deploy(sender=tx["from"], bytecode=bytes.fromhex(tx["data"][2:]))
-    if not plan.self_check({"contracts": {t["name"]: p["contracts"][t["name"]] for t in p["transactions"][:16]}},
-                           boa.env.get_code):
+    if not plan.self_check({"contracts": {t["name"]: p["contracts"][t["name"]] for t in head}}, boa.env.get_code):
         fail("the planned verifier did not deploy as planned")
-    entry = boa.load_partial(os.path.join(VERIFIER, "entry.vy")).at(p["entry"])
-    res = {"vyper": {}, "yul": {}}
-    for name, proof, words in all_cases:
-        for label, c in (("vyper", verifiers.vyper()), ("yul", entry)):
-            try:
-                ok = bool(c.verify(proof, words))
-            except Exception:
-                ok = False
-            res[label][name] = "accept" if ok else "refuse"
-    return res
+    return boa.load_partial(os.path.join(VERIFIER, "entry.vy")).at(p["entry"])
 
 
-def cross(starks, rust, wasm, node):
-    spec = importlib.util.spec_from_file_location("cross_verify", os.path.join(starks, "ci", "cross_verify.py"))
-    cv = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cv)
-    cv.evm = pool_evm
-    for statement in ("t1", "t1-user"):
-        sys.argv = ["cross_verify.py", rust, wasm, "--node", node, "--spec", os.path.join(starks, "spec", statement)]
-        if cv.main():
-            fail(f"cross_verify.py on spec/{statement} with the deployment of the pool")
-    print("5. cross_verify.py of the checkout, on the planned deployment of the pool: all four verifiers agree")
+def answers(entry, proof, words):
+    try:
+        return bool(entry.verify(proof, words))
+    except Exception:
+        return False
+
+
+def chain(starks, stride):
+    import json
+    entry = planned_entry()
+    with open(os.path.join(starks, "spec", "t2", "proof.bin"), "rb") as f:
+        proof = f.read()
+    with open(os.path.join(starks, "spec", "t2", "words.json")) as f:
+        words = [int(x) for x in json.load(f)["words"]]
+    if not answers(entry, proof, words):
+        fail("the planned deployment refuses the proof of spec/t2")
+    if answers(entry, proof, [words[0] ^ 1] + words[1:]):
+        fail("the planned deployment accepts spec/t2 for a changed word")
+    flips = range(0, 8 * len(proof), stride)
+    for bit in flips:
+        bad = bytearray(proof)
+        bad[bit // 8] ^= 1 << (bit % 8)
+        if answers(entry, bytes(bad), words):
+            fail(f"the planned deployment accepts spec/t2 with bit {bit} flipped")
+    print(f"5. the planned deployment accepts spec/t2, refuses a changed word and {len(flips):,} one-bit forgeries")
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("starks")
-    a.add_argument("rust", nargs="?")
-    a.add_argument("wasm", nargs="?")
-    a.add_argument("--node", default="node")
+    a.add_argument("--stride", type=int, default=4096)
     args = a.parse_args()
     starks = os.path.abspath(args.starks)
     checkout(starks)
     generators(starks)
     sources(starks)
     poseidon(starks)
-    if args.rust and args.wasm:
-        cross(starks, os.path.abspath(args.rust), os.path.abspath(args.wasm), args.node)
-    else:
-        print("5. skipped: no RUST_BIN and WASM given")
+    chain(starks, max(1, args.stride))
     return 0
 
 

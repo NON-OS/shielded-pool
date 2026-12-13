@@ -31,11 +31,11 @@ fn entropy_moves_every_revealed_value_and_fixes_the_proof() {
 
 /// Every digest a proof carries or implies: the roots, every path element,
 /// and every opened leaf recomputed from its salt and values.
-fn digests(p: &stark8::stark::Proof) -> std::collections::HashSet<[u8; 32]> {
+fn digests(p: &stark8::stark::Proof) -> std::collections::HashSet<stark8::merkle::Digest> {
     use stark8::fri::leaf_row;
     use stark8::merkle::leaf;
     use stark8::stark::salt::salted;
-    let mut d: std::collections::HashSet<[u8; 32]> =
+    let mut d: std::collections::HashSet<stark8::merkle::Digest> =
         [p.trace_root, p.comp_root].into_iter().collect();
     d.extend(p.fri.roots.iter().copied());
     for r in p.trace_rows.iter().chain(&p.comp_rows) {

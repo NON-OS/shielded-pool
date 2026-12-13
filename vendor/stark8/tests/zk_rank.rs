@@ -3,12 +3,12 @@
 //! The trace masks cover what a proof shows of a column, counted over F_p.
 //! A column is shown at q opened points, at the q points after them through
 //! the composition, and at z and gz in F_p^3: 2q + 6 base values. The map
-//! from the random rows to those values must have rank 2q + 6, at the T1 set
-//! and at a smaller one, for points drawn off the trace domain.
+//! from the random rows to those values must have rank 2q + 6, at the T1 and
+//! T2 sets and at smaller ones, for points drawn off the trace domain.
 
 use stark8::fp::Fp;
 use stark8::fp3::Fp3;
-use stark8::stark::caps::T1;
+use stark8::stark::caps::{T1, T2};
 use stark8::stark::zk;
 
 /// A splitmix stream: base points and F_p^3 points, deterministic.
@@ -94,6 +94,12 @@ fn the_t1_masks_cover_its_view_over_the_base_field() {
     let (r, view) = view_rank(11, T1.queries, T1.zk_margin, 1);
     assert_eq!(view, 2 * T1.queries + 6);
     assert_eq!(r, view, "T1: rank {r} of {view}");
+}
+
+#[test]
+fn the_t2_masks_cover_its_view_over_the_base_field() {
+    let (r, view) = view_rank(11, T2.queries, T2.zk_margin, 5);
+    assert_eq!((r, view), (2 * T2.queries + 6, 2 * T2.queries + 6));
 }
 
 #[test]

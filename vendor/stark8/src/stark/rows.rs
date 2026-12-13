@@ -67,7 +67,7 @@ pub fn commit<H: crate::hash::Hash>(
         let row = |k: usize| lde.row(j, k);
         H::salted_leaves(&salts.salts(tree, &idx), lde.width, &row)
     });
-    let mut leaves = vec![[0u8; 32]; n * b];
+    let mut leaves = vec![[0u8; 35]; n * b];
     for (j, c) in cosets.into_iter().enumerate() {
         for (k, leaf) in c.into_iter().enumerate() {
             leaves[j + b * k] = leaf;

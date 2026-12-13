@@ -131,7 +131,7 @@ fn the_commitment_is_the_one_pay_queues() {
     }
     // The settlement fixture's two payments were made with the real pool's `pay`,
     // and its words 64..72 are the commitments the pool queued for them.
-    let fx = vector("settle_t1/settle.json");
+    let fx = vector("settle_t2/settle.json");
     let w = nums(&fx["words"]);
     for (j, p) in fx["pays"].as_array().unwrap().iter().enumerate() {
         let cm = commit(&limbs(&p["t"]), num(&p["units"]), &ETH);

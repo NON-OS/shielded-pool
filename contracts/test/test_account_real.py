@@ -3,7 +3,7 @@
 # Copyright (C) 2026 NONOS Contributors
 """A real withdrawal through the EntryPoint v0.7's own mainnet code
 (vectors/withdraw, built and proved by the wallet core): settled in
-validation with the T1 verifier of the pool, the Yul verifier behind its entry,
+validation with the T2 verifier of the pool, the Yul verifier behind its entry,
 paid out in execution, the deposit at most one prefund."""
 
 import os
@@ -21,7 +21,7 @@ from test_verifier import load_fixture, place, record, verifier
 
 REAL = os.path.join(HERE, "vectors", "withdraw")
 # The real withdrawal's relay was sized for this operation.
-REAL_VGL, REAL_CGL, REAL_PVG, REAL_FEE = 5_000_000, 100_000, 2_500_000, 8 * 10**9
+REAL_VGL, REAL_CGL, REAL_PVG, REAL_FEE = 4_400_000, 100_000, 3_300_000, 8 * 10**9
 
 
 def test_a_real_withdrawal_settles_through_the_entry_point():

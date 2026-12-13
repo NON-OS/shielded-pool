@@ -17,7 +17,7 @@
 //!
 //! [`plan`] chooses the notes and values, [`build`] makes the record and the
 //! witness and checks that the record's 80 public words are the witness's, and
-//! [`prove`] proves at T1, verifies its own proof and returns it with its
+//! [`prove`] proves at T2, verifies its own proof and returns it with its
 //! words; [`Proved::call`] is the verifier calldata the pool takes, the proof
 //! and its 80 words as `verify(proof, words)`. Proving reports its stages to a callback, and [`spawn`] runs it on its
 //! own thread so a user interface never waits on it.
@@ -38,17 +38,18 @@ use stark8::stark::Params;
 /// Queued leaves a transfer inserts at most.
 pub const QUEUE: usize = 4;
 
-/// The parameter set the verifier of the pool checks: format 8 at T1, 23 queries,
-/// 20-bit grinds on the queries, the commitments and DEEP, final degree 2^6,
-/// binary Merkle trees, blowup 2^7, 2q + 7 random trace rows. Proofs are
-/// Keccak-committed in the compact wire format.
-pub const T1: Params = Params {
-    log_blowup: 7,
-    queries: 23,
-    query_grind: 20,
-    commit_grind: 20,
-    deep_grind: 20,
-    final_log: 6,
+/// The parameter set the verifier of the pool checks: format 8 at T2, rate
+/// 2^-9, 27 queries, 24-bit grinds on the queries, the commitments and DEEP,
+/// final degree 2^8, binary Merkle trees, 2q + 7 random trace rows; 141.4
+/// summed bits at the Johnson radius. Proofs are committed with Keccak35, 35-byte
+/// digests and transcript state, in the compact wire format.
+pub const T2: Params = Params {
+    log_blowup: 9,
+    queries: 27,
+    query_grind: 24,
+    commit_grind: 24,
+    deep_grind: 24,
+    final_log: 8,
     log_arity: 1,
     zk_margin: 7,
 };

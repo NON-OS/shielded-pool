@@ -32,7 +32,7 @@ import hashes  # noqa: E402  (contracts/deploy: the committed creation code hash
 
 planner = hashes.planner
 
-PIN = os.path.join(HERE, "..", "test", "vectors", "t1_pin")
+PIN = os.path.join(HERE, "..", "test", "vectors", "t2_pin")
 VERIFY = "verify(bytes,uint256[80])"
 
 
@@ -93,7 +93,7 @@ def check(chain, p):
     words[46] += 1
     if chain.why(pool, p["entry"], calldata(VERIFY, [proof, words])) is None:
         raise Surprise("the deployed verifier accepts the pinned proof under a changed word")
-    print(f"  self check: 18 codes equal the plan; the pinned proof ({len(proof):,} bytes) verifies on chain")
+    print(f"  self check: {len(p['transactions'])} codes equal the plan; the pinned proof ({len(proof):,} bytes) verifies on chain")
 
 
 def stake(chain, anyone, p):

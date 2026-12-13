@@ -129,7 +129,7 @@ fn by_default_a_note_is_inserted_with_cover_and_spent_by_a_later_transfer() {
     // covers an operation at 1 gwei, and the EntryPoint is the payee.
     let gas = Gas::withdrawal(1_000_000_000, 1_000_000);
     let relay = gas.relay().unwrap();
-    assert_eq!(relay, 7_600_000);
+    assert_eq!(relay, 7_800_000);
     let out = intent(Action::Withdraw { to: [0xbe; 20], units: 10_000_000 }, relay, Speed::Private);
     let p = plan(&b, &out).unwrap();
     assert_eq!((p.values, p.idx.clone()), ([0, 50_000_000 - 10_000_000 - relay, 0], vec![]));

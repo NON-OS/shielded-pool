@@ -4,7 +4,7 @@
 # Copyright (C) 2026 NONOS Contributors
 """The creation code of every contract of the deployment, by hash.
 
-hashes.json holds, for each of the 18 contracts in the order they are
+hashes.json holds, for each of the 20 contracts in the order they are
 deployed, the keccak256 and the length of its creation code as the pinned
 compilers build it, before any constructor argument: the 14 Yul parts and
 the Yul verifier (solc 0.8.28, contracts/verifier/yul/build.py), the entry
@@ -39,7 +39,7 @@ def creation():
     with open(planner.YUL) as f:
         yul = json.load(f)
     out = {name: bytes.fromhex(code) for name, code in yul["parts"].items()}
-    out["T1VerifierYul"] = bytes.fromhex(yul["verifier"])
+    out["T2VerifierYul"] = bytes.fromhex(yul["verifier"])
     out["entry"] = planner.compiled(planner.ENTRY, "bytecode")
     out["Poseidon2"] = planner.returning(planner.poseidon_runtime())
     out["ShieldedPool"] = planner.compiled(POOL, "bytecode")
@@ -94,7 +94,7 @@ def main(argv):
     bad = differences()
     for line in bad:
         print(line, file=sys.stderr)
-    print(f"hashes: 18 creation codes, {len(bad)} differences")
+    print(f"hashes: {len(committed()["creation"])} creation codes, {len(bad)} differences")
     return 1 if bad else 0
 
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The ERC-4337 operation of the pinned real withdrawal (`withdraw_t1`), field by
-//! field as the pool's `validateUserOp` checks it, with the gas its relay was
-//! sized for (5,000,000 validation, 100,000 call and 2,500,000 pre-verification
+//! The ERC-4337 operation of the pinned real withdrawal (`withdraw_t2`), field by
+//! field as `validateUserOp` of the pool checks it, with the gas its relay covers
+//! (4,400,000 validation, 100,000 call and 3,300,000 pre-verification
 //! gas at 8 gwei); the verifier calldata the pool forwards; the ABI encodings
 //! of the calls; and the bundler requests.
 
@@ -60,9 +60,9 @@ fn word(x: u128) -> String {
 #[test]
 fn the_real_withdrawals_operation_is_what_the_pool_validates() {
     assert_eq!(hex(&ENTRY_POINT), "0000000071727de22e5e9d8baf0edac6f37da032");
-    let proved = fixture("withdraw_t1", ENTRY_POINT);
+    let proved = fixture("withdraw_t2", ENTRY_POINT);
     let gas = Gas::withdrawal(8_000_000_000, 8_000_000_000);
-    assert_eq!(gas.max_cost(), Some(7_600_000 * 8_000_000_000));
+    assert_eq!(gas.max_cost(), Some(7_800_000 * 8_000_000_000));
     assert!(gas.relay().unwrap() <= 63_000_000);
     let op = withdrawal(&arr(POOL), &proved, gas).unwrap();
     let rec = Record::decode(&proved.record).unwrap();
@@ -90,7 +90,7 @@ fn the_real_withdrawals_operation_is_what_the_pool_validates() {
     let call = proved.call();
     let (rl, cl) = (proved.record.len(), call.len());
     let at = 1696 + cl.next_multiple_of(32);
-    let call_max = 4 + 32 + 2560 + 32 + 70_000usize.next_multiple_of(32);
+    let call_max = 4 + 32 + 2560 + 32 + 100_000usize.next_multiple_of(32);
     let signature_max = 96 + 32 + 1536 + 32 + call_max.next_multiple_of(32) + 32 + 32 * 4;
     for idx in [vec![], vec![7u64], vec![3, 0, 9, 1]] {
         let s = signature(&proved.record, &call, &idx);
@@ -110,13 +110,13 @@ fn the_real_withdrawals_operation_is_what_the_pool_validates() {
 
     // Gas words: verification << 128 | call, and priority << 128 | max fee.
     let pair = |hi: u128, lo: u128| format!("{hi:032x}{lo:032x}");
-    assert_eq!(hex(&op.account_gas_limits()), pair(5_000_000, 100_000));
+    assert_eq!(hex(&op.account_gas_limits()), pair(4_400_000, 100_000));
     assert_eq!(hex(&op.gas_fees()), pair(8_000_000_000, 8_000_000_000));
 }
 
 #[test]
 fn an_operation_the_pool_would_refuse_is_never_built() {
-    let proved = fixture("withdraw_t1", ENTRY_POINT);
+    let proved = fixture("withdraw_t2", ENTRY_POINT);
     let dear = Gas::withdrawal(9_000_000_000, 1);
     assert_eq!(withdrawal(&arr(POOL), &proved, dear).err(), Some(Error::Relay));
     // A tip has no place in an operation: the bundler is paid through the priority fee (NKA-2026-172).
@@ -129,7 +129,7 @@ fn an_operation_the_pool_would_refuse_is_never_built() {
         withdrawal(&arr(POOL), &other_payee, Gas::withdrawal(1, 1)).err(),
         Some(Error::Shape)
     );
-    let transfer = fixture("settle_t1", ENTRY_POINT);
+    let transfer = fixture("settle_t2", ENTRY_POINT);
     assert_eq!(withdrawal(&arr(POOL), &transfer, Gas::withdrawal(1, 1)).err(), Some(Error::Shape));
 }
 
@@ -160,7 +160,7 @@ fn bundler_requests_go_only_to_the_users_url() {
         assert!(Bundler::new(url).is_ok(), "{url}");
     }
     let bundler = Bundler::new(" https://bundler.example/rpc ").unwrap();
-    let proved = fixture("withdraw_t1", ENTRY_POINT);
+    let proved = fixture("withdraw_t2", ENTRY_POINT);
     let op = withdrawal(&arr(POOL), &proved, Gas::withdrawal(8_000_000_000, 1_000)).unwrap();
     for (req, method) in [
         (bundler.send(&op, 7), "eth_sendUserOperation"),
@@ -176,9 +176,9 @@ fn bundler_requests_go_only_to_the_users_url() {
             o["nonce"].as_str().unwrap(),
             format!("0x{}", hex(&op.nonce).trim_start_matches('0'))
         );
-        assert_eq!(o["verificationGasLimit"], "0x4c4b40");
+        assert_eq!(o["verificationGasLimit"], "0x432380");
         assert_eq!(o["callGasLimit"], "0x186a0");
-        assert_eq!(o["preVerificationGas"], "0x2625a0");
+        assert_eq!(o["preVerificationGas"], "0x325aa0");
         assert_eq!(o["maxFeePerGas"], "0x1dcd65000");
         assert_eq!(o["maxPriorityFeePerGas"], "0x3e8");
         assert_eq!(o["callData"].as_str().unwrap(), format!("0x{}", hex(&op.call_data)));
@@ -197,7 +197,7 @@ fn the_pay_and_settle_calls_are_abi_encoded() {
     assert_eq!(hex(&call[228..260]), word(1186));
     assert_eq!(&call[260..260 + 1186], p.payment.as_slice());
     assert_eq!(call.len(), 4 + 256 + 1216);
-    let s = Proved { idx: vec![0, 1], ..fixture("settle_t1", [0x70; 20]) };
+    let s = Proved { idx: vec![0, 1], ..fixture("settle_t2", [0x70; 20]) };
     let call = settle_call(&s.record, &s.call(), &[0x70; 20], &[0, 1]);
     assert_eq!(call, s.settle_call());
     assert_eq!(call[..4], selector("settle(bytes,bytes,address,uint256[])"));
@@ -221,7 +221,7 @@ fn the_pay_and_settle_calls_are_abi_encoded() {
 
 #[test]
 fn the_verifier_calldata_is_verify_proof_words() {
-    for dir in ["settle_t1", "withdraw_t1"] {
+    for dir in ["settle_t2", "withdraw_t2"] {
         let p = fixture(dir, ENTRY_POINT);
         let (call, n) = (p.call(), p.proof.len());
         assert_eq!(hex(&call[..4]), "e23272e3");

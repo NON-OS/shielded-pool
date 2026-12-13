@@ -21,7 +21,7 @@ impl W {
     pub(super) fn u64(&mut self, x: u64) {
         self.0.extend_from_slice(&x.to_be_bytes());
     }
-    pub(super) fn digests(&mut self, ds: &[[u8; 32]]) {
+    pub(super) fn digests(&mut self, ds: &[crate::merkle::Digest]) {
         ds.iter()
             .for_each(|d| self.0.extend_from_slice(&d[..self.1]));
     }

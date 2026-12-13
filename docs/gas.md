@@ -21,22 +21,18 @@ same test as never committed (each clear of a slot paid earlier read 2,800 low).
 
 ## Paths
 
-The pool verifier is the Yul verifier behind the thin entry (`contracts/verifier`); the Vyper
-verifier beside it is a reference.
+The pool verifier is the T2 Yul verifier behind the thin entry (`contracts/verifier`).
 
 | Path | Execution | Whole transaction | Command |
 |---|---|---|---|
-| verify the pinned 51,626-byte proof, Yul | 1,398,364 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
-| verify the pinned proof, Vyper reference | 2,739,304 | | same |
-| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 1,332,412 | | same |
-| the verifier call the pool forwards, Vyper reference | 2,739,304 | | same |
-| transfer, real proof, two notes inserted, steady state | 1,495,948 | 2,376,876 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| transfer, real proof, two notes inserted, first writes, 56,516 bytes of calldata | 1,538,048 | 2,418,976 | same |
-| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 1,541,603 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
-| gasless withdrawal, `handleOps`, 57,444 bytes of calldata | 1,768,243 | 2,628,275 | `pytest -s contracts/test/test_account_real.py` |
-| `validateUserOp` of that withdrawal, traced, Yul | 1,597,240 of the 5,000,000 bundler cap (31%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
-| `validateUserOp` of that withdrawal, traced, Vyper reference | 3,016,845 of the 5,000,000 bundler cap (60%) | | same |
-| `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 405,124 | | same |
+| verify the pinned 70,116-byte T2 proof, Yul, through the entry | 2,151,796 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
+| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 2,037,209 | | same |
+| transfer, real proof, two notes inserted, steady state | 2,210,760 | 3,379,204 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| transfer, real proof, two notes inserted, first writes, 74,500 bytes of calldata | 2,252,860 | 3,421,304 | same |
+| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 2,269,394 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
+| gasless withdrawal, `handleOps`, 75,524 bytes of calldata | 2,532,036 | 3,680,544 | `pytest -s contracts/test/test_account_real.py` |
+| `validateUserOp` of that withdrawal, traced, Yul | 2,352,980 of the 5,000,000 bundler cap (47%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
+| `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 491,549 | | same |
 | `pay` in ETH, first payment of a fresh pool | 79,282 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | `pay` in ETH, steady state: a fresh queue slot, as every payment writes | 62,182 | | same |
 | the Poseidon2 `commit` inside `pay` | 15,784 | | `pytest -s contracts/test/test_notes.py -k poseidon2` |
@@ -57,18 +53,18 @@ of pending notes.
 ## The pool alone
 
 The execution of the pool without the verifier call (`pytest -s contracts/test/test_gas_real.py`):
-157,231 for a real transfer in steady state, 199,331 with its first writes, and 256,214 for the
+173,981 for a real transfer in steady state, 216,081 with its first writes, and 310,019 for the
 `validateUserOp` of a real withdrawal. With a stand-in verifier (`pytest -s
-contracts/test/test_gas.py -k total`), a transfer that inserts one pending note costs 139,104
-and a withdrawal to an account that holds nothing 173,534. The parts of a transfer:
+contracts/test/test_gas.py -k total`), a transfer that inserts one pending note costs 154,168
+and a withdrawal to an account that holds nothing 188,598. The parts of a transfer:
 
 | Part | Gas |
 |---|---|
 | two nullifier writes | 40,140 |
 | root ring write and count, each slot already non-zero | 8,067 |
-| the 80 public words and their check against the call | 21,732 |
+| the 80 public words and their check against the call | 22,388 |
 | reading and clearing one pending note, and naming it in the event | 5,668 |
-| the verifier call: the shape checks and the forward | 11,433 |
+| the verifier call: the shape checks and the forward | 12,250 |
 | the `Transfer` event, with the 1,506-byte record | 15,196 |
 
 The event carries the record and the queue indices themselves (`docs/contracts.md`, Events): 8 gas
@@ -86,6 +82,6 @@ for the two notes of the real transfer, 19,900 for the real withdrawal.
 The execution of the pool without its verifier is asserted under 1,000,000 gas in
 `test_gas_real.py`. The whole real Yul settle is asserted under `PIN_TRANSFER_GAS`, a regression bound
 just above its measured cost, so any increase fails; it is not a target. `test_gas.py` models the
-whole transaction for a given proof size and verifier cost: about 580,000 gas for an 8 KB proof
-and a 250,000-gas verifier, about 913,000 for 16 KB and 450,000 (random proof bytes move each by a
+whole transaction for a given proof size and verifier cost: about 609,000 gas for an 8 KB proof
+and a 250,000-gas verifier, about 942,000 for 16 KB and 450,000 (random proof bytes move each by a
 few dozen gas from run to run).

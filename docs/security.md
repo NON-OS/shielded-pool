@@ -25,11 +25,13 @@ A transfer settles only if the verifier accepts its proof for the 80 words the p
 
 ## Assumptions, stated exactly
 
-- **Soundness of the proof.** 100.24 summed bits at the T1 parameters (rate `2^-7`, 23
-  queries, 20-bit grinds), proved in Lean with no axioms (`Shield.T1.t1_summed_bits` at
-  NON-OS/STARKs `63d9cbd`, between `2^-100.3` and `2^-100.2`): proven bits only, no conjecture,
-  conditional on the Johnson-radius proximity gaps of BCIKS20 for Reed-Solomon codes and on
-  Keccak as a random oracle for Fiat-Shamir ([formal/soundness/t1.md](../formal/soundness/t1.md)).
+- **Soundness of the proof.** 141.4 summed bits at the T2 parameters (rate `2^-9`, 27
+  queries, 24-bit grinds, 280-bit digests and transcript), proved in Lean with no axioms
+  (`Shield.T2.t2_summed_bits` at NON-OS/STARKs `ab04a9d`, between `2^-141.5` and `2^-141.4`):
+  proven bits only, no conjecture, conditional on the Johnson-radius proximity gaps of BCIKS20
+  for Reed-Solomon codes, on Keccak as a random oracle for Fiat-Shamir, and on the DEEP
+  argument with δ (assumption D, the first item to audit)
+  ([formal/soundness/t2.md](../formal/soundness/t2.md)).
 - **Poseidon2 over Goldilocks**, width 8, is collision resistant at the 2^128 level the tree and
   the commitments use.
 - **X-Wing** (ML-KEM-768 with X25519) keeps the opening of a payment private; ChaCha20-Poly1305

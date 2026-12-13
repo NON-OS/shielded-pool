@@ -22,7 +22,7 @@ pub mod wiped;
 pub mod zk;
 
 pub(crate) use caps::domains_of;
-pub use caps::{FORMAT8, T1};
+pub use caps::{FORMAT8, T1, T2};
 pub use prove::{prove, prove_with, prove_with_progress, Phase, ProveError};
 pub use verify::{verify, verify_with, Refusal};
 
@@ -136,7 +136,7 @@ pub fn periodic_digest<A: Air>(air: &A) -> Digest {
             k.update(&v.value().to_be_bytes());
         }
     }
-    k.finalize()
+    crate::merkle::wide(k.finalize())
 }
 
 /// Powers α^0 .. α^(count-1).

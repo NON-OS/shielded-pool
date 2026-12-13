@@ -2,11 +2,11 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """The pool with the real format 8 transfer verifier (contracts/verifier,
-from NON-OS/STARKs d3997a7) and real proofs.
+from NON-OS/STARKs ab04a9d) and real proofs.
 
-The pinned proof (vectors/t1_pin, NON-OS/STARKs spec/t1) verifies through
-the Yul verifier behind the entry and through the Vyper reference against
-its 80 words, and a changed word is refused by both.
+The pinned proof (vectors/t2_pin, NON-OS/STARKs spec/t2) verifies through
+the Yul verifier behind the entry against its 80 words, and a changed word
+is refused.
 
 A full settlement (vectors/settle, built and proved by the wallet core): an
 ETH transfer for a pool at a fixed address on chain 1 that spends two notes
@@ -38,7 +38,7 @@ import verifiers
 from test_gas import tx_gas
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PIN, FIX, WITHDRAW, SELF = (os.path.join(HERE, "vectors", n) for n in ("t1_pin", "settle", "withdraw", "self_insert"))
+PIN, FIX, WITHDRAW, SELF = (os.path.join(HERE, "vectors", n) for n in ("t2_pin", "settle", "withdraw", "self_insert"))
 # The gas the pool forwards to the verifier (contracts/src/check.vy).
 VERIFY_GAS = int(re.search(r"VERIFY_GAS: constant\(uint256\) = (\d+)",
                            open(os.path.join(K.SRC, "check.vy")).read()).group(1))
@@ -103,12 +103,12 @@ def world():
     return fx, proof, pool, v
 
 
-@pytest.mark.parametrize("make", [verifiers.yul, verifiers.vyper], ids=["yul", "vyper"])
+@pytest.mark.parametrize("make", [verifiers.yul], ids=["yul"])
 def test_the_pinned_proof_verifies_and_a_changed_word_does_not(make):
     words, proof = pinned()
     v = make()
     assert v.verify(proof, words)
-    print(f"\nT1 verify ({make.__name__}), {len(proof):,}-byte proof: E {v._computation.get_gas_used():,}")
+    print(f"\nT2 verify ({make.__name__}), {len(proof):,}-byte proof: E {v._computation.get_gas_used():,}")
     # The call the pool makes: the verifier itself, the calldata as is, VERIFY_GAS.
     at = v.VERIFIER() if make is verifiers.yul else v.address
     c = boa.env.raw_call(at, data=K.call(proof, words), gas=VERIFY_GAS)

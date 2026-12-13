@@ -34,6 +34,20 @@ pub const T1: Params = Params {
     zk_margin: 7,
 };
 
+/// The T2 transfer set, under Keccak35 (35-byte digests and transcript):
+/// rate 2^-9, 27 queries, every grind 24 bits, a final layer of degree below
+/// 256, 2q + 7 random trace rows; 141.4 summed bits (`lean/Shield/T2.lean`).
+pub const T2: Params = Params {
+    log_blowup: 9,
+    queries: 27,
+    query_grind: 24,
+    commit_grind: 24,
+    deep_grind: 24,
+    final_log: 8,
+    log_arity: 1,
+    zk_margin: 7,
+};
+
 /// The largest trace: 2^19 rows.
 pub const MAX_LOG_ROWS: u32 = 19;
 /// The largest commitment and FRI domain: 2^22 points.

@@ -3,10 +3,9 @@
 # Copyright (C) 2026 NONOS Contributors
 """The gate for the pool as an ERC-4337 account: a real withdrawal, built
 and proved by the wallet core (vectors/withdraw), settled through the
-mainnet code of the EntryPoint v0.7 and the T1 verifier of the pool (the Yul verifier
+mainnet code of the EntryPoint v0.7 and the T2 verifier of the pool (the Yul verifier
 behind its entry), with every opcode of its validation traced against
-ERC-7562 at the verification gas limit the relay of the proof was sized for, and
-the same with the Vyper reference verifier. The opcode scan
+ERC-7562 at the verification gas limit the relay of the proof was sized for. The opcode scan
 (test_erc7562.py) is the first layer; this is the exact path."""
 
 import os
@@ -30,10 +29,12 @@ FIX = os.path.join(HERE, "vectors", "withdraw")
 # max_verification_gas. The gate fails if validation needs more, whichever
 # verifier the pool is built with.
 BUNDLER_CAP = 5_000_000
-VGL, CGL, PVG, FEE = BUNDLER_CAP, 100_000, 2_500_000, 8 * 10**9
+# The limits of the real withdrawal (test_account_real.py), within the cap.
+VGL, CGL, PVG, FEE = 4_400_000, 100_000, 3_300_000, 8 * 10**9
+assert VGL <= BUNDLER_CAP
 
 
-@pytest.fixture(scope="module", params=[verifiers.yul, verifiers.vyper], ids=["yul", "vyper"])
+@pytest.fixture(scope="module", params=[verifiers.yul], ids=["yul"])
 def world(request):
     fx, proof = load_fixture(FIX)
     boa.env.evm.patch.chain_id = fx["chain_id"]

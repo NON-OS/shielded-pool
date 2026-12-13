@@ -6,8 +6,8 @@
 local fork. Nothing is sent to any real network.
 
 It spawns anvil forking mainnet at its latest block (the EntryPoint v0.7 is
-there), places the Poseidon2 runtime at a fixed address, deploys the T1
-verifier of the pool (the 14 Yul parts and the Yul verifier from their solc creation
+there), places the Poseidon2 runtime at a fixed address, deploys the T2
+verifier of the pool (the 16 Yul parts and the Yul verifier from their solc creation
 code, behind the entry that pins them) and the pool at the fixture address
 (contracts/test/vectors/withdraw), and starts the bundler against that
 local node with anvil's development keys. It then submits the fixture's

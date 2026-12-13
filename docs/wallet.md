@@ -60,7 +60,7 @@ owns one of the notes it inserts, among at most four ([protocol.md](protocol.md)
 
 ## Proving
 
-`core/src/transfer` plans a transfer, builds the witness and proves it at the T1 set with
+`core/src/transfer` plans a transfer, builds the witness and proves it at the T2 set with
 `stark8`, then verifies its own proof before returning the record and the proof. Progress is
 reported per stage through a callback, and `spawn` proves on its own thread, so a user interface
 never waits on it.

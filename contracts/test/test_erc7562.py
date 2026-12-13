@@ -2,9 +2,8 @@
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
 """ERC-7562 opcode rules over every contract a validateUserOp of the pool
-would run: the pool, the entry, the Yul verifier and its 14 parts (solc
-0.8.28 runtime code, deployed from t1_yul.json), and the Vyper reference
-verifier and its parts.
+would run: the pool, the entry, the Yul verifier and its 16 distinct parts (solc
+0.8.28 runtime code, deployed from t2_yul.json).
 
 The public bundler mempool drops a UserOperation whose validation uses an
 environment opcode (ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER,
@@ -44,11 +43,10 @@ STORAGE = {0x54: "SLOAD", 0x55: "SSTORE", 0x5C: "TLOAD", 0x5D: "TSTORE"}
 
 
 def contracts():
-    parts = [p for p in sorted(glob.glob(os.path.join(K.ROOT, "verifier", "vyper", "*.vy"))) if "@external" in open(p).read()]
-    return [os.path.join(K.SRC, "ShieldedPool.vy"), verifiers.ENTRY] + parts
+    return [os.path.join(K.SRC, "ShieldedPool.vy"), verifiers.ENTRY]
 
 
-YUL = sorted(set(verifiers.yul_build()["order"])) + ["T1VerifierYul"]
+YUL = sorted(set(verifiers.yul_build()["order"])) + ["T2VerifierYul"]
 
 
 HALT = {0x00, 0xF3, 0xFD, 0xFE}
@@ -113,7 +111,7 @@ def test_the_yul_scan_sees_every_executed_instruction(yul):
     parts, v = verifiers.yul_parts()
     entry = load_path(verifiers.ENTRY, v, parts)
     names = {a.lower(): n for n, a in zip(verifiers.yul_build()["order"], parts)}
-    names[v.lower()] = "T1VerifierYul"
+    names[v.lower()] = "T2VerifierYul"
     ran = {n: set() for n in YUL}
     cls = boa.env.evm.vm.state.computation_class
     original = cls.opcodes
@@ -140,4 +138,4 @@ def test_the_yul_scan_sees_every_executed_instruction(yul):
 
 
 def test_every_part_is_scanned():
-    assert len(contracts()) == 20 and len(YUL) == 15
+    assert len(contracts()) == 2 and len(YUL) == 17

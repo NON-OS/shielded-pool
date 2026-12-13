@@ -15,7 +15,7 @@ NOX_FORK_RPC=<mainnet rpc> python3 contracts/devnet/run.py
 
 One command, from a clean clone with the pinned Vyper, the test tools, cargo and anvil (Foundry
 1.10.1). It builds the wallet driver (`core/examples/devnet`), starts anvil on 127.0.0.1 with the
-Osaka rules, and sends the 18 transactions of the deployment plan below: the creation code, the
+Osaka rules, and sends the 21 transactions of the deployment plan below: the creation code, the
 constructor arguments and the order mainnet gets. It checks every deployed code against the plan
 and the pinned proof through the deployed verifier, stakes, and then runs, each as a real
 transaction with a real proof from the wallet core:
@@ -61,8 +61,8 @@ python3 contracts/script/plan.py CONFIG.json > PLAN.json
 ```
 
 `CONFIG.json` is `{"chain_id": 1, "deployer": "0x...", "nonce": 7}`.
-The plan holds 18 unsigned transactions at consecutive nonces: the 14 Yul verifier parts, the
-Yul verifier holding their predicted addresses, the thin entry that pins them, the Poseidon2
+The plan holds 20 unsigned transactions at consecutive nonces: the 16 Yul verifier parts, the
+Yul verifier holding their 17 predicted addresses, the thin entry that pins them, the Poseidon2
 runtime, and the pool pinning the code hashes of the entry, the Poseidon2 and the EntryPoint. It
 predicts every address and every runtime code, dry-runs every transaction on a local EVM, checks
 that the planned entry verifies the pinned proof, and compares each deployed code with the plan.

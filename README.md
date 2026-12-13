@@ -14,9 +14,10 @@ A transfer settles only if its proof verifies against the 80 public words the po
 itself: the spent notes are in the tree, each nullifier is new, the values balance in one asset,
 and the new tree root is the old one with the subtree of this transfer inserted. The proof is a
 format 8 STARK over Goldilocks with Keccak commitments, no trusted setup and no pairing, at rate
-2^-7 with 23 queries: 100.24 summed bits, between 2^-100.3 and 2^-100.2, a sum Lean decides; the
-bound rests on the Johnson-radius proximity gaps and on Keccak as a random oracle
-([formal/soundness/t1.md](formal/soundness/t1.md)). Over
+2^-9 with 27 queries and 280-bit digests: 141.4 summed bits, between 2^-141.5 and 2^-141.4, a sum
+Lean decides; the bound rests on the Johnson-radius proximity gaps, on Keccak as a random oracle,
+and on the DEEP argument named as the first item to audit
+([formal/soundness/t2.md](formal/soundness/t2.md)). Over
 every reachable pool state, Lean proves that money is conserved per asset and no nullifier is
 spent twice ([formal/](formal/)); a paid note enters the tree once, when any transfer names its
 queue index, so no backlog of other payments delays it ([docs/security.md](docs/security.md)).
@@ -27,17 +28,17 @@ pinned by code hash.
 
 | Path, gas on Osaka (mainnet) | Steady state | First writes | Command |
 |---|---|---|---|
-| transfer, whole transaction | 2,376,876 | 2,418,976 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| the execution of the pool per transfer, verifier excluded | 157,231 | 199,331 | same |
-| gasless withdrawal, whole `handleOps` | | 2,628,275 | `pytest -s contracts/test/test_account_real.py` |
+| transfer, whole transaction | 3,379,204 | 3,421,304 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| the execution of the pool per transfer, verifier excluded | 173,981 | 216,081 | same |
+| gasless withdrawal, whole `handleOps` | | 3,680,544 | `pytest -s contracts/test/test_account_real.py` |
 | `pay` in ETH, execution | 62,182 | 79,282 | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
-| proving one transfer, 4 threads, median and p99 (4-vCPU Xeon, 2.1 GHz, AVX-512) | 0.53 s, 0.65 s | | `cargo run --release --example prove_bench -- 20` |
+| proving one T2 transfer and verifying it, 4 threads, median and p99 (4-vCPU Xeon, 2.1 GHz, AVX-512; peak RSS 848 MiB) | 2.78 s, 4.46 s | | `cargo run --release --example prove_bench -- 20` |
 
 The steady state is a transfer on a pool in use: its root ring slot already written and its
 payee an existing account; a `pay` in steady state is any after the first of the pool. The
 first writes column is the real fixture as it is, each of those written for the first time.
-Nearly all of a transfer is the verifier and the calldata of its proof, 52,551 bytes for the
-real settlement ([docs/gas.md](docs/gas.md)).
+Nearly all of a transfer is the verifier and the calldata of its proof, 70,011 bytes for the
+real settlement (74,500 bytes of calldata) ([docs/gas.md](docs/gas.md)).
 
 ## Build, test, reproduce
 

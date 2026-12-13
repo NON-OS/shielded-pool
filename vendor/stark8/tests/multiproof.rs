@@ -44,7 +44,7 @@ fn random_sets_open_and_tampering_is_refused() {
                 assert!(!verify(&t.root(), &claims, &p[..p.len() - 1], d, node));
             }
             let mut extra = p.clone();
-            extra.push([0; 32]);
+            extra.push([0; 35]);
             assert!(!verify(&t.root(), &claims, &extra, d, node));
             let beyond = [(1usize << d, leaves[0])];
             assert!(!verify(&t.root(), &beyond, &p, d, node));
@@ -95,7 +95,7 @@ fn compress_and_expand_invert_each_other() {
                 assert_eq!(expand(&claims, &short, d, node), None);
             }
             let mut long = m.clone();
-            long.push([7; 32]);
+            long.push([7; 35]);
             assert_eq!(expand(&claims, &long, d, node), None);
         }
     }

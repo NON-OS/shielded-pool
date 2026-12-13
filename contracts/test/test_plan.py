@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NONOS Operating System
 # Copyright (C) 2026 NONOS Contributors
-"""contracts/script/plan.py, on the local EVM only: the 18
-deployments (the 14 Yul parts, the Yul verifier, the entry, the Poseidon2,
+"""contracts/script/plan.py, on the local EVM only: the 20
+deployments (the 16 Yul parts, the Yul verifier, the entry, the Poseidon2,
 the pool) land at the predicted addresses with the planned code, the entry
 holds the planned Yul verifier, the pool pins the entry and the Poseidon2
 and names no fee receiver, the planned Poseidon2 hashes as
@@ -39,8 +39,8 @@ def planned():
 def test_the_plan_deploys_what_it_predicts(planned):
     cfg, p = planned
     txs = p["transactions"]
-    assert len(txs) == 18 and [t["nonce"] for t in txs] == list(range(3, 21))
-    assert [t["name"] for t in txs][-4:] == ["T1VerifierYul", "entry", "Poseidon2", "ShieldedPool"]
+    assert len(txs) == 20 and [t["nonce"] for t in txs] == list(range(3, 23))
+    assert [t["name"] for t in txs][-4:] == ["T2VerifierYul", "entry", "Poseidon2", "ShieldedPool"]
     assert all(t["to"] is None and t["value"] == 0 for t in txs)
     assert p["entry_point"] == K.ENTRY_POINT and p["after"][0]["name"] == "stake"
     with boa.env.anchor():
@@ -51,11 +51,11 @@ def test_the_plan_deploys_what_it_predicts(planned):
             assert not c.is_error and str(addr).lower() == p["contracts"][tx["name"]]["address"].lower()
         assert plan.self_check(p, boa.env.get_code)
         pool = boa.load_partial(os.path.join(K.SRC, "ShieldedPool.vy")).at(p["pool"])
-        assert pool.VERIFIER() == p["verifier"] == p["contracts"]["T1VerifierYul"]["address"]
+        assert pool.VERIFIER() == p["verifier"] == p["contracts"]["T2VerifierYul"]["address"]
         assert pool.POSEIDON() == p["poseidon"]
         entry = boa.load_partial(os.path.join(K.ROOT, "verifier", "entry.vy")).at(p["entry"])
         assert entry.VERIFIER() == p["verifier"]
-        assert len(set(p["yul_parts"])) == 14
+        assert len(set(p["yul_parts"])) == 16
         from test_verifier import pinned
         assert entry.verify(*reversed(pinned()))
         assert keccak(boa.env.get_code(p["poseidon"])) == K.POSEIDON_CODEHASH
@@ -64,23 +64,23 @@ def test_the_plan_deploys_what_it_predicts(planned):
         pool.pay(K.EMPTY, 3, t, b"\0" * 1186, value=K.base(3))
         assert pool.queued(0) == K.word(K.commit(t, 3, bytes(20)))
         assert pool.EMPTY_ROOT() == K.EMPTY_ROOT and pool.count() == 0
-        part = p["contracts"]["T1Fri"]["address"]
+        part = p["contracts"]["T2Fri"]["address"]
         boa.env.set_code(part, boa.env.get_code(part) + b"\0")
         assert not plan.self_check(p, boa.env.get_code)
 
 
 def test_the_creation_code_is_the_committed_code(planned):
-    """contracts/deploy/hashes.json: the 18 creation codes this tree builds,
+    """contracts/deploy/hashes.json: the 20 creation codes this tree builds,
     and those of the plan, are the committed ones; a changed byte is seen."""
     sys.path.insert(0, os.path.join(HERE, "..", "deploy"))
     import hashes
     _, p = planned
     assert hashes.differences(p) == []
-    assert len(hashes.committed()["creation"]) == 18
+    assert len(hashes.committed()["creation"]) == 20
     assert hashes.committed()["vyper_settings"] == plan.VYPER_SETTINGS == ["--evm-version", "prague", "-O", "gas"]
-    tx = dict(p["transactions"][17])
+    tx = dict(p["transactions"][19])
     tx["data"] = tx["data"][:200] + ("0" if tx["data"][200] != "0" else "1") + tx["data"][201:]
-    bad = hashes.differences({"transactions": p["transactions"][:17] + [tx]})
+    bad = hashes.differences({"transactions": p["transactions"][:19] + [tx]})
     assert bad == ["ShieldedPool: the planned creation code is not the committed code"]
 
 

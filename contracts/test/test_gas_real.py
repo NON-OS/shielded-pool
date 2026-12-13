@@ -3,8 +3,7 @@
 # Copyright (C) 2026 NONOS Contributors
 """The gas of a transfer with real proofs. A settle (vectors/settle) and a
 withdrawal by handleOps (vectors/withdraw) are measured with the pool
-verifier, the Yul verifier behind its entry, and with the Vyper reference
-beside it: the settle and validateUserOp execution, the own execution of the
+verifier, the Yul verifier behind its entry: the settle and validateUserOp execution, the own execution of the
 pool without the verifier call, held to TRANSFER_CAP, and the whole
 transaction. The whole Yul settle is held to PIN_TRANSFER_GAS, a regression
 bound just above its measured cost, not a target. The real settle is also
@@ -26,7 +25,7 @@ from test_gas import tx_gas
 
 TRANSFER_CAP = 1_000_000
 # A regression bound just above the measured whole real Yul settle, not a target.
-PIN_TRANSFER_GAS = 2_552_000
+PIN_TRANSFER_GAS = 3_450_000
 
 
 def tree(c):
@@ -96,9 +95,9 @@ def real(make, steady=False):
 
 def test_the_pools_own_execution_is_within_the_transfer_cap():
     """The own execution of the pool, the verifier call excluded, within
-    TRANSFER_CAP for both verifiers; the whole Yul settle within the
+    TRANSFER_CAP; the whole Yul settle within the
     regression bound PIN_TRANSFER_GAS."""
-    got = {"Yul": real(verifiers.yul), "Vyper": real(verifiers.vyper)}
+    got = {"Yul": real(verifiers.yul)}
     print()
     for name, m in got.items():
         for (tx, call), (e, mine, total) in m.items():

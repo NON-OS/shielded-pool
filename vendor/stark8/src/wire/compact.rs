@@ -36,7 +36,7 @@ fn trees(pos: &[usize], s: &Shape) -> Vec<(Vec<usize>, u32)> {
 }
 
 /// Per tree, query k's salt, its leaf's values as base elements, its path.
-fn parts(p: &Proof, t: usize, k: usize) -> ([Fp; 2], Vec<Fp>, &Vec<[u8; 32]>) {
+fn parts(p: &Proof, t: usize, k: usize) -> ([Fp; 2], Vec<Fp>, &Vec<crate::merkle::Digest>) {
     match t {
         0 | 1 => {
             let r = if t == 0 {

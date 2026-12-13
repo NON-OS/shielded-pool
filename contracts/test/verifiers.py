@@ -3,11 +3,11 @@
 # Copyright (C) 2026 NONOS Contributors
 """The two transfer verifiers, deployed on the local EVM.
 
-`yul()` is the pool verifier: the 14 Yul parts and the verifier from
-contracts/verifier/yul/t1_yul.json (solc 0.8.28 creation code, rebuilt by
+`yul()` is the pool verifier: the 16 distinct Yul parts and the verifier from
+contracts/verifier/yul/t2_yul.json (solc 0.8.28 creation code, rebuilt by
 its build.py), behind contracts/verifier/entry.vy, which refuses any part or
-verifier whose code is not the output of that build. `vyper()` is the reference set in
-contracts/verifier/vyper. Both answer verify(bytes, uint256[80])."""
+verifier whose code is not the output of that build. It answers
+verify(bytes, uint256[80])."""
 
 import json
 import os
@@ -18,12 +18,8 @@ from conftest import load_path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "verifier")
-VYPER = os.path.join(ROOT, "vyper")
-YUL = os.path.join(ROOT, "yul", "t1_yul.json")
+YUL = os.path.join(ROOT, "yul", "t2_yul.json")
 ENTRY = os.path.join(ROOT, "entry.vy")
-VYPER_PARTS = ["t1_replay", "t1_merkle", "t1_rows", "t1_deep", "t1_fri", "t1_last", "periodic_at", "p2_lane0",
-               "p2_lane1", "transitions", "rules_part1", "rules_part2", "rules_part3", "rules_part4",
-               "divisors_inv1", "divisors_inv2", "divisors"]
 
 
 def yul_build():
@@ -51,11 +47,11 @@ def yul():
 
 
 def yul_runtimes():
-    """The deployed runtime code of each Yul contract, by contract name: the 14
-    distinct parts and T1VerifierYul."""
+    """The deployed runtime code of each Yul contract, by contract name: the 16
+    distinct parts and T2VerifierYul."""
     parts, v = yul_parts()
     out = {n: boa.env.get_code(a) for n, a in zip(yul_build()["order"], parts)}
-    out["T1VerifierYul"] = boa.env.get_code(v)
+    out["T2VerifierYul"] = boa.env.get_code(v)
     return out
 
 
@@ -81,8 +77,3 @@ def instructions(code):
     assert pc == len(body) and out[-1][1] == 0xFE, "the walk does not end at the metadata"
     return out
 
-
-def vyper():
-    """The reference verifier in Vyper."""
-    parts = [load_path(os.path.join(VYPER, f"{n}.vy")).address for n in VYPER_PARTS]
-    return load_path(os.path.join(VYPER, "t1_verifier.vy"), parts)

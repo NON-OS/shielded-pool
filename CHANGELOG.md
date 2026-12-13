@@ -5,6 +5,22 @@ figures come from.
 
 ## 2026-12-13
 
+- **The pool proves and verifies at T2: 141.4 proven bits.** The wallet core proves at
+  `stark8::stark::T2` with Keccak35 (rate 2^-9, 27 queries, every grind 24 bits, 280-bit digests
+  and transcript), vendored from NON-OS/STARKs `ab04a9d` and checked file by file against its
+  `git archive`. The verifier is the T2 Yul verifier and its 16 parts behind the T2 entry; the
+  six pinned settlements are proved again at T2 (`spec/vectors/*_t2`), and the proof bound is
+  100,000 bytes. A withdrawal asks 4,400,000 verification, 100,000 call and 3,300,000
+  pre-verification gas: its 75,524 bytes of calldata need about 3.0 million at the EIP-7623
+  floor. The T1 Vyper reference is removed: it cannot read a T2 proof. `ci/starks_pin.py` holds
+  the verifier to a checkout of `ab04a9d` and runs in CI. Soundness: `formal/soundness/t2.md`.
+  The T2 verifier at `ab04a9d` reads no GAS opcode, so `validateUserOp` keeps the ERC-7562
+  rules (`test_erc7562.py`). Measured on a local EVM (`test_gas_real.py`,
+  `test_account_real.py`, `test_erc7562_trace.py`): a real transfer 3,421,304 gas with its
+  first writes and 3,379,204 in steady state; a gasless withdrawal 3,680,544 for the whole
+  `handleOps`, its `validateUserOp` 2,352,980 of the 5,000,000 bundler cap. The deployment is 21
+  transactions and 63,118,451 gas, rehearsed on anvil on 127.0.0.1 (`contracts/deploy/gas.json`).
+
 - **A first use with a token, and a node that caps the log range.** `first_use.py --asset NOX`
   (or a token address) deposits with an `approve` of exactly the amount and a `pay`, inserts
   by a `settle`, and withdraws by a `settle` the account sends: an operation pays its relay in

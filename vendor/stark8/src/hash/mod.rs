@@ -10,8 +10,10 @@
 
 mod keccak;
 mod poseidon2;
+pub mod wide;
 
 pub use keccak::{Keccak, Keccak25};
+pub use wide::Keccak35;
 pub use poseidon2::{Poseidon2, Poseidon2Challenger};
 
 use crate::fp::Fp;

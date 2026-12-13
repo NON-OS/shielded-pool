@@ -23,7 +23,7 @@ use alloc::vec::Vec;
 pub struct Poseidon2;
 
 pub fn to_digest(x: &[Fp; RATE]) -> Digest {
-    let mut d = [0u8; 32];
+    let mut d = [0u8; 35];
     for (i, v) in x.iter().enumerate() {
         d[8 * i..8 * i + 8].copy_from_slice(&v.value().to_be_bytes());
     }

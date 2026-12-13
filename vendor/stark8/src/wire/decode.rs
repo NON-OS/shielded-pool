@@ -37,14 +37,14 @@ impl R<'_> {
     pub(super) fn fp3s(&mut self, n: usize) -> Option<Vec<Fp3>> {
         (0..n).map(|_| self.fp3()).collect()
     }
-    pub(super) fn digests(&mut self, n: usize) -> Option<Vec<[u8; 32]>> {
+    pub(super) fn digests(&mut self, n: usize) -> Option<Vec<crate::merkle::Digest>> {
         // A digest shorter than 32 bytes is its hash's truncation: the rest
         // is zero by construction, so it is restored as zero.
         (0..n)
             .map(|_| {
                 let (h, t) = self.0.split_at_checked(self.1)?;
                 self.0 = t;
-                let mut d = [0u8; 32];
+                let mut d = [0u8; 35];
                 d[..h.len()].copy_from_slice(h);
                 Some(d)
             })
@@ -100,7 +100,7 @@ pub(super) fn head(r: &mut R, s: &Shape, version: u8) -> Option<Proof> {
     if r.take::<4>()? != MAGIC || r.take::<1>()?[0] != version {
         return None;
     }
-    let [trace_root, comp_root] = <[[u8; 32]; 2]>::try_from(r.digests(2)?).ok()?;
+    let [trace_root, comp_root] = <[crate::merkle::Digest; 2]>::try_from(r.digests(2)?).ok()?;
     let (trace_z, trace_gz, comp_z) = (r.fp3s(s.width)?, r.fp3s(s.width)?, r.fp3s(s.chunks)?);
     let deep_nonce = r.u64()?;
     let roots = r.digests(s.folds)?;

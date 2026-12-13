@@ -33,6 +33,7 @@ pub mod poseidon2;
 pub mod simd;
 pub mod stark;
 pub mod transcript;
+pub mod transcript_wide;
 pub mod wire;
 
 pub use fp::Fp;

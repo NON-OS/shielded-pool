@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The six pinned T1 settlements the real pool accepts, built with the core:
+//! The six pinned T2 settlements the real pool accepts, built with the core:
 //! the tree and its paths, the record, the 80 public words, the proof under
 //! fixed entropy, and the `settle.json` the pool tests read.
 //! `examples/fixtures.rs` writes them; `tests/fixtures.rs` holds `spec/vectors`
