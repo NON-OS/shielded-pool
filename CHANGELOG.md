@@ -3,6 +3,23 @@
 The pool, its verifier and the wallet core. Git holds the detail; each line names the commit its
 figures come from.
 
+## 2026-12-13
+
+- **A first use with a token, and a node that caps the log range.** `first_use.py --asset NOX`
+  (or a token address) deposits with an `approve` of exactly the amount and a `pay`, inserts
+  by a `settle`, and withdraws by a `settle` the account sends: an operation pays its relay in
+  ETH, which a token note cannot. After each step it reads the chain: the allowance, the
+  commitment queued, the balance of the pool grown by exactly the amount, the count, and the
+  recipient paid to the base unit. `--log-blocks N` reads the logs in pages of at most N
+  blocks (`Sync` in `devnet/wallets.py`), for a node that refuses a wider range. On an anvil
+  fork of mainnet with the deployed pool and the live NOX token: approve 51,068 gas, pay
+  176,556, insert 2,377,921, withdrawal 2,416,647, FIRST USE DONE.
+- **A private payment in the first use.** `first_use.py --send UNITS` pays UNITS from the first
+  wallet to a second fresh wallet inside the pool, then each withdraws by a `settle`. The
+  payment is checked from its log: one `Transfer` whose record moves nothing in or out and
+  names no counterparty. On the same fork, with NOX: the payment 2,378,838 gas, the two
+  withdrawals 2,408,820 and 2,393,727, both wallets empty at the end.
+
 ## 2026-12-11
 
 - **The pool takes no fee.** It took 0.3% of every deposit and withdrawal for a receiver fixed

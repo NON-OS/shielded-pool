@@ -64,16 +64,23 @@ class DriverError(Exception):
 class Sync:
     """The pool history, read from the node into the driver."""
 
-    def __init__(self, chain, pool, entry_point, driver, start):
+    def __init__(self, chain, pool, entry_point, driver, start, page=None):
         self.chain, self.pool, self.ep, self.driver, self.next = chain, pool, entry_point, driver, start
         self.paid, self.settled = 0, 0
+        # The most blocks one eth_getLogs asks for: None asks for every block
+        # to the head at once; a node that caps the range needs its cap here.
+        self.page = page
 
     def pull(self):
         """Hands the driver every log of the pool since the last pull."""
         head = int(self.chain.rpc("eth_blockNumber"), 16)
         if head < self.next:
             return
-        logs = self.chain.rpc("eth_getLogs", {"address": self.pool, "fromBlock": hex(self.next), "toBlock": hex(head)})
+        logs, start = [], self.next
+        while start <= head:
+            end = head if self.page is None else min(head, start + self.page - 1)
+            logs += self.chain.rpc("eth_getLogs", {"address": self.pool, "fromBlock": hex(start), "toBlock": hex(end)})
+            start = end + 1
         for log in sorted(logs, key=lambda x: (int(x["blockNumber"], 16), int(x["logIndex"], 16))):
             topic, body = bytes.fromhex(log["topics"][0][2:]), bytes.fromhex(log["data"][2:])
             index = int(log["topics"][1], 16) if len(log["topics"]) > 1 else None

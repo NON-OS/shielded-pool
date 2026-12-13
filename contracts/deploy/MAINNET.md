@@ -198,6 +198,55 @@ choose a cap near twice the base fee, not a generous one. The secret of the wall
 `deployment.json.first_use_wallet` until the run is finished; if the run stops, the same
 command finishes it.
 
+### First use with a token
+
+The same command with `--asset NOX` (or the 0x address of another token) and `--units` in units
+of the pool for that token: for NOX one unit is 10^9 base units, 0.000000001 NOX, so
+`--units 1000000000` is 1 NOX. It reads the unit from `unit_of(token)`, or from the decimals of
+the token before the pool first holds it, checks that the account holds the amount, and sends
+four transactions:
+
+| Transaction | Gas, measured on a local fork of mainnet | What is checked after |
+|---|---|---|
+| `approve`: the pool may take exactly the amount | 51,068 | the allowance is the amount |
+| `pay`: the deposit, no proof, no wei | 176,556, the first NOX deposit of the pool, which stores its unit | the pool queued the commitment the wallet computed, and its balance of the token grew by exactly the amount |
+| `settle`: the payment moves from the queue into the tree | 2,377,921 | the count moved by one |
+| `settle`: the withdrawal, sent by the account itself | 2,416,647 | the recipient received the whole amount, to the base unit; the wallet holds nothing; its root is the root of the pool |
+
+The relay of an operation is always ETH, which a note of a token cannot pay, so a token
+withdrawal here is a `settle` the account sends and pays the gas of, with no relay. A token
+that delivers less than it was sent is refused by the pool (`received` in `intake.vy`); NOX
+taxes only transfers to or from a pair, and the pool is not one.
+
+### A private payment
+
+With `--send UNITS` the first use also pays privately: after the insert, the first wallet pays
+UNITS to a second fresh wallet inside the pool, with its change back to itself; the second
+wallet withdraws what it received to `--send-to` (default the account) and the first withdraws
+its change to `--to`. Every transaction comes from the account, and every withdrawal is a
+`settle`. For NOX, `--units 1000000000 --send 400000000` pays 0.4 NOX of 1 NOX privately:
+
+| Transaction | Gas, measured on a local fork of mainnet | What is checked after |
+|---|---|---|
+| `approve`, `pay`, `settle` (insert) | 51,068; 176,532; 2,391,172 | as above |
+| `settle`: the private payment | 2,378,838 | the pool emitted one `Transfer` log, and its record moves nothing in or out and names no counterparty |
+| `settle`: the second wallet withdraws 0.4 NOX | 2,408,820 | the recipient received it to the base unit |
+| `settle`: the first wallet withdraws its 0.6 NOX change | 2,393,727 | the recipient received it to the base unit; both wallets hold nothing |
+
+What an outsider sees of the private payment is one `Transfer(index, record, idx)` log: two
+nullifiers, three commitments and the sealed notes, the asset, an amount in and an amount out of
+zero and no counterparty. Who paid whom and how much is not on chain. The asset is, and so is
+the account that sent the transaction. A payment hides among the other users of the pool: while
+one account is the only user, its deposit and its withdrawals are easy to link, however private
+the payment between them.
+
+`--log-blocks N` reads the logs of the pool in pages of at most N blocks, for a node that caps
+`eth_getLogs` (one that allows 10 blocks needs `--log-blocks 10`). The figures above are from
+`first_use.py --asset NOX --units 1000000000 --log-blocks 10` against an anvil fork of mainnet
+at block 26,620,662 (the private payment: with `--send 400000000`, at block 26,620,782), on a
+4-core x86_64 host. The gas of a `settle` moves by a few thousand from run to run, with the
+length of its proof.
+
 ## If it stops
 
 `deploy.py` exits nonzero with `STOPPED:` and the reason. Nothing is lost: run the same command
