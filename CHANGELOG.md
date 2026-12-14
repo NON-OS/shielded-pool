@@ -19,13 +19,17 @@ figures come from.
 - **STARKs `875988c`.** DEEP draws a second coefficient for each column at gz, so the T2 bound
   needs no assumption beyond BCIKS20 Theorem 1.6; the wide Merkle part refuses a salt at or
   above p; the AIR refuses two equal nullifiers. The six settlements are proved again.
+- `settle` pays relay and tip only to its caller. A gasless withdrawal copied out of the
+  mempool into `settle` named as payee the gas word of the operation, an address no one
+  holds, and sent its whole relay there (`test_op_copy.py`). A proof tied to the count can be
+  made stale by one transfer a block; the cost and the way out are in docs/security.md.
 - `Phrase::text` writes into one buffer sized once, so no copy of the words is left in freed
   memory. `serde_json` 1.0.157 clears three advisories; `cargo deny` runs in CI.
 - Measured on a local EVM and held to anvil (`test_gas_real.py`, `test_account_real.py`,
-  `anvil_gas.py`): a real transfer 3,557,215 gas with its first writes and 3,515,115 in
-  steady state; a gasless withdrawal 3,826,613 for the whole `handleOps`, its
+  `anvil_gas.py`): a real transfer 3,529,811 gas with its first writes and 3,512,711 in
+  steady state; a gasless withdrawal 3,826,636 for the whole `handleOps`, its
   `validateUserOp` 2,501,506 of the 5,000,000 bundler cap. The deployment is 21 transactions
-  and 63,774,752 gas, rehearsed on anvil on 127.0.0.1. The pool at
+  and 63,942,611 gas, rehearsed on anvil on 127.0.0.1. The pool at
   `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` runs the code before these changes.
 
 ## 2026-12-13

@@ -26,15 +26,17 @@ Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first n
 
 ## Decide before starting
 
-- **The deployer.** An account used for this deployment, with no pending transaction. It holds
-  no power after: the pool does not know it.
+- **The deployer.** An account used for this deployment, with no pending transaction and no
+  code: an account with an EIP-7702 delegation can have its nonce moved by anyone, who then
+  takes a planned address, so `deploy.py` refuses it. It holds no power after: the pool does
+  not know it.
 - **The stake.** `stake()` locks 1 ETH for the pool at the EntryPoint for good. The pool works
   the same without it. It only matters to public bundlers, whose mempool rules (ERC-7562) let
   an unstaked sender keep fewer operations pending at once; every gasless withdrawal has the
   pool as its sender. Any account can send it later. `--no-stake` leaves it out of the run and
   out of `--verify`. The mainnet deployment of [docs/mainnet.md](../../docs/mainnet.md) has none.
 - **The fee cap**, `--max-fee-gwei`: the most a unit of gas may cost. The deployment is
-  63,716,696 gas without the stake and 63,774,752 with it (below), so a cap of 1 gwei bounds
+  63,884,555 gas without the stake and 63,942,611 with it (below), so a cap of 1 gwei bounds
   the gas at 0.0638 ETH and a cap of 0.2 gwei at 0.0128 ETH. What is paid is the base fee of each block and the priority fee, never more
   than the cap. The priority fee is the one the node suggests unless `--priority-gwei` names
   it; the script prints the base fee, the priority fee and the cost at that price before the
@@ -125,7 +127,8 @@ The script, in order:
 8. sends the 20 deployments one at a time. Before each it asks the node for a gas estimate
    and stops if it is more than 5% from the measured figure. After each it compares the code
    at the planned address with the plan, byte for byte, and writes `deployment.json`;
-9. unless `--no-stake`, sends `stake()` with 1 ETH (any account may send it later, once);
+9. unless `--no-stake`, sends `stake()` with 1 ETH, only while the stake is below 1 ETH: any
+   account may add to it, and a re-run never sends it twice;
 10. checks the finished deployment (below) and prints `DEPLOYED AND CHECKED` with the pool
     address.
 
@@ -148,9 +151,9 @@ state); the figures are in `gas.json`. Mainnet runs the Osaka rules
 | `T2Lane1` | 3,163,630 | `T2VerifierYul` | 1,805,558 |
 | `T2Transitions` | 2,662,035 | `entry` | 416,308 |
 | `T2Rules1` | 4,334,266 | `Poseidon2` | 2,225,686 |
-| `T2Rules2` | 4,354,997 | `ShieldedPool` | 3,737,307 |
+| `T2Rules2` | 4,354,997 | `ShieldedPool` | 3,905,166 |
 | `T2Rules3` | 3,578,199 | `stake()` | 58,056 |
-| `T2Rules4` | 4,475,532 | **total, 21 transactions** | **63,774,752** |
+| `T2Rules4` | 4,475,532 | **total, 21 transactions** | **63,942,611** |
 
 The first mainnet deployment (blocks 26,623,074 to 26,623,094) ran the code before the DEEP
 coefficients were drawn apart for gz and the gas fields bound to a withdrawal; its gas was that of
@@ -176,10 +179,10 @@ and checks, on the chain:
 - `self_check`: each of the 20 addresses holds exactly the planned runtime code, immutables
   included, and its code hash;
 - the pool reports the planned `VERIFIER`, `POSEIDON` and `ENTRY_POINT`, and a count of 0;
-- the deployed verifier accepts the pinned proof (70,116 bytes, T2) and refuses it under one
+- the deployed verifier accepts the pinned proof (70,536 bytes, T2) and refuses it under one
   changed public word;
-- without `--no-stake`, the pool is staked with 1 ETH at the EntryPoint, with no withdrawal
-  scheduled.
+- without `--no-stake`, the pool is staked with at least 1 ETH at the EntryPoint, with no
+  withdrawal scheduled.
 
 Run it once right after the deployment, and again after the deployment block is finalized
 (two epochs, about 13 minutes), before the address is announced.
@@ -198,9 +201,9 @@ for the phrase `use <pool address>`, and sends three transactions from the accou
 
 | Transaction | Gas, measured in the rehearsal | What is checked after |
 |---|---|---|
-| `pay`: a deposit of ETH to the wallet, no proof | 143,297 | the pool queued the commitment the wallet computed |
-| `settle`: the payment moves from the queue into the tree | 2,403,302 | the count moved by one |
-| `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 2,549,624 | the recipient received the whole amount and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
+| `pay`: a deposit of ETH to the wallet, no proof | 120,898 | the pool queued the commitment the wallet computed |
+| `settle`: the payment moves from the queue into the tree | 3,545,235 | the count moved by one |
+| `handleOps`: the withdrawal, sent to the EntryPoint by the account itself | 3,760,411 | the recipient received the whole amount and the unused relay, to the wei; the wallet holds nothing; its root is the root of the pool |
 
 The deposit is the withdrawal (`--units`, default 1,000,000 units, 0.001 ETH) and the relay:
 the most the withdrawal operation can cost, 7,800,000 gas at the fee cap. At a cap of 0.2 gwei
@@ -222,9 +225,9 @@ four transactions:
 | Transaction | Gas, measured on a local fork of mainnet | What is checked after |
 |---|---|---|
 | `approve`: the pool may take exactly the amount | 51,068 | the allowance is the amount |
-| `pay`: the deposit, no proof, no wei | 176,556, the first NOX deposit of the pool, which stores its unit | the pool queued the commitment the wallet computed, and its balance of the token grew by exactly the amount |
-| `settle`: the payment moves from the queue into the tree | 2,377,921 | the count moved by one |
-| `settle`: the withdrawal, sent by the account itself | 2,416,647 | the recipient received the whole amount, to the base unit; the wallet holds nothing; its root is the root of the pool |
+| `pay`: the deposit, no proof, no wei | 199,220, the first NOX deposit of the pool, which stores its unit and what it owes in NOX | the pool queued the commitment the wallet computed, and its balance of the token grew by exactly the amount |
+| `settle`: the payment moves from the queue into the tree | 3,535,989 | the count moved by one |
+| `settle`: the withdrawal, sent by the account itself | 3,560,360 | the recipient received the whole amount, to the base unit; the wallet holds nothing; its root is the root of the pool |
 
 The relay of an operation is always ETH, which a note of a token cannot pay, so a token
 withdrawal here is a `settle` the account sends and pays the gas of, with no relay. A token
@@ -241,10 +244,10 @@ its change to `--to`. Every transaction comes from the account, and every withdr
 
 | Transaction | Gas, measured on a local fork of mainnet | What is checked after |
 |---|---|---|
-| `approve`, `pay`, `settle` (insert) | 51,068; 176,532; 2,391,172 | as above |
-| `settle`: the private payment | 2,378,838 | the pool emitted one `Transfer` log, and its record moves nothing in or out and names no counterparty |
-| `settle`: the second wallet withdraws 0.4 NOX | 2,408,820 | the recipient received it to the base unit |
-| `settle`: the first wallet withdraws its 0.6 NOX change | 2,393,727 | the recipient received it to the base unit; both wallets hold nothing |
+| `approve`, `pay`, `settle` (insert) | 51,068; 177,594; 3,555,404 | as above |
+| `settle`: the private payment | 3,533,115 | the pool emitted one `Transfer` log, and its record moves nothing in or out and names no counterparty |
+| `settle`: the second wallet withdraws 0.4 NOX | 3,585,568 | the recipient received it to the base unit |
+| `settle`: the first wallet withdraws its 0.6 NOX change | 3,574,680 | the recipient received it to the base unit; both wallets hold nothing |
 
 What an outsider sees of the private payment is one `Transfer(index, record, idx)` log: two
 nullifiers, three commitments and the sealed notes, the asset, an amount in and an amount out of
@@ -254,10 +257,10 @@ one account is the only user, its deposit and its withdrawals are easy to link, 
 the payment between them.
 
 `--log-blocks N` reads the logs of the pool in pages of at most N blocks, for a node that caps
-`eth_getLogs` (one that allows 10 blocks needs `--log-blocks 10`). The figures above are from
-`first_use.py --asset NOX --units 1000000000 --log-blocks 10` against an anvil fork of mainnet
-at block 26,620,662 (the private payment: with `--send 400000000`, at block 26,620,782), on a
-4-core x86_64 host. The gas of a `settle` moves by a few thousand from run to run, with the
+`eth_getLogs` (one that allows 10 blocks needs `--log-blocks 10`). The figures above are from `first_use.py` (ETH, the default),
+`first_use.py --asset NOX --units 1000000000 --log-blocks 10` and the same with
+`--send 400000000`, run one after the other against one anvil fork of mainnet taken at block
+26,627,555 (blocks 26,627,577 to 26,627,590), on a 4-core x86_64 host. The gas of a `settle` moves by a few thousand from run to run, with the
 length of its proof.
 
 ## If it stops
@@ -279,8 +282,8 @@ what is pending, and goes on.
 ## Another signer
 
 `contracts/script/plan.py CONFIG.json` prints the same 20 unsigned transactions for any
-signer, a hardware wallet included. Send them in order from the planned nonces, then, if wanted,
-`stake()`.
+signer, a hardware wallet included. The signer must have no code (no EIP-7702 delegation).
+Send them in order from the planned nonces, then, if wanted, `stake()`.
 To check the result, write the state file by hand and run `--verify`:
 
 ```

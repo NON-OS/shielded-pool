@@ -11,7 +11,8 @@
 //! [1, 2, 3, 4], each note blinded by the three-lane r [pos, 1, 2], and insert
 //! their outputs as subtree 2. The settlement inserts two pending payments made
 //! with `pay`, queue indices 0 and 1, and pays a relay of 10 and a tip of 5 to
-//! 0x70..70; the deposit is the same with 100 units in from 0xde..de; the
+//! 0x70..70; the deposit is the same with 100 units in from 0xde..de, which it
+//! pays relay and tip to, as it sends the deposit itself; the
 //! withdrawal pays 37,000,000 units to 0xbe..be through the EntryPoint.
 //!
 //! The self-insert, on an empty pool: one payment of 1,000 units to the key

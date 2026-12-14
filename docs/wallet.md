@@ -132,3 +132,16 @@ the maximum cost of the operation at the fee cap of the user, and the JSON-RPC b
 `eth_estimateUserOperationGas` and `eth_sendUserOperation`. The bundler is the one the user names;
 the core holds no default. The proof names `Gas::payee` as its payee, a hash of the EntryPoint
 and the gas fields, so the operation is built with the gas it was proved for and no other.
+
+Measured with a real bundler on a local chain (Pimlico Alto 0.0.18 in safe mode, the full
+ERC-7562 rules, geth 1.16.7 `--dev`, the EntryPoint v0.7 at its canonical address, the pool
+unstaked): `eth_sendUserOperation` accepted the withdrawal, the bundle included it (3,791,724 gas
+used), the recipient received the amount and the relay less the prefund to the wei, and the
+bundler was paid. No rule was broken: no banned opcode, storage only in the pool and its own
+deposit at the EntryPoint. Six copies with other gas fields were refused (AA23, `words` or
+`relay below cost`), and the included operation sent again was refused (AA25).
+`eth_estimateUserOperationGas` refuses the operation (AA23 `words`): estimation replaces the gas
+fields the proof binds, so a wallet sends the fixed fields of `Gas::withdrawal` and does not
+estimate. The validation trace is long: a bundler that traces with the JavaScript rule tracer
+took about 70 s for it and refuses it at the default trace timeout; the native ERC-7562 tracer
+of geth took 0.54 s. The holder can always send `handleOps` itself, with no bundler.

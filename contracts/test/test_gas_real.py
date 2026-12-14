@@ -7,8 +7,8 @@ verifier, the Yul verifier behind its entry: the settle and validateUserOp execu
 pool without the verifier call, held to TRANSFER_CAP, and the whole
 transaction. The whole Yul settle is held to PIN_TRANSFER_GAS, a regression
 bound just above its measured cost, not a target. The real settle is also
-measured in steady state: the root ring slot already written and the payee
-an existing account, beside the first writes of the fixture as it is. Its
+measured in steady state: the root ring slot already written, beside the
+first writes (the payee sends both, so its account holds ETH in both) of the fixture as it is. Its
 queue slots are the ones its payments wrote, cleared as it reads them; their
 refund is not in the execution measured, and the whole transaction is less
 it. Run with -s to print."""
@@ -44,7 +44,7 @@ def real(make, steady=False):
     """(execution, the pool alone, whole transaction) for the real settle and
     the real withdrawal by handleOps, with the verifier `make` builds. With
     `steady`, the settle only, on a pool past its first writes: the root ring
-    slot it writes already non-zero, the payee an existing account."""
+    slot it writes already non-zero."""
     from test_account import OP, handle, operation
     from test_account_real import REAL, REAL_CGL, REAL_FEE, REAL_PVG, REAL_VGL
     from test_verifier import FIX, load_fixture, place, record
@@ -64,7 +64,8 @@ def real(make, steady=False):
                     at = (fx["count"] + 1) % 8192
                     ring = int.from_bytes(keccak((0).to_bytes(32, "big") + at.to_bytes(32, "big")), "big")
                     boa.env.set_storage(pool.address, ring, 1)
-                    boa.env.set_balance("0x" + fx["payee"], 1)
+                # The payee sends the transfer, so its account holds ETH.
+                boa.env.set_balance("0x" + fx["payee"], 10**18)
                 for p in fx["pays"]:
                     pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
                 K.new_tx()
@@ -73,7 +74,7 @@ def real(make, steady=False):
                     payee = "0x" + fx["payee"]
                     idx = list(range(len(fx["pays"])))
                     data = pool.settle.prepare_calldata(raw, call, payee, idx)
-                    pool.settle(raw, call, payee, idx)
+                    pool.settle(raw, call, payee, idx, sender=payee)
                     c = pool._computation
                     out["settle", "settle"] = (c.get_gas_used(), own(c, pool.VERIFIER()),
                                                   tx_gas(data, c.get_gas_used(), c.get_gas_refund()))

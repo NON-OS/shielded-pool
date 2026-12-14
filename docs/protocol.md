@@ -41,7 +41,7 @@ included, inserts one: after the last no transfer settles, and a note still unsp
 never leave the pool. Each transfer proves against the current count, so about one settles a
 block: filling the tree takes 3.19 years at one a block (12 seconds), 22.97 years at 1,000 a
 day, 229.67 years at 100 a day. Someone could fill it on purpose with transfers of dummy notes
-at the cost of their gas: 2^23 transfers, each close to a real transfer, 3,515,115 gas in
+at the cost of their gas: 2^23 transfers, each close to a real transfer, 3,512,711 gas in
 steady state ([gas.md](gas.md)), and at most one a block over years.
 
 The last eighth, `tree.RESERVE` = 2^20 subtrees, is kept for exits. Once the count reaches

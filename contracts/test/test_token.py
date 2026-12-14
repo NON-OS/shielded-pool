@@ -146,10 +146,12 @@ def test_a_credit_in_a_token_that_returns_nothing_is_sent():
     K.new_tx()
     assert pool.spent(rec[sr.span("nf0")]) and tok.balanceOf(who) == 0
     assert pool.owed(who, tok.address) == 400_000
+    assert pool.due(tok.address) == 1_000_000 == tok.balanceOf(pool.address)
     tok.refuse(K.EMPTY)
     pool.claim(who, tok.address)
     K.new_tx()
     assert tok.balanceOf(who) == 400_000 and pool.owed(who, tok.address) == 0
+    assert pool.due(tok.address) == 600_000 == tok.balanceOf(pool.address)
 
 
 def test_an_account_with_no_code_is_not_a_token():

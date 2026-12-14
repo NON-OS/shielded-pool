@@ -170,9 +170,11 @@ def test_a_real_settlement_through_the_yul_verifier():
         for p in fx["pays"]:
             node.tx(pool, "pay(address,uint256,uint256[4],bytes)", ["address", "uint256", "uint256[4]", "bytes"],
                     [K.EMPTY, p["units"], p["t"], os.urandom(1186)], K.base(p["units"]))
-        r = node.tx(pool, SETTLE, SETTLE_TYPES, [record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], [0, 1]])
+        payee = "0x" + fx["payee"]
+        r = node.tx(pool, SETTLE, SETTLE_TYPES, [record(fx), K.call(proof, fx["words"]), payee, [0, 1]], sender=payee)
         assert node.call(pool, "count()", [], [], ["uint256"])[0] == fx["count"] + 1
-        assert int(node.rpc("eth_getBalance", "0x" + fx["payee"], "latest"), 16) == 15 * sr.UNIT
+        spent = int(r["gasUsed"], 16) * int(r["effectiveGasPrice"], 16)
+        assert int(node.rpc("eth_getBalance", payee, "latest"), 16) == 10**18 + 15 * sr.UNIT - spent
         print(f"\nlocal anvil, real settle through the Yul verifier: {int(r['gasUsed'], 16):,} gas")
     finally:
         proc.terminate()

@@ -189,6 +189,11 @@ def test_a_rehearsal_that_stopped_is_finished_and_verified(anvil, tmp_path):
     assert {k: v["gas"] for k, v in done["sent"].items()} == expected()
     code, out = script(*base, "--verify")
     assert code == 0 and "20 codes equal the plan" in out, out
+    # Anyone may use the pool between two checks: a later check holds the
+    # code and the pins, not a count of 0.
+    anvil.rpc("anvil_setStorageAt", p["pool"], "0x" + "00" * 31 + "01", "0x" + "00" * 31 + "01")
+    code, out = script(*base, "--verify")
+    assert code == 0 and "20 codes equal the plan" in out, out
     code, out = script(*base, "--deployer", "0x" + "ab" * 20)
     assert code == 1 and "another deployment" in out
     part = p["contracts"]["T2Fri"]["address"]

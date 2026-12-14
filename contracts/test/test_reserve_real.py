@@ -32,7 +32,7 @@ def world():
 
 
 def settle(pool, fx, proof, raw=None):
-    pool.settle(raw or tv.record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], [])
+    pool.settle(raw or tv.record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], [], sender="0x" + fx["payee"])
 
 
 def test_a_real_withdrawal_in_the_reserve_settles(world):

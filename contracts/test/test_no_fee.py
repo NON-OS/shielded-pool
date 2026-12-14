@@ -75,7 +75,7 @@ def test_the_pool_has_no_rate_no_receiver_and_no_slot_for_either():
                           os.path.join(K.SRC, "ShieldedPool.vy")], capture_output=True, text=True, check=True).stdout
     layout, abi = (json.loads(line) for line in out.strip().splitlines())
     slots = {m: set(names) for m, names in layout["storage_layout"].items()}
-    assert slots == {"ring": {"ring", "count"}, "spend": {"spent"}, "payout": {"owed"},
+    assert slots == {"ring": {"ring", "count"}, "spend": {"spent"}, "payout": {"owed", "due"},
                      "queue": {"queued", "tail"}, "scale": {"unit_of"}}
 
     def names(d):

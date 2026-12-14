@@ -18,7 +18,7 @@ flowchart LR
     end
     subgraph DEF["what stands against it"]
         D1["the proof, checked against the 80 words<br/>the pool computes itself, by the pinned verifier;<br/>the nullifier set; no privileged entry"]
-        D2["the proof binds the payee, the counterparty,<br/>the amounts and the queue indices,<br/>so a copy pays the same accounts;<br/>the nonce of an operation comes from its nullifiers"]
+        D2["the proof binds the payee, the counterparty,<br/>the amounts and the queue indices,<br/>so a copy pays the same accounts;<br/>relay and tip go only to the caller,<br/>so a gasless withdrawal copied into settle is refused;<br/>the nonce of an operation comes from its nullifiers"]
         D3["commitments, nullifiers unlinkable to their notes,<br/>sealed payments and notes blocks"]
         D4["the pool as the ERC-4337 sender;<br/>the route the shell of the wallet chooses"]
         D5["the timing job: static reads,<br/>callgrind, wasm fuel and counters"]
@@ -115,6 +115,23 @@ pool imposes no order between pending notes, so a transfer that names only its i
 no transfer). Spam costs the attacker gas and locks its own funds in its own notes; it delays no
 one, and no number of pending notes stops a `pay`. A transfer that names an index another
 transfer inserted first is refused, as a stale transfer is; the note is then in the tree.
+
+A proof is tied to the exact count of the tree, so one transfer in a block makes every other
+transfer proved against the same count stale. An account that lands one transfer of its own at
+the head of every block, with no value in it, refuses every other transfer for as long as it
+pays (`contracts/test/test_liveness.py::test_a_head_of_block_transfer_makes_others_stale`). It
+cannot take or freeze a note: a stale transfer is proved again against the new count and sent
+again, and a higher priority fee puts it ahead. The attacker pays one transfer of gas a block,
+3,512,711 gas measured (`contracts/test/anvil_gas.py`); at a base fee of 1 gwei that is about
+0.0035 ETH a block and 25 ETH a day (arithmetic, not measured). Removing the tie to the count
+would change the statement and the circuit; it is not part of this deployment.
+
+A gasless withdrawal pays the EntryPoint its largest cost from its relay; the EntryPoint keeps
+what the operation did not use in the deposit of the pool, and the next gasless withdrawal is
+charged that much less, so its credit is larger. The wallet sets fixed limits
+(`Gas::withdrawal` in `core/src/account`: 4,400,000 verification, 100,000 call, 3,300,000
+before verification) above the measured gas of a withdrawal (`docs/gas.md`), so part of the
+relay of one withdrawal can go to the next.
 
 ## No privilege
 

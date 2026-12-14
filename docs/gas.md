@@ -27,10 +27,10 @@ The pool verifier is the T2 Yul verifier behind the thin entry (`contracts/verif
 |---|---|---|---|
 | verify the pinned 70,536-byte T2 proof, Yul, through the entry | 2,306,718 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
 | the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 2,192,053 | | same |
-| transfer, real proof, two notes inserted, steady state | 2,354,235 | 3,515,115 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| transfer, real proof, two notes inserted, first writes, 74,052 bytes of calldata | 2,396,335 | 3,557,215 | same |
-| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 2,423,076 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
-| gasless withdrawal, `handleOps`, 75,364 bytes of calldata | 2,680,485 | 3,826,613 | `pytest -s contracts/test/test_account_real.py` |
+| transfer, real proof, two notes inserted, steady state | 2,351,831 | 3,512,711 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| transfer, real proof, two notes inserted, first writes, 74,052 bytes of calldata | 2,368,931 | 3,529,811 | same |
+| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 2,420,672 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
+| gasless withdrawal, `handleOps`, 75,364 bytes of calldata | 2,680,508 | 3,826,636 | `pytest -s contracts/test/test_account_real.py` |
 | `validateUserOp` of that withdrawal, traced, Yul | 2,501,506 of the 5,000,000 bundler cap (50%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
 | `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 512,313 | | same |
 | `pay` in ETH, first payment of a fresh pool | 79,282 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
@@ -43,8 +43,8 @@ bytes. The pool checks the selector, the offset, the length, the zero padding, t
 follows, and that the words are the ones it computes, then forwards the bytes as they are with a
 fixed 4,000,000 gas. The proof is copied into memory once and never encoded again.
 
-The steady state is a transfer on a pool in use: the root ring slot it writes already non-zero
-and the payee an existing account. First writes is the real fixture as it is, each of those
+The steady state is a transfer on a pool in use: the root ring slot it writes already non-zero.
+The payee sends the transfer, so it is an existing account in both. First writes is the real fixture as it is, each of those
 written for the first time (`test_gas_real.py::test_a_real_transfer_first_and_in_steady_state`).
 Every `pay` writes a queue slot that was zero, and each transfer clears the slots it inserts, so
 no slot is written twice by `pay`: its steady cost is the one figure above, whatever the number

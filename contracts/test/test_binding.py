@@ -43,14 +43,16 @@ def state(pool, fx):
             pool.spent(r["nf0"]), pool.spent(r["nf1"]), pool.queued(0), pool.queued(1))
 
 
-def refused(pool, fx, reason, raw=None, call=None, payee=None, idx=(0, 1)):
-    """settle with the given parts (the real ones by default) is refused
-    with `reason`, and nothing moved."""
+def refused(pool, fx, reason, raw=None, call=None, payee=None, idx=(0, 1), sender=None):
+    """settle with the given parts (the real ones by default), sent by the
+    payee unless `sender` is given, is refused with `reason`, and nothing
+    moved."""
     raw = raw if raw is not None else tv.record(fx)
     call = call if call is not None else K.call(fx["proof"], fx["words"])
+    payee = payee or "0x" + fx["payee"]
     before = state(pool, fx)
     with boa.reverts(reason):
-        pool.settle(raw, call, payee or "0x" + fx["payee"], list(idx))
+        pool.settle(raw, call, payee, list(idx), sender=sender or payee)
     assert state(pool, fx) == before
 
 
@@ -69,13 +71,20 @@ def fx(world):
 
 def test_the_real_call_settles(world, fx):
     _, _, pool = world
-    pool.settle(tv.record(fx), K.call(fx["proof"], fx["words"]), "0x" + fx["payee"], [0, 1])
+    pool.settle(tv.record(fx), K.call(fx["proof"], fx["words"]), "0x" + fx["payee"], [0, 1],
+                sender="0x" + fx["payee"])
     assert pool.count() == fx["count"] + 1
+
+
+def test_the_real_call_from_another_caller(world, fx):
+    _, _, pool = world
+    refused(pool, fx, "payee", sender=boa.env.generate_address("copier"))
 
 
 def test_a_nullifier_reused_in_a_later_transaction(world, fx):
     _, _, pool = world
-    pool.settle(tv.record(fx), K.call(fx["proof"], fx["words"]), "0x" + fx["payee"], [0, 1])
+    pool.settle(tv.record(fx), K.call(fx["proof"], fx["words"]), "0x" + fx["payee"], [0, 1],
+                sender="0x" + fx["payee"])
     K.new_tx()
     refused(pool, fx, "stale")
     # Back at the count of the record, the nullifiers alone refuse it.
@@ -92,7 +101,7 @@ interface Pool:
 def go(pool: address, record: Bytes[1506], call: Bytes[72756], payee: address, idx: DynArray[uint256, 4]):
     extcall Pool(pool).settle(record, call, payee, idx)
     extcall Pool(pool).settle(record, call, payee, idx)
-""")
+""", override_address="0x" + fx["payee"])
     before = state(pool, fx)
     with boa.reverts():
         twice.go(pool.address, tv.record(fx), K.call(fx["proof"], fx["words"]), "0x" + fx["payee"], [0, 1])
@@ -122,7 +131,8 @@ def test_a_field_changed_against_the_proof(world, fx, name):
 
 def test_another_payee(world, fx):
     _, _, pool = world
-    refused(pool, fx, "words", payee=boa.env.generate_address("other"))
+    other = boa.env.generate_address("other")
+    refused(pool, fx, "words", payee=other, sender=other)
 
 
 def test_a_replay_on_another_pool(fx):

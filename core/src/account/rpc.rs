@@ -82,8 +82,10 @@ impl Bundler {
             (_, Some(r)) => (r, true),
             _ => return Err(Error::Bundler),
         };
+        // No user part and no backslash: `http://localhost@remote/` sends to remote.
         let host = rest.split(['/', '?', '#']).next().unwrap_or("");
-        if host.is_empty() || url.contains(char::is_whitespace) || (clear && !loopback(host)) {
+        let odd = host.contains(['@', '\\']) || url.contains(char::is_whitespace);
+        if host.is_empty() || odd || (clear && !loopback(host)) {
             return Err(Error::Bundler);
         }
         Ok(Bundler { url: url.to_string() })

@@ -61,6 +61,9 @@ def preflight():
 
 def state(args, node, who):
     """The configuration of this deployment: read from the state file, or begun now."""
+    if who is not None and node.code(who):
+        raise Refused("the deployer has code (an EIP-7702 delegation): anyone could move its nonce and take a "
+                      "planned address; deploy from an account with no code")
     if os.path.exists(args.state):
         with open(args.state) as f:
             s = json.load(f)
@@ -144,16 +147,19 @@ def deploy_one(node, who, s, p, tx, args):
 
 
 def staked(node, p):
+    """The pool holds at least 1 ETH of stake, none of it set to be withdrawn:
+    anyone may add to the stake, so more is not refused, and a re-run never
+    sends it twice."""
     info = node.read(p["entry_point"], "getDepositInfo(address)", [p["pool"]], ["(uint256,bool,uint112,uint32,uint48)"])
-    return info[1] and info[2] == STAKE and info[4] == 0
+    return info[1] and info[2] >= STAKE and info[4] == 0
 
 
 def verify(node, s, p, stake):
     """The checks after deployment; True when every one holds."""
-    rollout.check(node, p)
+    rollout.check(node, p, fresh="pool" not in s)
     if stake and not staked(node, p):
-        raise Refused("the pool is not staked with 1 ETH at the EntryPoint")
-    print(f"  stake: {'1 ETH at the EntryPoint' if staked(node, p) else 'not sent (--no-stake)'}")
+        raise Refused("the pool is not staked with at least 1 ETH at the EntryPoint")
+    print(f"  stake: {'at least 1 ETH at the EntryPoint' if staked(node, p) else 'not sent (--no-stake)'}")
     s.update(pool=p["pool"], entry=p["entry"], verifier=p["verifier"], poseidon=p["poseidon"],
              entry_point=p["entry_point"], verified_at_block=int(node.rpc("eth_blockNumber"), 16),
              codehash={n: c["codehash"] for n, c in p["contracts"].items()})

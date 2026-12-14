@@ -38,11 +38,19 @@ class Node:
             raise RuntimeError(out["error"])
         return out["result"]
 
-    def send(self, to, data, value=0):
-        nonce = int(self.rpc("eth_getTransactionCount", self.acct.address, "pending"), 16)
-        tx = {"chainId": self.chain_id, "nonce": nonce, "to": to and to_checksum_address(to), "data": data, "value": value, "gas": 10_000_000,
-              "maxFeePerGas": 10**10, "maxPriorityFeePerGas": 10**9, "type": 2}
-        h = self.rpc("eth_sendRawTransaction", "0x" + self.acct.sign_transaction(tx).raw_transaction.hex())
+    def send(self, to, data, value=0, sender=None):
+        """A transaction from the key of this client, or from `sender` with no
+        key (anvil impersonates it and gives it gas)."""
+        if sender is not None:
+            self.rpc("anvil_setBalance", sender, hex(10**18))
+            self.rpc("anvil_impersonateAccount", sender)
+            h = self.rpc("eth_sendTransaction", {"from": to_checksum_address(sender), "to": to_checksum_address(to),
+                                                 "data": data, "value": hex(value), "gas": hex(10_000_000)})
+        else:
+            nonce = int(self.rpc("eth_getTransactionCount", self.acct.address, "pending"), 16)
+            tx = {"chainId": self.chain_id, "nonce": nonce, "to": to and to_checksum_address(to), "data": data, "value": value,
+                  "gas": 10_000_000, "maxFeePerGas": 10**10, "maxPriorityFeePerGas": 10**9, "type": 2}
+            h = self.rpc("eth_sendRawTransaction", "0x" + self.acct.sign_transaction(tx).raw_transaction.hex())
         receipt = None
         for _ in range(200):  # the local node mines at once; its receipt lands within milliseconds
             receipt = self.rpc("eth_getTransactionReceipt", h)
@@ -106,8 +114,8 @@ class Node:
         data = "0x" + keccak(sig.encode())[:4].hex() + encode(types, args).hex()
         return decode(out, bytes.fromhex(self.rpc("eth_call", {"to": to, "data": data}, "latest")[2:]))
 
-    def tx(self, to, sig, types, args, value=0):
-        return self.send(to, "0x" + keccak(sig.encode())[:4].hex() + encode(types, args).hex(), value)
+    def tx(self, to, sig, types, args, value=0, sender=None):
+        return self.send(to, "0x" + keccak(sig.encode())[:4].hex() + encode(types, args).hex(), value, sender)
 
 
 def fixture_storage(fx):

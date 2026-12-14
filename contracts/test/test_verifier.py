@@ -144,14 +144,14 @@ def test_a_changed_input_is_refused(world, change):
     else:
         idx = [0] if change == "idx" else [1, 0]
     with boa.env.anchor(), boa.reverts():
-        pool.settle(bytes(raw), K.call(bytes(proof), fx["words"]), payee, idx)
+        pool.settle(bytes(raw), K.call(bytes(proof), fx["words"]), payee, idx, sender=payee)
 
 
 def test_a_real_proof_settles(world):
     fx, proof, pool, _ = world
     raw, payee, call = record(fx), "0x" + fx["payee"], K.call(proof, fx["words"])
     with boa.env.anchor():
-        pool.settle(raw, call, payee, [0, 1])
+        pool.settle(raw, call, payee, [0, 1], sender=payee)
         e = pool._computation.get_gas_used()
         assert pool.count() == fx["count"] + 1 and pool.root(fx["count"] + 1) == word(fx["words"], 19)
         assert K.pending(pool) == []
@@ -163,7 +163,7 @@ def test_a_real_proof_settles(world):
         print(f"\nsettle with the Yul verifier: E {e:,}, calldata {len(data):,} B, EIP-7623 total {total:,}")
         K.new_tx()
         with boa.reverts("stale"):
-            pool.settle(raw, call, payee, [])
+            pool.settle(raw, call, payee, [], sender=payee)
 
 
 def test_a_valid_proof_of_another_record_is_refused(world):
@@ -174,7 +174,7 @@ def test_a_valid_proof_of_another_record_is_refused(world):
     other, proof = load_fixture(WITHDRAW)
     assert other["words"] != fx["words"]
     with boa.env.anchor(), boa.reverts("words"):
-        pool.settle(record(fx), K.call(proof, other["words"]), "0x" + fx["payee"], [0, 1])
+        pool.settle(record(fx), K.call(proof, other["words"]), "0x" + fx["payee"], [0, 1], sender="0x" + fx["payee"])
 
 
 def test_a_recipient_alone_inserts_and_spends_its_note_in_one_real_transfer():
@@ -191,8 +191,8 @@ def test_a_recipient_alone_inserts_and_spends_its_note_in_one_real_transfer():
         assert pool.queued(0) == word(w, 64) and w[68:80] == [0] * 12
         K.new_tx()
         with boa.reverts("words"):
-            pool.settle(raw, K.call(proof, w), payee, [])
-        pool.settle(raw, K.call(proof, w), payee, [0])
+            pool.settle(raw, K.call(proof, w), payee, [], sender=payee)
+        pool.settle(raw, K.call(proof, w), payee, [0], sender=payee)
         print(f"\nreal self-insert settle with the Yul verifier: E {pool._computation.get_gas_used():,}")
         assert pool.count() == 1 and pool.root(1) == word(w, 19) == word(w, 15)
         assert pool.queued(0) == bytes(32) and pool.spent(word(w, 24)) and pool.spent(word(w, 28))

@@ -71,3 +71,22 @@ def test_a_recipient_alone_inserts_and_spends_its_note_in_one_transfer():
     K.settle(pool, raw, idx=[0], payee=me, sender=me)
     assert pool.count() == 1 and pool.root(1) == new_root and pool.queued(0) == bytes(32)
     assert pool.spent(sn.nullifier(nk, cm, 0)) and boa.env.get_balance(me) == before + 15 * sr.UNIT
+
+
+def test_a_head_of_block_transfer_makes_others_stale():
+    """One value-free transfer at the head of each block makes a transfer proved
+    against the count before it stale, five blocks running; the pending note of
+    the victim is never lost (docs/security.md, Liveness)."""
+    p, _ = K.deploy()
+    victim, attacker = boa.env.generate_address("victim"), boa.env.generate_address("attacker")
+    boa.env.set_balance(victim, K.base(10))
+    p.pay(K.EMPTY, 10, [7, 8, 9, 10], os.urandom(1186), value=K.base(10), sender=victim)
+    K.new_tx()
+    for _ in range(5):
+        raw = K.record(p)
+        proof = K.proof(p, raw, victim, [0])
+        K.settle(p, K.record(p), payee=attacker, sender=attacker)
+        K.new_tx()
+        with boa.reverts("stale"):
+            p.settle(raw, proof, victim, [0], sender=victim)
+    assert p.queued(0) != bytes(32)

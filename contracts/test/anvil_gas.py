@@ -67,12 +67,13 @@ def transfer(steady):
     if steady:
         at = (fx["count"] + 1) % 8192
         boa.env.set_storage(pool.address, int.from_bytes(keccak(bytes(32) + at.to_bytes(32, "big")), "big"), 1)
-        boa.env.set_balance("0x" + fx["payee"], 1)
     for p in fx["pays"]:
         pool.pay(K.EMPTY, p["units"], p["t"], os.urandom(1186), value=K.base(p["units"]))
+    # Relay and tip go only to the caller: the relayer that is paid sends it.
     payee, idx = "0x" + fx["payee"], list(range(len(fx["pays"])))
+    boa.env.set_balance(payee, 10**18)
     data = pool.settle.prepare_calldata(record(fx), K.call(proof, fx["words"]), payee, idx)
-    return fx["chain_id"], boa.env.eoa, pool.address, data
+    return fx["chain_id"], payee, pool.address, data
 
 
 def withdrawal():

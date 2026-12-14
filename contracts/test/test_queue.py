@@ -19,7 +19,7 @@ import kit as K
 import ref_record as sr
 
 # The queue storage (the layout test in test_no_fee): its map and its tail.
-QUEUED, TAIL = 4, 5
+QUEUED, TAIL = 5, 6
 PAYMENT = 1186
 
 

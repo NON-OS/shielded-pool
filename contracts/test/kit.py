@@ -157,10 +157,11 @@ def proof(pool, raw, payee, idx=(), **kw):
 def settle(pool, raw, idx=(), payee=None, value=0, sender=None, proof_bytes=None):
     """A settle of `raw` that inserts the pending notes at the queue indices
     `idx`; `proof_bytes`, when given, is the whole verifier calldata in place
-    of the stand-in one."""
+    of the stand-in one. Sent by the payee unless `sender` is given: relay
+    and tip go only to the caller."""
     payee = payee or boa.env.eoa
     p = proof(pool, raw, payee, idx) if proof_bytes is None else proof_bytes
-    pool.settle(raw, p, payee, list(idx), value=value, sender=sender or boa.env.eoa)
+    pool.settle(raw, p, payee, list(idx), value=value, sender=sender or payee)
 
 
 def settle_with(pool, raw, payee, sender, permit, idx=()):

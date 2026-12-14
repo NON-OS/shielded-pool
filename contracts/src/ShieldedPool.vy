@@ -41,7 +41,7 @@ initializes: exits[payout := payout]
 initializes: check
 initializes: scale
 
-exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, queue.queued,
+exports: (ring.count, ring.root, ring.EMPTY_ROOT, spend.spent, payout.owed, payout.due, queue.queued,
           queue.tail, exits.claim, check.VERIFIER, scale.unit_of)
 
 CALL_MAX: constant(uint256) = aa.CALL_MAX
@@ -114,12 +114,16 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     @param call The calldata of the verifier call, verify(proof, words): its
            selector, the offset 2592, the 80 public words of the record, the
            length of the format 8 proof and the proof padded to 32 bytes.
-    @param payee Receives relay and tip; bound in the proof.
+    @param payee Receives relay and tip; bound in the proof; the caller
+           when either is paid.
     @param idx The queue indices of the pending notes this transfer inserts,
            at most four, in the order of its leaves q0..q3.
     @param permit An optional EIP-2612 permit for a token deposit.
     """
     o: op_mod.Opened = op_mod.open(record, msg.sender)
+    # Relay and tip go only to the caller: a gasless withdrawal lifted out of
+    # the mempool pays an address no one holds, so its copy is refused here.
+    assert o.relay + o.tip == 0 or payee == msg.sender, "payee"
     o = op_mod.priced(o, self._unit(o.asset, o.a_in, o.a_out))
     self._reserve(o.n, o.a_in, o.a_out, o.who)
     assert msg.value == (o.a_in if o.asset == empty(address) else 0), "value"
@@ -139,7 +143,8 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     ring.push(o.n, o.w[sr.NEW_ROOT])
     log Transfer(index=o.n, record=record, idx=idx)
     if o.a_in > 0 and o.asset != empty(address):
-        intake.take(o.asset, msg.sender, o.a_in, permit)
+        intake.take(o.asset, msg.sender, o.a_in, permit, payout.due[o.asset])
+        payout.owe(o.asset, o.a_in)
     payout.pay(o.asset, o.who, o.a_out)
     if o.relay + o.tip > 0:
         send(payee, (o.relay + o.tip) * sr.UNIT)
@@ -247,7 +252,8 @@ def pay(asset: address, units: uint256, t: uint256[4], payment: Bytes[PAYMENT], 
         assert msg.value == a, "value"
     else:
         assert msg.value == 0, "value"
-        intake.take(asset, msg.sender, a, permit)
+        intake.take(asset, msg.sender, a, permit, payout.due[asset])
+        payout.owe(asset, a)
     log Pay(index=queue.push(cm), cm=cm, asset=asset, payment=payment)
 
 

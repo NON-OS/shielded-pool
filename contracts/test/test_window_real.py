@@ -62,7 +62,7 @@ def test_the_oldest_root_in_the_window_settles(world):
     fx, proof, pool = world
     assert pool.root(fx["root_index"]) == tv.word(fx["words"], 15)
     assert tv.word(fx["words"], 11) != tv.word(fx["words"], 15)
-    pool.settle(tv.record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], [])
+    pool.settle(tv.record(fx), K.call(proof, fx["words"]), "0x" + fx["payee"], [], sender="0x" + fx["payee"])
     assert pool.count() == fx["count"] + 1
     r = sr.decode(tv.record(fx))
     assert pool.spent(r["nf0"]) and pool.spent(r["nf1"])
@@ -74,5 +74,5 @@ def test_one_root_older_is_refused_with_nothing_moved(world):
     r["root_index"] = fx["count"] - RING
     before = state(pool, fx)
     with boa.reverts("root window"):
-        pool.settle(sr.encode(r), K.call(proof, fx["words"]), "0x" + fx["payee"], [])
+        pool.settle(sr.encode(r), K.call(proof, fx["words"]), "0x" + fx["payee"], [], sender="0x" + fx["payee"])
     assert state(pool, fx) == before

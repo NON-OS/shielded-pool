@@ -27,9 +27,14 @@ pub fn spend_two(which: Which) -> Fixture {
         Which::Deposit => ("5e1d00000000000000000000000000000000c0d6", 385, [0xde; 20], 100),
         _ => ("5e1d00000000000000000000000000000000c0d4", 285, [0; 20], 0),
     };
-    // A withdrawal names the payee its gas fields give (Gas::payee).
+    // A withdrawal names the payee its gas fields give (Gas::payee); a
+    // deposit, which its payer sends, pays relay and tip to that payer.
     let gas = Gas::withdrawal(8_000_000_000, 8_000_000_000);
-    let payee_hex = if withdraw { hex(&gas.payee()) } else { "70".repeat(20) };
+    let payee_hex = match which {
+        Which::Withdraw => hex(&gas.payee()),
+        Which::Deposit => "de".repeat(20),
+        _ => "70".repeat(20),
+    };
     let pays: Vec<(Limbs, u64)> =
         if withdraw { vec![] } else { vec![([101, 102, 103, 104], 7), ([201, 202, 203, 204], 9)] };
     let keys = Keys::from_parts(Zeroizing::new([1, 2, 3, 4]), &Zeroizing::new([7u8; 32])).unwrap();

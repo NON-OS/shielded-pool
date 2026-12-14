@@ -71,8 +71,11 @@ def deploy(chain, deployer):
     return p
 
 
-def check(chain, p):
-    """What the chain holds, against the plan and the pins."""
+def check(chain, p, fresh=True):
+    """What the chain holds, against the plan and the pins; with `fresh`,
+    also that no transfer has settled yet. Anyone may use the pool once it is
+    deployed, and its code is checked here by hash, so a later check of a
+    deployment does not ask for a fresh pool."""
     if not planner.self_check(p, chain.code):
         raise Surprise("a deployed code differs from the plan")
     for name, c in p["contracts"].items():
@@ -84,7 +87,7 @@ def check(chain, p):
         got = chain.read(pool, getter, out=["address"])
         if to_checksum_address(got) != to_checksum_address(want):
             raise Surprise(f"the pool holds {got} as {getter}, the plan {want}")
-    if chain.read(pool, "count()") != 0:
+    if fresh and chain.read(pool, "count()") != 0:
         raise Surprise("the pool is not a fresh pool")
     words = [int(x) for x in json.load(open(os.path.join(PIN, "words.json")))["words"]]
     proof = open(os.path.join(PIN, "proof.bin"), "rb").read()
