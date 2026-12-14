@@ -51,7 +51,9 @@ and why none of them takes funds. They do not win as they stand.
 
 - Known and stated, nothing taken: the verifier alone accepting one note spent twice (NS-01, the
   pool refuses it), making pending transfers stale (NS-19), front-running a queue slot (NS-20),
-  a future gas repricing (NS-21).
+  a future gas repricing (NS-21), gasless withdrawals that wait for one another (P2-03), a token
+  you made yourself that returns false while it pays (P2-04), and the end of the exit reserve
+  (P2-05).
 - Anything outside the code: the keys or machines of people, phishing, social engineering, a
   compromised node or wallet machine, the NOX market or its trading pair.
 - An attack on Ethereum itself, its consensus or its clients.

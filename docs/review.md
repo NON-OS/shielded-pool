@@ -112,6 +112,48 @@ a frozen pool would make every USDC note unspendable. NOX cannot be frozen: its 
 implementation ends upgrades, roles and pause for good (read on chain and set out in the
 LØNEWOLF review). ETH notes carry no such risk. The pool itself has no switch of any kind.
 
+## The second review
+
+A second review in December 2026 tried nine targets against the live contracts on a local fork
+of mainnet, by `eth_call` only: calldata and ABI differentials, the binding of every value the
+pool reads, the Poseidon2 bytecode against the reference (205,120 cases, 0 mismatches), the
+ERC-4337 path, accounting with hostile tokens, exhaustion, the transcript of the deployed
+verifier, the spec against the code, and the wallet and its supply chain. Its verdict: the funds
+in the pool cannot be taken, minted or frozen, and the pool accepts no false statement, on the
+soundness of the verifier. It found five new issues, none of them a loss for a holder of ETH,
+NOX or any well behaved token:
+
+| ID | What | Where | Severity | Status |
+|---|---|---|---|---|
+| P2-01 | The verifier ignores bytes after the proof | STARKs | Info | By design; the entry and the pool bind the exact size |
+| P2-02 | The raw Poseidon2 `commit` hashes a note of value 0 | STARKs | Info | The pool refuses value 0 before the call |
+| P2-03 | Gasless withdrawals proved at one count cannot share a bundle | pool | Low | Liveness only; the face of NS-19 in ERC-4337 |
+| P2-04 | A token that moves value yet returns false is paid twice | pool | Low | Only holders of that one hostile token |
+| P2-05 | The exit reserve is finite | pool | Low | About 2^20 valid proofs and 3,700 ETH of gas to reach |
+
+P2-01 and P2-02 are set out in NON-OS/STARKs `docs/11-review.md` section 11.7. The other three
+are of the pool.
+
+**P2-03 · Gasless withdrawals serialize.** Every transfer proves its insert at `ring.count`, and
+every ERC-4337 withdrawal has one sender, the pool. Two operations proved at the same count
+cannot share a bundle: the second fails validation with `stale`. Nothing is lost; the same proof
+settles through `settle`, or the owner proves again at the new count. This is NS-19 seen from
+ERC-4337.
+
+**P2-04 · A token that moves value yet returns false.** `payout.vy` reads a false return of
+`transfer` as nothing moved and credits the recipient, who may `claim` later. A token whose
+`transfer` moves the value and still returns false is therefore paid twice, out of the balance
+the pool holds of that same token. Balances are kept by asset, so no other asset is reached, and
+no standard token behaves so; ETH, NOX and USDC do not. Anyone may deposit any token, so a person
+who makes such a token can only take from its other holders. Do not hold notes in a token you do
+not trust.
+
+**P2-05 · The exit reserve is finite.** The last 2^20 subtrees of the tree are kept for
+withdrawals once deposits stop (`"reserve"`). Each settle there uses one, so after 2^20 of them
+every settle is refused and any note left unspent stays. Reaching that end needs the 7,340,032
+settles before the reserve, about 25,800 ETH of gas at 1 gwei, then about 2^20 valid proofs and
+3,700 ETH more: the end of a finite tree, not a cheap attack.
+
 ## How to check
 
 ```bash
