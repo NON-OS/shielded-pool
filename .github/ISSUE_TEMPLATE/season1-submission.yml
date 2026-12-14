@@ -1,0 +1,65 @@
+name: Season 1 submission
+description: Report a finding or claim a note in the NØNOS Shield challenge, Season 1
+title: "[season1] "
+labels: ["season1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read CHALLENGE.md first. If your finding reveals how to take funds, for
+        example a ladder password or verifier calldata, send it first by private
+        reporting (Security, Report a vulnerability) or by email to
+        team@nonos.software and ek@nonos.software, and open this issue only to
+        record the claim. Do not paste a working secret in a public issue.
+  - type: dropdown
+    id: note
+    attributes:
+      label: Which note
+      options:
+        - Vault
+        - Ghost
+        - Ladder 1
+        - Ladder 2
+        - Ladder 3
+        - The whole pool
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of submission
+      options:
+        - A note was taken on mainnet
+        - A break with no transaction (fork script or proof)
+        - A question about the rules or the code
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What you found, and the nullifier or transaction it concerns.
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Proof of code
+      description: >
+        Steps, script, or calldata that a reader can run to check the claim.
+        For a fund-taking method, point to the private report instead of pasting
+        the secret here.
+    validations:
+      required: true
+  - type: input
+    id: payout
+    attributes:
+      label: Payout address
+      description: The address a project-paid prize should be sent to, if this wins one.
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: Acknowledgement
+      options:
+        - label: A method that would also take other users notes was reported privately first.
+          required: true

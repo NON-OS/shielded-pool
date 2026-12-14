@@ -12,20 +12,18 @@ take out is yours. Nobody has to report anything, sign anything or ask for anyth
 | Ladder 1 | 50,000 | the sealed vault file of a wallet, 2 secret words | the nullifier and the vault file |
 | Ladder 2 | 150,000 | the same, 3 secret words | the nullifier and the vault file |
 | Ladder 3 | 500,000 | the same, 4 secret words | the nullifier and the vault file |
-| Ladder 4 | 1,300,000 | the same, 6 secret words | the nullifier and the vault file |
-| total | 8,000,000 | | |
+| total | 6,700,000 | | |
 
 Every wallet is new, made for this challenge alone, and holds nothing else but a little ETH for
-gas. The deposit, the leaf and the nullifier of each note are added to
-[Season 1 notes](#season-1-notes) when the season opens.
+gas. The deposit, the leaf and the nullifier of each note are in
+[Season 1 notes](#season-1-notes).
 
 ## The season
 
-Season 1 opens with the last of the deposits above and runs for **30 days**. The block that ends
-it is written here when it opens. At that block every note still unspent is withdrawn by its own
-wallet, in public, one transaction each. Those withdrawals show that every note was real, was
-held by the wallet named and was never touched until then. Season 2 then opens with new notes
-and new wallets, and the results of Season 1 are written here.
+Season 1 opened at block 26,631,597, the last of the deposits above, and runs to block
+26,847,597, about 30 days. At that block every note still unspent is withdrawn by its own wallet,
+in public, one transaction each. Those withdrawals show that every note was real, was held by the
+wallet named and was never touched until then. The results of Season 1 are written here.
 
 Nothing about the season changes while it runs: no note is spent, moved or replaced by the
 project before the end block, and the end block is not moved.
@@ -55,14 +53,14 @@ cast call 0x0a26c80be4e060e688d7c23addb92cbb5d2c9eca "balanceOf(address)(uint256
 ```
 
 prints less than that sum, the pool gave out NOX it did not owe. The first to show how wins
-8,000,000 NOX, paid by the project.
+6,700,000 NOX, paid by the project.
 
 ### Without touching funds
 
 Two ways to prove a break with no transaction on mainnet. Send either through the private
-reporting of GitHub on this repository (Security, Report a vulnerability). The project runs it,
-and if it holds pays the NOX of the note it reaches, or 8,000,000 NOX for a break of the whole
-pool, to the address you name.
+reporting of GitHub on this repository (Security, Report a vulnerability), or by email to
+team@nonos.software and ek@nonos.software. The project runs it, and if it holds pays the NOX of
+the note it reaches, or 6,700,000 NOX for a break of the whole pool, to the address you name.
 
 1. **A fork script.** A script that, on `anvil --fork-url <mainnet node>` on your own machine,
    ends with `spent(<a challenge nullifier>)` true or the balance above too low, without any
@@ -73,32 +71,19 @@ pool, to the address you name.
    Ghost nullifier, sent before the end block. Only the owner of a note can make that proof, so it
    is a break even if never sent.
 
-### Privacy: one bit, twenty times
-
-A private send claims to show nothing of who was paid. To test it, before the season opens the
-project publishes twenty commitments `keccak256(choice || salt)`, one per round, each choice one
-bit. In round `i` a wallet of the project sends one private payment to Privacy A if bit `i` is 0
-and to Privacy B if it is 1, two wallets made for this alone whose nox1 addresses are published.
-The transactions are listed here as they are sent.
-
-Send your twenty guesses through private reporting before the end block. At the end the choices
-and salts are published, and anyone can check them against the commitments. Eighteen or more
-right out of twenty wins the privacy prize, set in NOX when the season opens. By luck alone that
-happens with a chance of 211 in 1,048,576, about 1 in 5,000. Ties go to the earliest report.
-
 ## The Ladder
 
 Each rung is a wallet sealed by `lonewolf init` with the default cost: Argon2id with 256 MiB of
-memory, 3 passes and 1 lane for every guess. Its password is a number of words drawn by dice
-from the 7,776 words of the EFF large word list, joined by `-`, then the public suffix
-`-season1`, which only meets the 12 character minimum and adds nothing secret.
+memory, 3 passes and 1 lane for every guess. Its password is a number of words drawn by dice from
+the 7,776 words of the EFF large word list, in lower case and run together with no separator and
+no suffix, for example `wordword`. The wallet rejects a password under 12 characters, so a short
+pair that falls below that was never set and can be skipped.
 
 | rung | secret words | secret bits | vault file |
 |---|---|---|---|
 | 1 | 2 | 25.8 | `challenge/season1/ladder-1.vault.json` |
 | 2 | 3 | 38.8 | `challenge/season1/ladder-2.vault.json` |
 | 3 | 4 | 51.7 | `challenge/season1/ladder-3.vault.json` |
-| 4 | 6 | 77.5 | `challenge/season1/ladder-4.vault.json` |
 
 The bits are `words × log2(7776)`. Rung 1 is expected to fall: the Ladder measures where the seal
 stops a real attacker, and its result is published whatever it is. Opening a vault file gives the
@@ -116,7 +101,7 @@ note encryption or of the vault seal. The code is all public:
 | part | where |
 |---|---|
 | the pool and its modules | `contracts/src/` in this repository |
-| the verifier, its generators, the reference and the soundness proof in Lean | NON-OS/STARKs |
+| the verifier, its generators, the reference and the Lean proof of its security bounds | NON-OS/STARKs |
 | the wallet core | `core/` in this repository |
 | the terminal wallet that made every challenge wallet | NON-OS/lonewolf-wallet |
 
@@ -148,20 +133,21 @@ note encryption or of the vault seal. The code is all public:
 
 ## Season 1 notes
 
-Filled in when the season opens. The leaf and nullifier of each note come from `lonewolf notes`
-in its own wallet, and anyone can check each nullifier with `spent(bytes32)`.
+The leaf and nullifier of each note come from `lonewolf notes` in its own wallet, and anyone can
+check each nullifier with `spent(bytes32)`.
 
 | note | depositor | deposit transaction | leaf | nullifier |
 |---|---|---|---|---|
-| Vault | | | | |
-| Ghost | | | | |
-| Ladder 1 | | | | |
-| Ladder 2 | | | | |
-| Ladder 3 | | | | |
-| Ladder 4 | | | | |
+| Vault | `0x6F45755034639C9da2042086278E7B67498F7A6F` | `0x5722eabed3960dee5c8a75ec26a2bc27bb74de456bae3262711e35f9c4b3f577` | 40 | `0x8f0ac2886d7844aaa70f663981b4fe8adc55515255deab68952be543bb96060c` |
+| Ghost | received by a private send | none, by design | 60 | `0xb55527eae9a2cacb78b217c239705477a3fcb36bb269b3488180acd1243e2e0b` |
+| Ladder 1 | `0xe845C85232f8bbB1825C8150f47BfdF6Acaf87A4` | `0xe689d3345ef49c7174e2b2c00be393f5c86db70e51338cb72bbe5c8383c48872` | 64 | `0xd1224ca4f593934cbd9ef4ef3b58bb208f4783796e0897606066652347659b8f` |
+| Ladder 2 | `0x086cCfC01c862650a194822892597C827B8CCedB` | `0xc7d66c5236e67807b137d13a5a97e6389cfe6e3529d9c1fbd24e0b4a911ded24` | 72 | `0xed022a142289f6c6e255bce5853a63ab08512e0e3a83211cac5bf040d4f9f052` |
+| Ladder 3 | `0xFf7F693251454776650Eee62a93B542DEd9C37C3` | `0xcc19bf3be05621c13847452c85a743fef33b118709619d876a987287a3fe9b05` | 80 | `0xdf55a6320c0356c2ecb925a2d617dd081fd91eda9fc93452dc0afaa367959058` |
 
-Opening block: to be added. End block: to be added. Privacy commitments:
-`challenge/season1/privacy.txt`.
+The Ghost is paid at the nox1 address
+`nox1af7bsdlq7h5gz6d3avfari4omyxymdkapqqyrfunhbpsa6man5doy322dav6lnfh6nfmpi4mtqdgodp2ngxzsmupbr2fb4eztuuuixi4hy27njljreidmj4zgrqjcztlfl63ckqd42gvw6rgbbfaaiqfwh5gs3dd6b6gvg5vygbsvu4mopptlqn3lrhatejgjn3lj2v4rlidq2dbueh26sjbqmv3rtvvd6kyhc7wczwwvnaxmhurytqlezcfvbou25m52fcwojyba4nuu75ljjmklf5pgck6n46hbu2rhte3uze4ck5ktinvte2akvfzocsobm4yekitfwz3r2ijbviqyslwue46yjsvogqgot2w76d2ktc3vippc6zo64v2gqoctthejroqhg6qirygozudjfvyuwnyizfilot6bkrepjruz4aemc2krlb5hergskoblqexj2ucgkoivy66oknumej7dkdfshezf7sjstx2tilttc46r43o46qi7nrzepcqvivrabz27cwbwsevidyjehccmx6eq2ganwzygwaqap6ryudyyu2pcmtmwfzvecqdqkwavavfnp3huleoqndwg7yensrch4uakymo2iw2ma6h3hewr33sfoaehlev6xb7turxfpggeaxqikzbgocqavn7qqofmevcs2syhjygtkjs3jn7snvkslujvbe3bauweyjtwn6zljvsoxthalcijztdjtklgong2xenkqvs5mj4ahlobm5weq6cf3asxpdtlol4aoanusprc2smzanj6neifvubmr3os2yly4jdd2nasvitopmkfr26gqpuzjbgbxc44xgimxguggfkokvhxg7rfydilgt2wlx3a4qhvms76bfxsrqup5ca3ltgd4ztkziwvs335mn6ei6dvgatwugtknwqaqs3zijs762mykz2mpdna4ycc67jvijzbslwwccqbqphysj4fje3loa5574lw65hz2dkahl46mffwzn4qmlaealsrckkrnk4pjcp6gnkhiysca4wtk7cgooves4k7r4crw4cabsvz5h5jnuqzsyema5ijo2ml2rtxrpsjjo2yxdmu7gcaojedbgcq56rbnu4xjnmk4cn2wzcn3dxbmrcwvqcqegovnwdx2eenvxddktkvdy4gddoa64ijjusqgitqafoyidwwoym7k2mpv2iowdudjtrva3ezitwvizvw56epex2zamfq2ipyqx5bkuem4yxohbrxmpwssc2igweasydzpuvpsrizuh4mxnnw4yfbgrxjxdbu6ovbzyqmson6bwlf3ftpylvoijeu3t3e76e6exhfktek7536fjfzerte6oiej63hdfflflylw3tri3isqpoxqzu7msqrr5xegr2xokaofbtcqqhkym2cg4sxvnefv6kxted2rst6zlxi3rmwrjsmbeig3oczklptqfmoxivlan2sdagiyz6kjmka5c2lo2l6dtvg5hympijcoi2ebsym6njo6ukar2atocrw5zongofdlcx7ojensy7sb2lydcgla42cquimlfefmactlqo3i6mqzfhxtlas3a4bequqytuikos26lncvd3eyrfapvyiuhvoao4xi54yflc4drasx2zahydevx54qcaiuywema3flyefefpqyuiwgul4oz3lt3chdcvifgsqj5viutppy4hfvewbzdnk5lkzadwlsiw5ej4vdtirhfcwvi7qrgyi6mur5m2ak4vcbnorf7dsaglpibev5bfiu23jigrdhknxiktre2xrwmztyitj3hjjnjdkjszjr4hwm2monw4mqfnssu3dosuundo2ucmbjwbdb75el7vue654bunppfujvzmgxaxje2zu45raykwuwripgd74ua6f7dvful6y2qb3lvdelsad47aryjjnhe6446jezcjncmg3mopgkhwa25r2omvld4oj2cc23jtftcntlxm4lcduhqfc64zoqfn6`.
+
+Opening block: 26,631,597. End block: 26,847,597 (about 30 days).
 
 ## Check the challenge yourself
 
