@@ -5,6 +5,11 @@ figures come from.
 
 ## Unreleased
 
+- **The challenge is Season 1: six notes in six wallets.** A Vault note tests the proof system,
+  a Ghost note a private send, and four Ladder notes the vault seal with 2, 3, 4 and 6 secret
+  words. Each note is won by spending it, read by anyone with `spent(bytes32)` on its published
+  nullifier; a privacy round of twenty committed bits tests the send. The season runs 30 days,
+  then every unspent note is withdrawn in public and Season 2 opens.
 - **`deploy.py --verify` checks a pool in use (NS-06).** It asked the pool to hold no transfer
   yet, so the documented self-check aborted on the live pool after its first use. That check now
   runs only right after a deployment; `--verify` checks the 20 codes, the pins and the pinned
