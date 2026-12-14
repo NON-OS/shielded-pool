@@ -43,6 +43,14 @@ The gas and the blocks are read back from the 20 receipts, each with status 1. E
 equals `keccak(rlp(deployer, nonce))` for its nonce. `deploy.py --verify --no-stake` printed
 `DEPLOYED AND CHECKED` against two providers after the last block.
 
+## Source verification
+
+Verified: Etherscan 19 of 19 source contracts; Sourcify 19 of 19, with a partial runtime match
+for `entry` and `ShieldedPool` (the creation code matches exactly; the runtime differs only in
+the metadata section, as for the pool before). Poseidon2 is raw bytecode with no source, pinned
+by the pool by code hash and checked by `hashes.py` and `--verify`. The check after finality
+passed at finalized block 26,627,896 against two providers: DEPLOYED AND CHECKED.
+
 ## Check it yourself
 
 From a clean clone at `714ac3c`, with no key and sending nothing, with
