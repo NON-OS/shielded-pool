@@ -8,9 +8,9 @@ pays its gas from the note. Any bundler, or the holder calling the EntryPoint, s
 party is trusted or required. There is no relayer, operator, admin, pause or
 upgrade.
 
-**Live on Ethereum mainnet** since block 26,623,094:
-[`0x5a9f8258047e7A328A11B324f7B8f990FC6249DF`](https://etherscan.io/address/0x5a9f8258047e7A328A11B324f7B8f990FC6249DF),
-built from tag `v1.0.0`. All 20 contracts, their transactions, and the command that checks
+**Live on Ethereum mainnet** since block 26,627,896:
+[`0xaFd32F7b0E40844257853473602F8Cb6570E21E2`](https://etherscan.io/address/0xaFd32F7b0E40844257853473602F8Cb6570E21E2),
+built from commit `714ac3c`. All 20 contracts, their transactions, and the command that checks
 them against this source are in [docs/mainnet.md](docs/mainnet.md).
 
 - [How a note moves](#how-a-note-moves)

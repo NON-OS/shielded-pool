@@ -155,6 +155,10 @@ state); the figures are in `gas.json`. Mainnet runs the Osaka rules
 | `T2Rules3` | 3,578,199 | `stake()` | 58,056 |
 | `T2Rules4` | 4,475,532 | **total, 21 transactions** | **63,942,611** |
 
+The mainnet deployment from `714ac3c` (blocks 26,627,829 to 26,627,896) used 63,884,567 gas
+without the stake, 12 more than this table for `ShieldedPool` from the zero bytes of the
+mainnet addresses; docs/mainnet.md lists each transaction.
+
 The first mainnet deployment (blocks 26,623,074 to 26,623,094) ran the code before the DEEP
 coefficients were drawn apart for gz and the gas fields bound to a withdrawal; its gas was that of
 its own `gas.json`, 12 less for `T2VerifierYul` and `entry` from the zero bytes of the mainnet

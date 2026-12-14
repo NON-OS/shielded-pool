@@ -95,6 +95,22 @@ class Node(Chain):
                               "same command again to wait longer, or with --replace and higher fee caps.")
             time.sleep(0.05 if self.local else 3)
 
+    def code_at(self, who, block=None, patience=120):
+        """The code of `who` at `block` (latest when None). A node behind
+        that block may answer with no code or an error, as a load balancer
+        does right after a receipt: asked again until the block is there or
+        `patience` seconds pass. Code that differs is returned at once."""
+        tag = "latest" if block is None else hex(block)
+        end = time.time() + patience
+        while True:
+            try:
+                code = bytes.fromhex(self.rpc("eth_getCode", who, tag)[2:])
+            except RpcError:
+                code = None
+            if code or time.time() > end:
+                return code or b""
+            time.sleep(0.05 if self.local else 3)
+
     def receipt(self, h):
         end = time.time() + self.wait
         while time.time() < end:

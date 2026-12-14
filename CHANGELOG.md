@@ -31,6 +31,12 @@ figures come from.
   `validateUserOp` 2,501,506 of the 5,000,000 bundler cap. The deployment is 21 transactions
   and 63,942,611 gas, rehearsed on anvil on 127.0.0.1. The pool at
   `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` runs the code before these changes.
+- **Deployed again on mainnet** from `714ac3c`, without the stake:
+  `0xaFd32F7b0E40844257853473602F8Cb6570E21E2`, blocks 26,627,829 to 26,627,896, 20
+  transactions, 63,884,567 gas. Every contract is in docs/mainnet.md.
+- `deploy.py` reads the code of a new contract at the block of its receipt and asks again while
+  a node answers with no code: on mainnet a node one block behind stopped the first run after
+  the last transaction; the same command finished it, sending nothing.
 
 ## 2026-12-13
 

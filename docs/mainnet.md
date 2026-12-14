@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| Pool | [`0x5a9f8258047e7A328A11B324f7B8f990FC6249DF`](https://etherscan.io/address/0x5a9f8258047e7A328A11B324f7B8f990FC6249DF) |
-| Source | this repository at `41fa982` (tag `v1.0.0`) |
-| Verifier | NON-OS/STARKs at `ab04a9d` (tag `v1.0.0`), the T2 set, 141.4 proven bits |
+| Pool | [`0xaFd32F7b0E40844257853473602F8Cb6570E21E2`](https://etherscan.io/address/0xaFd32F7b0E40844257853473602F8Cb6570E21E2) |
+| Source | this repository at `714ac3c` |
+| Verifier | NON-OS/STARKs at `875988c`, the T2 set, 141.4 proven bits |
 | EntryPoint | v0.7, `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
-| Deployer | `0xb5B3caF2A2d9fDBDAb76437fC4AC342D4552c9ee`, nonces 21 to 40 |
-| Blocks | 26,623,074 to 26,623,094 |
-| Gas | 63,060,371 in 20 transactions, 0.00930387 ETH paid |
+| Deployer | `0xb5B3caF2A2d9fDBDAb76437fC4AC342D4552c9ee`, nonces 44 to 63 |
+| Blocks | 26,627,829 to 26,627,896 |
+| Gas | 63,884,567 in 20 transactions, 0.00323634 ETH paid |
 | Stake | none at the EntryPoint (see below) |
 
 The deployer holds no power over any of these contracts. None of them has an owner, admin,
@@ -18,59 +18,46 @@ pause, upgrade or proxy, and none of them can be changed.
 
 | Nonce | Contract | Address | Block | Gas | |
 |---|---|---|---|---|---|
-| 21 | `T2Merkle` | [`0xD48dBd4F71831Bf61A41DC4F47a6B84298550863`](https://etherscan.io/address/0xD48dBd4F71831Bf61A41DC4F47a6B84298550863) | 26,623,074 | 4,371,008 | [tx](https://etherscan.io/tx/0xe9c9dd000c016a639cdabe629885dc26265edb0efd9fd814a26d05da648af3e3) |
-| 22 | `T2Deep` | [`0xcA4fC767406436A65c9Ac00a19BEdca20D2f42A5`](https://etherscan.io/address/0xcA4fC767406436A65c9Ac00a19BEdca20D2f42A5) | 26,623,075 | 4,034,636 | [tx](https://etherscan.io/tx/0xfde9f083dfaea986c3c36c5376b5c217beb226b76a98d3f4434837bb5be094d1) |
-| 23 | `T2Fri` | [`0x0A800020f696A28543d904DB14E9243FA045E5FF`](https://etherscan.io/address/0x0A800020f696A28543d904DB14E9243FA045E5FF) | 26,623,076 | 1,869,787 | [tx](https://etherscan.io/tx/0x0d97204aba3b3eee3a67989b497baef09c2f4f3b2d52a36fc69da5571f5fbbde) |
-| 24 | `T2Periodic` | [`0x324F910d96314c2c7c8694Ff172bE528E082EB12`](https://etherscan.io/address/0x324F910d96314c2c7c8694Ff172bE528E082EB12) | 26,623,077 | 5,282,663 | [tx](https://etherscan.io/tx/0x61e47b6554a90cdb0ebf38ce3edcb7c605a3a8d815be7f1c71253fdf8eb071ad) |
-| 25 | `T2Lane0` | [`0x9993352c4F8B74C0D8bfE8465a7c95fdbf74d978`](https://etherscan.io/address/0x9993352c4F8B74C0D8bfE8465a7c95fdbf74d978) | 26,623,078 | 3,152,182 | [tx](https://etherscan.io/tx/0xf5d3d264e88cb65f31339af8b82ecb2734e53ad38fd8c63aa40b6b245894eab5) |
-| 26 | `T2Lane1` | [`0x8ecAc2582Bb127C73CD6687b71827c2e84f4a7c5`](https://etherscan.io/address/0x8ecAc2582Bb127C73CD6687b71827c2e84f4a7c5) | 26,623,079 | 3,163,630 | [tx](https://etherscan.io/tx/0x73a9d554cab533a23760af247a5e4248e25278ed9b4b544e7005b1039dd34cff) |
-| 27 | `T2Transitions` | [`0x24b9d05127Bb147B6cDc07DC426DCBA77fC2c5cD`](https://etherscan.io/address/0x24b9d05127Bb147B6cDc07DC426DCBA77fC2c5cD) | 26,623,080 | 2,662,035 | [tx](https://etherscan.io/tx/0x2027a3bd2c3a1ec508381275c5cbbd9ed6e27f72e3b1db4b5586ece6cbb3ba48) |
-| 28 | `T2Rules1` | [`0x5b50ceA3aE74eC2bd06C59fE215D8D87E6398974`](https://etherscan.io/address/0x5b50ceA3aE74eC2bd06C59fE215D8D87E6398974) | 26,623,081 | 4,334,266 | [tx](https://etherscan.io/tx/0x348a9490b22f7472c3ff9ee930c573c44a360fd3f024b0a7ea92b071c59f2a24) |
-| 29 | `T2Rules2` | [`0x260f25785950DC6ccBa618cb4F67489256F4Ff31`](https://etherscan.io/address/0x260f25785950DC6ccBa618cb4F67489256F4Ff31) | 26,623,082 | 4,354,997 | [tx](https://etherscan.io/tx/0x02e715936e64dc86ad6ff1ab629b52de655e308e9ed71baf4004be0fae77e250) |
-| 30 | `T2Rules3` | [`0x210E55DBff65991b85fA84dd0b99AE0405cafE52`](https://etherscan.io/address/0x210E55DBff65991b85fA84dd0b99AE0405cafE52) | 26,623,083 | 3,578,199 | [tx](https://etherscan.io/tx/0xaa32ce4c23f72da28f632784562205a097f63c056a75f87b85903296446b57db) |
-| 31 | `T2Rules4` | [`0xc7130396140E0DE960f4649F11389C1113A79844`](https://etherscan.io/address/0xc7130396140E0DE960f4649F11389C1113A79844) | 26,623,084 | 4,475,532 | [tx](https://etherscan.io/tx/0xa8b4d7c26c2c461c09c6a80f25db3c879273e7c73647573bb8b9b39371d8824c) |
-| 32 | `T2Inverses1` | [`0x87F6f7b81277BF19a100d1aeC089A81c93EAf4d9`](https://etherscan.io/address/0x87F6f7b81277BF19a100d1aeC089A81c93EAf4d9) | 26,623,085 | 4,488,287 | [tx](https://etherscan.io/tx/0xe82249a3a691a631c962d6f5f4f52b4862b2822dec7fa44dd6053b9cc6f33308) |
-| 33 | `T2Inverses2` | [`0x800aAd38f4e67a590DE5fCacbB523611FdC22D3a`](https://etherscan.io/address/0x800aAd38f4e67a590DE5fCacbB523611FdC22D3a) | 26,623,086 | 3,761,960 | [tx](https://etherscan.io/tx/0x471ac2565140af4343b2de5e86b8a069c7311312a1fb1b72d68fe8ea968a2c59) |
-| 34 | `T2Rest` | [`0x0Ae37e4c6eeED084c3C42F75F2b7e24075A57d59`](https://etherscan.io/address/0x0Ae37e4c6eeED084c3C42F75F2b7e24075A57d59) | 26,623,087 | 3,637,367 | [tx](https://etherscan.io/tx/0x050e5a1c9c967155d0e7b5f3b9b8334d0a502af884e18f2769c6a6906d43a368) |
-| 35 | `T2Last1` | [`0xd88Db1ec8A0425b44C95f6A41bedD8a83DBEAF0B`](https://etherscan.io/address/0xd88Db1ec8A0425b44C95f6A41bedD8a83DBEAF0B) | 26,623,088 | 909,695 | [tx](https://etherscan.io/tx/0xd0cd8c109ecb383a3e62abd3f4836bb87e2dbb696601392532d2556d4667f266) |
-| 36 | `T2Last2` | [`0x3a48097Db1AB60BB2a913ef5A1E47f08314F14b7`](https://etherscan.io/address/0x3a48097Db1AB60BB2a913ef5A1E47f08314F14b7) | 26,623,089 | 928,722 | [tx](https://etherscan.io/tx/0xab622d6b5c46986598130aa5ab5b8174f550a5ad0b66e62915363a0effcb20ab) |
-| 37 | `T2VerifierYul` | [`0x6D2C2E0B61232Dd9644059eB21Ce077c946c1B77`](https://etherscan.io/address/0x6D2C2E0B61232Dd9644059eB21Ce077c946c1B77) | 26,623,091 | 1,805,618 | [tx](https://etherscan.io/tx/0x6c619db26198805082a3bbf956d89053f23c7a4441771fe92823225929138313) |
-| 38 | `entry` | [`0xf21d0e31DE45e3163eb9e886190bF54943CF3B44`](https://etherscan.io/address/0xf21d0e31DE45e3163eb9e886190bF54943CF3B44) | 26,623,092 | 416,296 | [tx](https://etherscan.io/tx/0xad23c901ddbdb49b548c2778245ad9539e91fa0e455074c3d38fd97dfee75f72) |
-| 39 | `Poseidon2` | [`0x4941544Ed9CA4Ecaa5847B052ae7d22C26a15491`](https://etherscan.io/address/0x4941544Ed9CA4Ecaa5847B052ae7d22C26a15491) | 26,623,093 | 2,225,686 | [tx](https://etherscan.io/tx/0x815df051c7b8be56bda97b141a98a734f2170dfec335504f7281ec8f4bf11461) |
-| 40 | `ShieldedPool` | [`0x5a9f8258047e7A328A11B324f7B8f990FC6249DF`](https://etherscan.io/address/0x5a9f8258047e7A328A11B324f7B8f990FC6249DF) | 26,623,094 | 3,607,805 | [tx](https://etherscan.io/tx/0x3e43d0c71e74e94aa2c952afae23a9ad2f6e6eb6889496ac46bde36ddd756ba8) |
+| 44 | `T2Merkle` | [`0x310b2Fce941b1fa4e547eC87733223FBE35816EF`](https://etherscan.io/address/0x310b2Fce941b1fa4e547eC87733223FBE35816EF) | 26,627,829 | 4,397,054 | [tx](https://etherscan.io/tx/0x530bb75e6ed38dc8a658d5efe5ddc3109df4687f57605f8a973848e2c5dc9aa8) |
+| 45 | `T2Deep` | [`0x7A3429bd0AaCF672d1F9627FcF2f309e2b0E0Df2`](https://etherscan.io/address/0x7A3429bd0AaCF672d1F9627FcF2f309e2b0E0Df2) | 26,627,831 | 4,535,461 | [tx](https://etherscan.io/tx/0x9f255b027ef540eaef9e11ca7da52ed62882f32082b2fb1c35b91d5f756124bc) |
+| 46 | `T2Fri` | [`0xb7d80973af0d7259CfCaCDFaDceC2230046A8A56`](https://etherscan.io/address/0xb7d80973af0d7259CfCaCDFaDceC2230046A8A56) | 26,627,848 | 1,869,787 | [tx](https://etherscan.io/tx/0xadede0977167c7d8d1322081a5947846c38e5c8e326aef7b323d0a2f7e4a97fc) |
+| 47 | `T2Periodic` | [`0x0157f2a401DECbdAFC973fb7B61FC5947bcEFe90`](https://etherscan.io/address/0x0157f2a401DECbdAFC973fb7B61FC5947bcEFe90) | 26,627,849 | 5,282,663 | [tx](https://etherscan.io/tx/0xd07f679a63da90c8d18683ca62917b0ae2f2789dd538696344abc432e2981949) |
+| 48 | `T2Lane0` | [`0x7993b461F054cF37F6CDa557B5956CEE345043A3`](https://etherscan.io/address/0x7993b461F054cF37F6CDa557B5956CEE345043A3) | 26,627,850 | 3,152,182 | [tx](https://etherscan.io/tx/0x75f5dbec2f4934ac181ba9a21296414395f23734b673b0675bb499a1c9c52b51) |
+| 49 | `T2Lane1` | [`0xEc0aC4c901A6A941d68EA586Da9359bfF8f3c140`](https://etherscan.io/address/0xEc0aC4c901A6A941d68EA586Da9359bfF8f3c140) | 26,627,854 | 3,163,630 | [tx](https://etherscan.io/tx/0x2b2f7d42318a9a8c713ad86bc9298dbb26be2ddef6e4e423ab2bcd77cb03156a) |
+| 50 | `T2Transitions` | [`0xA02747D43D4407E3362e13397592dc0739e4520B`](https://etherscan.io/address/0xA02747D43D4407E3362e13397592dc0739e4520B) | 26,627,856 | 2,662,035 | [tx](https://etherscan.io/tx/0x2860c9d26c78d942df7ab47644404fc3ac02da10a277ea1d6255b4e82bb861aa) |
+| 51 | `T2Rules1` | [`0xdd6193a93D29C418F924D4c52c8B935d87761c36`](https://etherscan.io/address/0xdd6193a93D29C418F924D4c52c8B935d87761c36) | 26,627,857 | 4,334,266 | [tx](https://etherscan.io/tx/0x0032ac5f05e49f2e56458575813808b9de7e5444fe570e0bc8a1ffad936c0415) |
+| 52 | `T2Rules2` | [`0x3815537c8F54511af3921f2B2Dc31Ccd03dfEbaD`](https://etherscan.io/address/0x3815537c8F54511af3921f2B2Dc31Ccd03dfEbaD) | 26,627,878 | 4,354,997 | [tx](https://etherscan.io/tx/0x4374209461837ff6fb14c35553451440b94972cbd42995312509a9a08470a154) |
+| 53 | `T2Rules3` | [`0x9fD64127a62c48C0A9c737F16B28c33b845c6B87`](https://etherscan.io/address/0x9fD64127a62c48C0A9c737F16B28c33b845c6B87) | 26,627,879 | 3,578,199 | [tx](https://etherscan.io/tx/0x436de891dc18a5ab7cb16b35ee538701a86c885dcebf2fc6525cefe502bb8c5f) |
+| 54 | `T2Rules4` | [`0x8A45CDB6527D895D0b59D8e6ac97e3277627FbA7`](https://etherscan.io/address/0x8A45CDB6527D895D0b59D8e6ac97e3277627FbA7) | 26,627,880 | 4,475,532 | [tx](https://etherscan.io/tx/0x0cbdf99e2d966c8b9a406d07759bddf0308ecf39b988028890afb3ff00ab1bdf) |
+| 55 | `T2Inverses1` | [`0x16aCFa8236f7e3F31F0695D8Dda408Ee13501718`](https://etherscan.io/address/0x16aCFa8236f7e3F31F0695D8Dda408Ee13501718) | 26,627,881 | 4,488,287 | [tx](https://etherscan.io/tx/0xd7e22245c532f83a02a7e370757c81f3481eb0328da69bb8f5b1b840cf6a9a3e) |
+| 56 | `T2Inverses2` | [`0xacc6e124cB474f08A43D8067Df56cb9be3625103`](https://etherscan.io/address/0xacc6e124cB474f08A43D8067Df56cb9be3625103) | 26,627,884 | 3,761,960 | [tx](https://etherscan.io/tx/0x87b9e68cfaa8c9b83beabc046d3870967f7d30ab2266b92c3c258dce3080a9a4) |
+| 57 | `T2Rest` | [`0x5Aa7ec43A99a890b1fBb6643D9D8256F37294c1c`](https://etherscan.io/address/0x5Aa7ec43A99a890b1fBb6643D9D8256F37294c1c) | 26,627,886 | 3,637,367 | [tx](https://etherscan.io/tx/0xa7ad99139e84351e0dfc201ad91d9b13b31f652333d208c9b1290792612bca45) |
+| 58 | `T2Last1` | [`0xafF76e1ba9Fa81227581e28287001652D423Ad07`](https://etherscan.io/address/0xafF76e1ba9Fa81227581e28287001652D423Ad07) | 26,627,887 | 909,695 | [tx](https://etherscan.io/tx/0x1b8c42a3d11883863c389d0b10664ea47a9076c974b3614d34066c51561cbcb4) |
+| 59 | `T2Last2` | [`0x0c588AB82f67571Ff5d3C93aa625D2B7803ff336`](https://etherscan.io/address/0x0c588AB82f67571Ff5d3C93aa625D2B7803ff336) | 26,627,892 | 928,722 | [tx](https://etherscan.io/tx/0xf1ea15739db3fa2c8adb74ad71045cb467f0283e2d1e5cd9fe54280848f5e2ad) |
+| 60 | `T2VerifierYul` | [`0x1917056E12E6864B514f40D82d3c653c537A652A`](https://etherscan.io/address/0x1917056E12E6864B514f40D82d3c653c537A652A) | 26,627,893 | 1,805,558 | [tx](https://etherscan.io/tx/0x471619d6f74d469900a6d749bb419facff236a215ef969ca9a1f5e8147108cc9) |
+| 61 | `entry` | [`0x171be851f1652eCC627DB861daB590aA8a140b4A`](https://etherscan.io/address/0x171be851f1652eCC627DB861daB590aA8a140b4A) | 26,627,894 | 416,308 | [tx](https://etherscan.io/tx/0xbc7e457d26b795fc02ba641765270497e430a2979c57d5c2cdd97f3110340e6e) |
+| 62 | `Poseidon2` | [`0xBf260534dDfeE40b146E4962980fBC2CC58c1d3F`](https://etherscan.io/address/0xBf260534dDfeE40b146E4962980fBC2CC58c1d3F) | 26,627,895 | 2,225,686 | [tx](https://etherscan.io/tx/0x444d7b1a20d0d61b7bdc6037db43c912bbd9aa08666cb30f79bf14a4a4714915) |
+| 63 | `ShieldedPool` | [`0xaFd32F7b0E40844257853473602F8Cb6570E21E2`](https://etherscan.io/address/0xaFd32F7b0E40844257853473602F8Cb6570E21E2) | 26,627,896 | 3,905,178 | [tx](https://etherscan.io/tx/0xcadc670861180ec87b56f93ca92116d859cd137741f51e45353868268457744d) |
 
 The gas and the blocks are read back from the 20 receipts, each with status 1. Every address
-equals `keccak(rlp(deployer, nonce))` for its nonce.
-
-## Source verification
-
-Verified: Etherscan 19 of 19 source contracts, Sourcify 19 of 19 exact_match (Poseidon2 is raw
-bytecode with no source, pinned by the pool by code hash and checked by `hashes.py` and
-`--verify`). The check after finality passed at finalized block 26,623,112: DEPLOYED AND
-CHECKED.
+equals `keccak(rlp(deployer, nonce))` for its nonce. `deploy.py --verify --no-stake` printed
+`DEPLOYED AND CHECKED` against two providers after the last block.
 
 ## Check it yourself
 
-From a clean clone at tag `v1.0.0`, with no key and sending nothing. Save the deployer and its
-first nonce as `mainnet.json` (the same file is `contracts/deploy/mainnet.json` on main):
-
-```
-{"chain_id": 1, "deployer": "0xb5B3caF2A2d9fDBDAb76437fC4AC342D4552c9ee", "nonce": 21,
- "sent": {"ShieldedPool": {"block": 26623094}}}
-```
-
-Then:
+From a clean clone at `714ac3c`, with no key and sending nothing, with
+`contracts/deploy/mainnet.json`, which holds the deployer and its first nonce:
 
 ```
 python3 contracts/verifier/yul/build.py --check
 python3 contracts/deploy/hashes.py
-python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --state mainnet.json --verify --no-stake
+python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --state contracts/deploy/mainnet.json --verify --no-stake
 ```
 
 The last command rebuilds all 20 creation codes from the tree, plans the deployment again from
-the deployer and nonce 21, and checks on chain that each address holds exactly the planned
+the deployer and nonce 44, and checks on chain that each address holds exactly the planned
 runtime code, that the pool names the planned verifier, Poseidon2 and EntryPoint, and that the
-deployed verifier accepts the pinned proof (70,116 bytes) and refuses it under one changed
+deployed verifier accepts the pinned proof (70,536 bytes) and refuses it under one changed
 public word. It prints `DEPLOYED AND CHECKED`.
 
 ## The stake
@@ -82,6 +69,11 @@ every gasless withdrawal has the pool as its sender, so under load they wait the
 Any account can call `stake()` at any time with 1 ETH; the pool can never unlock it.
 
 ## Before this pool
+
+The pool before this one, `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` (nonces 21 to 40, block
+26,623,094, tag `v1.0.0`), ran the code before the fixes of 2026-12-13 and 2026-12-14: a gasless
+withdrawal copied by another sender could burn its relay, and a token whose balance shrinks in
+the pool was not counted. It remains on chain; no wallet of this repository uses it.
 
 An earlier pool at the T1 set, `0x266F9E0225530F2069c2BeF4F217DEF6f54d154C` (nonce 17 of
 the same deployer), remains on chain and is not used by any wallet of

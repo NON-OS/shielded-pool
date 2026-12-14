@@ -119,7 +119,7 @@ def deploy_one(node, who, s, p, tx, args):
     """One planned transaction: skipped when the chain holds it, waited for
     when it is pending, sent otherwise; then its code against the plan."""
     name, c, gas = tx["name"], p["contracts"][tx["name"]], expected().get(tx["name"])
-    at, data = node.nonce(who.address), bytes.fromhex(tx["data"][2:])
+    at, data, mined = node.nonce(who.address), bytes.fromhex(tx["data"][2:]), None
     if at < tx["nonce"]:
         raise Refused(f"{name}: the deployer is at nonce {at}, before the planned {tx['nonce']}")
     if at == tx["nonce"]:
@@ -137,11 +137,14 @@ def deploy_one(node, who, s, p, tx, args):
             limit = min(max(est, gas) * 6 // 5, live.TX_GAS_CAP)
             s["sent"][name] = {"nonce": tx["nonce"], "address": c["address"]}
             r = node.send(f"deploy {name}", who, None, data, gas=limit, nonce=tx["nonce"])
-            s["sent"][name].update(hash=r["transactionHash"], block=int(r["blockNumber"], 16), gas=int(r["gasUsed"], 16))
+            mined = int(r["blockNumber"], 16)
+            s["sent"][name].update(hash=r["transactionHash"], block=mined, gas=int(r["gasUsed"], 16))
             save(args.state, s)
     else:
         print(f"  have     {name} at {c['address']}")
-    if node.code(c["address"]) != bytes.fromhex(c["code"][2:]):
+    # Read at the block of the receipt: a node one block behind it answers
+    # with no code, which is not a wrong deployment.
+    if node.code_at(c["address"], mined) != bytes.fromhex(c["code"][2:]):
         raise Refused(f"{name}: the code at {c['address']} is not the planned code. Stop: this deployment "
                       "cannot be finished from this nonce; nothing further is sent.")
 
