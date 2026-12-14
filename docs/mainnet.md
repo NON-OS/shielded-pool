@@ -85,9 +85,11 @@ Every receipt has status 1.
 | withdrawal, 0.002 ETH | 26,628,556 | 3,599,631 | 0.00031243 | [tx](https://etherscan.io/tx/0xf6d3eff944b3b3f7608fbb61d4432ffb29d25ecaf26396c6e39f02df3ba15c2c) |
 | withdrawal, 150 NOX | 26,628,562 | 3,577,285 | 0.00029993 | [tx](https://etherscan.io/tx/0xdab336ed55ac4d7132a7da9785e5b5569e049d46ec5dce6c03b0d4f3a942cbb0) |
 
-Fees: 0.00162018 ETH in all. The five proofs carried 72,260 to 73,732 bytes each. After the
-cycle the pool reads `count()` 5 and `tail()` 2. The gas, fees and sizes are read back from the
-receipts and the calldata of these eight transactions.
+Fees: 0.00162018 ETH in all. The five proofs were 69,626 to 71,096 bytes, as the
+wallet printed them; the five calls 74,052 to 75,524 bytes of calldata. After the
+cycle the pool reads `count()` 5 and `tail()` 2. The gas, fees and call sizes are read back
+from the receipts and the calldata of these eight transactions; the proof sizes are those the
+wallet printed in the filmed run.
 
 ## The stake
 

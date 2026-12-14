@@ -40,7 +40,7 @@ figures come from.
 - **First use on mainnet.** LØNEWOLF ran one full cycle against the new pool over Tor: two
   deposits, an insert, two private payments and two withdrawals, every receipt status 1,
   0.00162018 ETH in fees; an insert 3,562,686 gas, a private payment 3,523,373 to 3,555,193, a
-  withdrawal 3,577,285 to 3,599,631, proofs of 72,260 to 73,732 bytes. The transactions are in
+  withdrawal 3,577,285 to 3,599,631, proofs of 69,626 to 71,096 bytes in calls of 74,052 to 75,524 bytes. The transactions are in
   docs/mainnet.md.
 
 ## 2026-12-13
