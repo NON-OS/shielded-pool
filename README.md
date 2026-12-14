@@ -230,9 +230,7 @@ the gas anvil charges.
 ## Status and open items
 
 - **No external audit yet.** The findings fixed so far are listed in [SECURITY.md](SECURITY.md).
-- **Assumption D.** The soundness bound charges DEEP with its extra challenge δ as two lines, an
-  argument from BCIKS20 Theorem 1.6 that is not a Lean theorem and is the first item to audit
-  ([formal/soundness/t2.md](formal/soundness/t2.md#what-the-bound-is-conditional-on)).
+- **Assumption D is not used.** From STARKs 875988c the T2 DEEP round draws a second coefficient per column at gz, so BCIKS20 Theorem 1.6 applies as stated ([formal/soundness/t2.md](formal/soundness/t2.md)).
 - **Public bundlers.** No public bundler is yet confirmed to accept the T2 gasless withdrawal.
   `contracts/script/bundler_check.py` submits the real withdrawal to alto or rundler on a local
   fork ([docs/deployment.md](docs/deployment.md#a-public-bundler-locally)); until one does,
