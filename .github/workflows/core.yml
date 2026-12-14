@@ -31,10 +31,12 @@ jobs:
       - name: Every vendored file at its pinned upstream digest
         run: python3 ci/vendor_digests.py
       # Advisories and yanked releases, the registry and git sources, and the
-      # banned crates of deny.toml, over Cargo.lock.
+      # banned crates of deny.toml, over Cargo.lock. cargo-deny 0.22.3 needs
+      # rustc 1.95, so only the tool is built with that pinned release.
       - name: Supply chain (cargo deny)
         run: |
-          cargo install cargo-deny --version 0.22.3 --locked
+          rustup toolchain install 1.95.0 --profile minimal
+          cargo +1.95.0 install cargo-deny --version 0.22.3 --locked
           cargo deny --locked check advisories sources bans
       - name: Lint
         run: cargo clippy --locked --all-targets -- -D warnings
