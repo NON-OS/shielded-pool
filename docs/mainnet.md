@@ -68,6 +68,27 @@ runtime code, that the pool names the planned verifier, Poseidon2 and EntryPoint
 deployed verifier accepts the pinned proof (70,536 bytes) and refuses it under one changed
 public word. It prints `DEPLOYED AND CHECKED`.
 
+## First use
+
+On 14 December 2026 the LØNEWOLF wallet ran one full cycle against this pool over Tor, on
+camera: two deposits, an insert, two private payments and two withdrawals, in ETH and NOX.
+Every receipt has status 1.
+
+| Step | Block | Gas | Fee, ETH | |
+|---|---:|---:|---:|---|
+| deposit 0.005 ETH | 26,628,473 | 120,838 | 0.00001074 | [tx](https://etherscan.io/tx/0xfd2291f92115f5071f562f8885008367849b3cb9c5c23bdd9979ad9827d27ea4) |
+| NOX approve (to the token) | 26,628,485 | 51,080 | 0.00000454 | [tx](https://etherscan.io/tx/0xfdff9abc467d06b4c9b5812195a9ecf0f603adc9be92656b510f746ce744799d) |
+| deposit 1,000 NOX | 26,628,488 | 194,456 | 0.00001634 | [tx](https://etherscan.io/tx/0x7df21e899785c0a8662945a96920c0e2aa6aa785395c98138ef69e492e406e9d) |
+| insert | 26,628,497 | 3,562,686 | 0.00029518 | [tx](https://etherscan.io/tx/0xaabc4c1997f8f13ac348e90bad838bfbad1511d118bafc4358493209ed7aa7a1) |
+| private payment, 0.003 ETH | 26,628,514 | 3,523,373 | 0.00027965 | [tx](https://etherscan.io/tx/0xb4c6bf4dcfecfc178f38b7430568b2f24a036f65465c06f5421a6a41c2acd4b4) |
+| private payment, 400 NOX | 26,628,528 | 3,555,193 | 0.00040137 | [tx](https://etherscan.io/tx/0x7a56559630343ca2e822da4dccad402ed20ff55e24e285ac83de71868ea95612) |
+| withdrawal, 0.002 ETH | 26,628,556 | 3,599,631 | 0.00031243 | [tx](https://etherscan.io/tx/0xf6d3eff944b3b3f7608fbb61d4432ffb29d25ecaf26396c6e39f02df3ba15c2c) |
+| withdrawal, 150 NOX | 26,628,562 | 3,577,285 | 0.00029993 | [tx](https://etherscan.io/tx/0xdab336ed55ac4d7132a7da9785e5b5569e049d46ec5dce6c03b0d4f3a942cbb0) |
+
+Fees: 0.00162018 ETH in all. The five proofs carried 72,260 to 73,732 bytes each. After the
+cycle the pool reads `count()` 5 and `tail()` 2. The gas, fees and sizes are read back from the
+receipts and the calldata of these eight transactions.
+
 ## The stake
 
 The pool was deployed without the optional EntryPoint stake. Nothing in the pool depends on it:

@@ -37,6 +37,11 @@ figures come from.
 - `deploy.py` reads the code of a new contract at the block of its receipt and asks again while
   a node answers with no code: on mainnet a node one block behind stopped the first run after
   the last transaction; the same command finished it, sending nothing.
+- **First use on mainnet.** LØNEWOLF ran one full cycle against the new pool over Tor: two
+  deposits, an insert, two private payments and two withdrawals, every receipt status 1,
+  0.00162018 ETH in fees; an insert 3,562,686 gas, a private payment 3,523,373 to 3,555,193, a
+  withdrawal 3,577,285 to 3,599,631, proofs of 72,260 to 73,732 bytes. The transactions are in
+  docs/mainnet.md.
 
 ## 2026-12-13
 

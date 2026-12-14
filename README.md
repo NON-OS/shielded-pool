@@ -73,7 +73,7 @@ part once, at construction. There is no owner or admin edge anywhere in this map
 upgrade, self-destruct or delegate call (`contracts/test/check_no_privilege.py`,
 `contracts/test/test_privilege.py`, `contracts/test/test_trust.py`). The deployment is the 20
 contracts of [contracts/deploy/MAINNET.md](contracts/deploy/MAINNET.md),
-20 transactions and 63,060,371 gas on mainnet, with no stake ([docs/mainnet.md](docs/mainnet.md)).
+20 transactions and 63,884,567 gas on mainnet, with no stake ([docs/mainnet.md](docs/mainnet.md)).
 
 ## A gasless withdrawal
 
