@@ -71,6 +71,8 @@ flowchart TB
   prover, the vendored crates, Poseidon2, the EntryPoint), the real proofs, the CI workflows.
 - [deployment.md](deployment.md): the devnet in one command, fork runs, a public bundler run
   locally, the deployment plan and the deploy package.
+- [review.md](review.md): the adversarial review of December 2026, its 23 findings and what was
+  done about each.
 - [mainnet.md](mainnet.md): the pool on Ethereum mainnet, its 20 addresses, transactions and
   gas, and the command that checks them against this source.
 - [../contracts/deploy/MAINNET.md](../contracts/deploy/MAINNET.md): what is deployed, in which

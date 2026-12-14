@@ -20,6 +20,12 @@ Do not open a public issue, pull request or discussion for a suspected vulnerabi
 The threat model and every assumption the system rests on are in
 [docs/security.md](docs/security.md).
 
+## Review of December 2026
+
+An adversarial review of the proof system, this pool and the LØNEWOLF wallet found 23 issues,
+NS-01 to NS-23, none that let anyone take funds from the pool. [docs/review.md](docs/review.md)
+lists each with its status. No external audit firm has reviewed the pool.
+
 ## Findings fixed
 
 Reviewed and fixed before deployment; the identifiers are those of the NØNOS audit table. The

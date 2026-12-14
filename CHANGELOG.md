@@ -3,6 +3,15 @@
 The pool, its verifier and the wallet core. Git holds the detail; each line names the commit its
 figures come from.
 
+## Unreleased
+
+- **`deploy.py --verify` checks a pool in use (NS-06).** It asked the pool to hold no transfer
+  yet, so the documented self-check aborted on the live pool after its first use. That check now
+  runs only right after a deployment; `--verify` checks the 20 codes, the pins and the pinned
+  proof. Measured read only against mainnet: `DEPLOYED AND CHECKED` at block 26,630,407.
+- **docs/review.md.** The adversarial review of December 2026: 23 findings, what each means for
+  this pool and what was done. No change to the deployed contracts is needed.
+
 ## 2026-12-14
 
 - **A withdrawal by operation binds its gas.** The payee a gasless withdrawal is proved for is

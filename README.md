@@ -229,14 +229,42 @@ the gas anvil charges.
 
 ## Status and open items
 
-- **No external audit yet.** The findings fixed so far are listed in [SECURITY.md](SECURITY.md).
-- **Assumption D is not used.** From STARKs 875988c the T2 DEEP round draws a second coefficient per column at gz, so BCIKS20 Theorem 1.6 applies as stated ([formal/soundness/t2.md](formal/soundness/t2.md)).
+- **Take it if you can.** [CHALLENGE.md](CHALLENGE.md): the pool holds a note of 8,000,000 NOX
+  that whoever breaks it may take.
+- **No external audit firm yet.** An adversarial review of the pool, the proof system and the
+  wallet found no way to steal, mint or freeze funds. Its 23 findings, each with its status and
+  the test that holds it, are in [docs/review.md](docs/review.md); fixed findings are also in
+  [SECURITY.md](SECURITY.md).
+- **One note spent twice is refused by the pool.** The T2 verifier on mainnet, generated at
+  NON-OS/STARKs `875988c`, accepts a valid proof whose two nullifiers are equal: that check is
+  on the public words, not a constraint. `open()` refuses it (`contracts/src/transfer.vy`,
+  `"spent"`), on both `settle` and `validateUserOp`, and the pool cannot be changed. Any other
+  caller of the deployed verifier must make the same check; the verifier generated in
+  NON-OS/STARKs makes it from 2026-12-14.
+- **Soundness rests on two published inputs.** BCIKS20 Theorem 1.6 at the Johnson radius, as
+  stated, and Keccak as a random oracle: 141.4 bits over the protocol rounds, 139.5 with the
+  280-bit hash, both in Lean ([formal/soundness/t2.md](formal/soundness/t2.md)). Assumption D is
+  not used. Notes, nullifiers and the tree are Poseidon2 digests of about 256 bits, so about 128
+  bits of collision resistance: the floor of the whole system.
+- **One transfer per pool state.** A proof inserts at the index the pool holds, so a transfer
+  that lands first makes every pending proof stale (`"stale"`); the wallet proves again. An
+  empty transfer costs only gas, so anyone can delay others for about 8 ETH a day at 0.33 gwei.
+  Nothing is lost: the nullifiers stay unspent. A withdrawal that names a queue slot can also be
+  taken first; it fails the same way.
+- **Fixed verifier gas.** The pool hands the verifier exactly 4,000,000 gas; 300 honest proofs
+  used at most 2,228,333 locally and 2,223,226 through the mainnet verifier, 1.80 times below.
+  A future fork that raised the price of this mix of arithmetic, KECCAK256, memory and MODEXP by
+  80% would stop every withdrawal; each upcoming fork should be measured against that margin.
+- **A token issuer can freeze its token.** Circle can blacklist any address, the pool included;
+  every USDC note would then be unspendable. ETH and NOX have no such switch. On 2026-12-14 the
+  pool is not blacklisted and holds no USDC.
 - **Public bundlers.** No public bundler is yet confirmed to accept the T2 gasless withdrawal.
   `contracts/script/bundler_check.py` submits the real withdrawal to alto or rundler on a local
   fork ([docs/deployment.md](docs/deployment.md#a-public-bundler-locally)); until one does,
   the holder can call `handleOps` itself or withdraw by `settle`.
-- **Wallet and browser prover.** The wallet core proves at T2; the wallet and the browser prover
-  (`np_prove_witness` of NON-OS/STARKs) at T2 are in progress.
+- **The first mainnet cycle is linkable.** Its three accounts were funded from the deployer and
+  both withdrawals used `settle`, so that run shows the mechanics, not the privacy: fund a
+  withdrawal account from a source unlinked to the deposit.
 
 ## Build, test, reproduce
 

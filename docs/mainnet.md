@@ -53,7 +53,7 @@ passed at finalized block 26,627,896 against two providers: DEPLOYED AND CHECKED
 
 ## Check it yourself
 
-From a clean clone at `714ac3c`, with no key and sending nothing, with
+From a clean clone of this repository at its latest commit, with no key and sending nothing, with
 `contracts/deploy/mainnet.json`, which holds the deployer and its first nonce:
 
 ```
@@ -66,13 +66,19 @@ The last command rebuilds all 20 creation codes from the tree, plans the deploym
 the deployer and nonce 44, and checks on chain that each address holds exactly the planned
 runtime code, that the pool names the planned verifier, Poseidon2 and EntryPoint, and that the
 deployed verifier accepts the pinned proof (70,536 bytes) and refuses it under one changed
-public word. It prints `DEPLOYED AND CHECKED`.
+public word. It prints `DEPLOYED AND CHECKED`. At `714ac3c` it also asked the pool to hold no
+transfer yet, and so aborted once the pool was used; that check now runs only right after a
+deployment (NS-06 in [review.md](review.md)). Run read only against mainnet, it printed
+`DEPLOYED AND CHECKED` at block 26,630,407.
 
 ## First use
 
 On 14 December 2026 the LØNEWOLF wallet ran one full cycle against this pool over Tor, on
 camera: two deposits, an insert, two private payments and two withdrawals, in ETH and NOX.
-Every receipt has status 1.
+Every receipt has status 1. The run shows that the pool works on mainnet, not a private
+withdrawal: its accounts were funded by the deployer in nearby blocks and both withdrawals were
+direct `settle` calls paid by the withdrawing account, so the chain links them (NS-04 in
+[review.md](review.md)).
 
 | Step | Block | Gas | Fee, ETH | |
 |---|---:|---:|---:|---|
@@ -104,7 +110,9 @@ Any account can call `stake()` at any time with 1 ETH; the pool can never unlock
 The pool before this one, `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` (nonces 21 to 40, block
 26,623,094, tag `v1.0.0`), ran the code before the fixes of 2026-12-13 and 2026-12-14: a gasless
 withdrawal copied by another sender could burn its relay, and a token whose balance shrinks in
-the pool was not counted. It remains on chain; no wallet of this repository uses it.
+the pool was not counted. It remains on chain; no wallet of this repository uses it. At the review of December 2026 it
+still held 0.0015 ETH and 850 NOX: anyone with notes there should withdraw them with LØNEWOLF
+`v1.0.0`, and no one should deposit there (NS-11).
 
 An earlier pool at the T1 set, `0x266F9E0225530F2069c2BeF4F217DEF6f54d154C` (nonce 17 of
 the same deployer), remains on chain and is not used by any wallet of

@@ -194,6 +194,12 @@ def test_a_rehearsal_that_stopped_is_finished_and_verified(anvil, tmp_path):
     anvil.rpc("anvil_setStorageAt", p["pool"], "0x" + "00" * 31 + "01", "0x" + "00" * 31 + "01")
     code, out = script(*base, "--verify")
     assert code == 0 and "20 codes equal the plan" in out, out
+    # The state as contracts/deploy/mainnet.json holds it: no "pool" key,
+    # only the deployer, its nonce and the last block (NS-06).
+    bare = str(tmp_path / "bare.json")
+    json.dump({k: v for k, v in json.load(open(st)).items() if k != "pool"}, open(bare, "w"))
+    code, out = script("--rpc", anvil.url, "--state", bare, "--verify")
+    assert code == 0 and "20 codes equal the plan" in out, out
     code, out = script(*base, "--deployer", "0x" + "ab" * 20)
     assert code == 1 and "another deployment" in out
     part = p["contracts"]["T2Fri"]["address"]

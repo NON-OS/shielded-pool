@@ -157,9 +157,11 @@ def staked(node, p):
     return info[1] and info[2] >= STAKE and info[4] == 0
 
 
-def verify(node, s, p, stake):
-    """The checks after deployment; True when every one holds."""
-    rollout.check(node, p, fresh="pool" not in s)
+def verify(node, s, p, stake, fresh):
+    """The checks after deployment; True when every one holds. Right after it
+    sends, the pool must be fresh; a later check (`--verify`) reads a pool
+    anyone may have used since, so it does not ask that."""
+    rollout.check(node, p, fresh=fresh)
     if stake and not staked(node, p):
         raise Refused("the pool is not staked with at least 1 ETH at the EntryPoint")
     print(f"  stake: {'at least 1 ETH at the EntryPoint' if staked(node, p) else 'not sent (--no-stake)'}")
@@ -183,7 +185,7 @@ def run(args):
         preflight()
         s = state(args, node, None)
         p = planner.plan(s)
-        verify(node, s, p, not args.no_stake)
+        verify(node, s, p, not args.no_stake, fresh=False)
         return
     where = live.guard(node, args.mainnet)
     if args.mainnet and fee is None:
@@ -212,7 +214,7 @@ def run(args):
         step = p["after"][0]
         r = node.send("stake, 1 ETH to the EntryPoint", who, step["to"], bytes.fromhex(step["data"][2:]), step["value"])
         s["sent"]["stake"] = {"hash": r["transactionHash"], "block": int(r["blockNumber"], 16), "gas": int(r["gasUsed"], 16)}
-    verify(node, s, p, not args.no_stake)
+    verify(node, s, p, not args.no_stake, fresh="pool" not in s)
     save(args.state, s)
     used = sum(v["gas"] for v in s["sent"].values() if "gas" in v)
     print(f"  {len(s['sent'])} transactions, {used:,} gas; the state is in {args.state}")
