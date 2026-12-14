@@ -104,7 +104,7 @@ def calls(w):
     w.refuse("a payment in a token that delivers less than it was sent", "attacker",
              calldata(PAY, [taxed, units, t, payment]), "received")
     w.refuse("a payment in a token that is an account with no code", "attacker",
-             calldata(PAY, [w.fresh("no token"), units, t, payment]), "0x")
+             calldata(PAY, [w.fresh("no token"), units, t, payment]), "asset code")
     w.refuse("a claim for an account the pool owes nothing", "attacker",
              calldata("claim(address,address)", [w.fresh("nothing owed"), ETH]), "nothing owed")
 

@@ -126,7 +126,7 @@ builds the operation and the JSON-RPC bodies, and holds no default bundler
 |---|---|---|
 | Ethereum consensus and the EVM as specified | every rule of the pool | owner or admin |
 | Keccak as a random oracle, 280-bit digests and transcript | Fiat-Shamir and the commitments of the proof | upgrade, proxy or pause |
-| proximity gaps up to the Johnson radius (BCIKS20) and assumption D | the 141.4 summed bits | fee or fee receiver |
+| proximity gaps up to the Johnson radius (BCIKS20) | the 141.4 summed bits | fee or fee receiver |
 | Poseidon2 over Goldilocks | the note tree and the commitments | operator or trusted relayer |
 | X-Wing and ChaCha20-Poly1305 | the privacy of payments and notes blocks | |
 | EntryPoint v0.7, pinned by code hash | the gasless path only | |
@@ -158,7 +158,7 @@ the first item to audit ([formal/soundness/t2.md](formal/soundness/t2.md)).
 | Withdrawals stay possible in the last eighth of the tree | Lean `reserve_refuses_pay`, `reserve_settles_only_exits`; `contracts/test/test_reserve.py` |
 | A refused proof in `validateUserOp` writes nothing | Lean `refused_writes_nothing`; `contracts/test/test_validation_failure.py` |
 | No withdrawal recipient can make a transfer revert; a refused payout is credited and paid by `claim` | `contracts/test/test_exits.py`, `contracts/test/test_token.py` ([docs/contracts.md](docs/contracts.md#payouts)) |
-| The verifier is the pinned build of NON-OS/STARKs `ab04a9d` | `contracts/verifier/entry.vy`, `ci/starks_pin.py`, `python3 contracts/verifier/yul/build.py --check` ([docs/reproducibility.md](docs/reproducibility.md)) |
+| The verifier is the pinned build of NON-OS/STARKs `875988c` | `contracts/verifier/entry.vy`, `ci/starks_pin.py`, `python3 contracts/verifier/yul/build.py --check` ([docs/reproducibility.md](docs/reproducibility.md)) |
 | A wallet reads the whole history from the logs of the pool | `contracts/test/test_events.py` |
 
 Every Lean theorem above depends only on `propext` and `Quot.sound`.
@@ -199,31 +199,31 @@ From [docs/protocol.md](docs/protocol.md#what-an-observer-learns) and
 
 | Path, gas on Osaka (mainnet) | Steady state | First writes | Command |
 |---|---|---|---|
-| transfer, whole transaction | 3,379,204 | 3,421,304 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| the execution of the pool per transfer, verifier excluded | 173,981 | 216,081 | same |
-| gasless withdrawal, whole `handleOps` | | 3,680,544 | `pytest -s contracts/test/test_account_real.py` |
+| transfer, whole transaction | 3,515,115 | 3,557,215 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| the execution of the pool per transfer, verifier excluded | 174,026 | 216,126 | same |
+| gasless withdrawal, whole `handleOps` | | 3,826,613 | `pytest -s contracts/test/test_account_real.py` |
 | `pay` in ETH, execution | 62,182 | 79,282 | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
-| proving one T2 transfer and verifying it, 4 threads, median and p99 (4-vCPU Xeon, 2.1 GHz, AVX-512; peak RSS 848 MiB) | 2.78 s, 4.46 s | | `cargo run --release --example prove_bench -- 20` |
+| proving one T2 transfer and verifying it, 4 threads, median and p99 (4-vCPU Xeon, 2.3 GHz, AVX-512; peak RSS 848 MiB) | 1.78 s, 2.23 s | | `cargo run --release --example prove_bench -- 20` |
 
 Where the gas of a transfer in steady state goes, from [docs/gas.md](docs/gas.md) and
-`test_verifier.py`: the verifier call (2,037,209), the rest of the execution (2,210,760 less the
-verifier call), and the calldata of the proof with the base of the transaction (3,379,204 less
+`test_verifier.py`: the verifier call (2,192,053), the rest of the execution (2,354,235 less the
+verifier call), and the calldata of the proof with the base of the transaction (3,515,115 less
 the execution, the EIP-7623 floor).
 
 ```mermaid
 %%{init: {'theme':'neutral', 'themeVariables': {'pie1': '#333333', 'pie2': '#777777', 'pie3': '#aaaaaa', 'pieSectionTextColor': '#ffffff', 'pieStrokeColor': '#ffffff'}}}%%
 pie showData
-    title A transfer in steady state, 3,379,204 gas
-    "verifier call" : 2037209
-    "pool execution" : 173551
-    "calldata and transaction base" : 1168444
+    title A transfer in steady state, 3,515,115 gas
+    "verifier call" : 2192053
+    "pool execution" : 162182
+    "calldata and transaction base" : 1160880
 ```
 
 The steady state is a transfer on a pool in use: its root ring slot already written and its
 payee an existing account; a `pay` in steady state is any after the first of the pool. The
 first writes column is the real fixture as it is, each of those written for the first time.
-Nearly all of a transfer is the verifier and the calldata of its proof, 70,011 bytes for the
-real settlement (74,500 bytes of calldata). Every path, its parts and the cost model are in
+Nearly all of a transfer is the verifier and the calldata of its proof, 69,556 bytes for the
+real settlement (74,052 bytes of calldata). Every path, its parts and the cost model are in
 [docs/gas.md](docs/gas.md); `contracts/test/anvil_gas.py` holds the whole-transaction figures to
 the gas anvil charges.
 

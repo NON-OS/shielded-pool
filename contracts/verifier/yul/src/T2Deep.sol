@@ -11,7 +11,7 @@ import "./T2Replay.sol";
 /// compiled by the legacy pipeline (evm/tests/evm.py).
 contract T2Deep is T2Replay {
     function deep(bytes calldata proof, uint256[84] calldata offs, uint256[27] calldata pos,
-                  uint256[3] calldata z, uint256[180] calldata gammas) external view returns (uint256[81] memory es) {
+                  uint256[3] calldata z, uint256[333] calldata gammas) external view returns (uint256[81] memory es) {
         assembly ("memory-safe") {
             function mul3(a0, a1, a2, b0, b1, b2) -> c0, c1, c2 {
                 let q := 0xFFFFFFFF00000001
@@ -422,7 +422,7 @@ contract T2Deep is T2Replay {
                     let g0 := calldataload(g) let g1 := calldataload(add(g, 32)) let g2 := calldataload(add(g, 64))
                     a0 := add(a0, add(mul(g0, c0), shl(1, add(mul(g1, c2), mul(g2, c1))))) a1 := add(a1, add(add(mul(g0, c1), mul(g1, c0)), shl(1, mul(g2, c2)))) a2 := add(a2, add(add(mul(g0, c2), mul(g1, c1)), mul(g2, c0)))
                 }
-                for { let at := add(base, 1299) let g := 3684 } lt(g, 8580) { at := add(at, 24) g := add(g, 96) } {
+                for { let at := add(base, 1299) let g := 9444 } lt(g, 14340) { at := add(at, 24) g := add(g, 96) } {
                     let c0 := shr(192, calldataload(at)) let c1 := shr(192, calldataload(add(at, 8))) let c2 := shr(192, calldataload(add(at, 16)))
                     bad := or(bad, or(or(gt(c0, 18446744069414584320), gt(c1, 18446744069414584320)), gt(c2, 18446744069414584320)))
                     let g0 := calldataload(g) let g1 := calldataload(add(g, 32)) let g2 := calldataload(add(g, 64))
@@ -491,7 +491,62 @@ contract T2Deep is T2Replay {
                   x0 := add(x0, mul(calldataload(8484), v0))
                   x1 := add(x1, mul(calldataload(8516), v0))
                   x2 := add(x2, mul(calldataload(8548), v0)) }
-                x0 := mod(x0, 0xFFFFFFFF00000001) x1 := mod(x1, 0xFFFFFFFF00000001) x2 := mod(x2, 0xFFFFFFFF00000001) y0 := x0 y1 := x1 y2 := x2
+                { let v0 := shr(192, calldataload(add(o, 16))) let v1 := shr(192, calldataload(add(o, 24))) let v2 := shr(192, calldataload(add(o, 32))) let v3 := shr(192, calldataload(add(o, 40))) let v4 := shr(192, calldataload(add(o, 48)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(9444), v0), add(mul(calldataload(9540), v1), add(mul(calldataload(9636), v2), add(mul(calldataload(9732), v3), mul(calldataload(9828), v4))))))
+                  y1 := add(y1, add(mul(calldataload(9476), v0), add(mul(calldataload(9572), v1), add(mul(calldataload(9668), v2), add(mul(calldataload(9764), v3), mul(calldataload(9860), v4))))))
+                  y2 := add(y2, add(mul(calldataload(9508), v0), add(mul(calldataload(9604), v1), add(mul(calldataload(9700), v2), add(mul(calldataload(9796), v3), mul(calldataload(9892), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 56))) let v1 := shr(192, calldataload(add(o, 64))) let v2 := shr(192, calldataload(add(o, 72))) let v3 := shr(192, calldataload(add(o, 80))) let v4 := shr(192, calldataload(add(o, 88)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(9924), v0), add(mul(calldataload(10020), v1), add(mul(calldataload(10116), v2), add(mul(calldataload(10212), v3), mul(calldataload(10308), v4))))))
+                  y1 := add(y1, add(mul(calldataload(9956), v0), add(mul(calldataload(10052), v1), add(mul(calldataload(10148), v2), add(mul(calldataload(10244), v3), mul(calldataload(10340), v4))))))
+                  y2 := add(y2, add(mul(calldataload(9988), v0), add(mul(calldataload(10084), v1), add(mul(calldataload(10180), v2), add(mul(calldataload(10276), v3), mul(calldataload(10372), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 96))) let v1 := shr(192, calldataload(add(o, 104))) let v2 := shr(192, calldataload(add(o, 112))) let v3 := shr(192, calldataload(add(o, 120))) let v4 := shr(192, calldataload(add(o, 128)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(10404), v0), add(mul(calldataload(10500), v1), add(mul(calldataload(10596), v2), add(mul(calldataload(10692), v3), mul(calldataload(10788), v4))))))
+                  y1 := add(y1, add(mul(calldataload(10436), v0), add(mul(calldataload(10532), v1), add(mul(calldataload(10628), v2), add(mul(calldataload(10724), v3), mul(calldataload(10820), v4))))))
+                  y2 := add(y2, add(mul(calldataload(10468), v0), add(mul(calldataload(10564), v1), add(mul(calldataload(10660), v2), add(mul(calldataload(10756), v3), mul(calldataload(10852), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 136))) let v1 := shr(192, calldataload(add(o, 144))) let v2 := shr(192, calldataload(add(o, 152))) let v3 := shr(192, calldataload(add(o, 160))) let v4 := shr(192, calldataload(add(o, 168)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(10884), v0), add(mul(calldataload(10980), v1), add(mul(calldataload(11076), v2), add(mul(calldataload(11172), v3), mul(calldataload(11268), v4))))))
+                  y1 := add(y1, add(mul(calldataload(10916), v0), add(mul(calldataload(11012), v1), add(mul(calldataload(11108), v2), add(mul(calldataload(11204), v3), mul(calldataload(11300), v4))))))
+                  y2 := add(y2, add(mul(calldataload(10948), v0), add(mul(calldataload(11044), v1), add(mul(calldataload(11140), v2), add(mul(calldataload(11236), v3), mul(calldataload(11332), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 176))) let v1 := shr(192, calldataload(add(o, 184))) let v2 := shr(192, calldataload(add(o, 192))) let v3 := shr(192, calldataload(add(o, 200))) let v4 := shr(192, calldataload(add(o, 208)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(11364), v0), add(mul(calldataload(11460), v1), add(mul(calldataload(11556), v2), add(mul(calldataload(11652), v3), mul(calldataload(11748), v4))))))
+                  y1 := add(y1, add(mul(calldataload(11396), v0), add(mul(calldataload(11492), v1), add(mul(calldataload(11588), v2), add(mul(calldataload(11684), v3), mul(calldataload(11780), v4))))))
+                  y2 := add(y2, add(mul(calldataload(11428), v0), add(mul(calldataload(11524), v1), add(mul(calldataload(11620), v2), add(mul(calldataload(11716), v3), mul(calldataload(11812), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 216))) let v1 := shr(192, calldataload(add(o, 224))) let v2 := shr(192, calldataload(add(o, 232))) let v3 := shr(192, calldataload(add(o, 240))) let v4 := shr(192, calldataload(add(o, 248)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(11844), v0), add(mul(calldataload(11940), v1), add(mul(calldataload(12036), v2), add(mul(calldataload(12132), v3), mul(calldataload(12228), v4))))))
+                  y1 := add(y1, add(mul(calldataload(11876), v0), add(mul(calldataload(11972), v1), add(mul(calldataload(12068), v2), add(mul(calldataload(12164), v3), mul(calldataload(12260), v4))))))
+                  y2 := add(y2, add(mul(calldataload(11908), v0), add(mul(calldataload(12004), v1), add(mul(calldataload(12100), v2), add(mul(calldataload(12196), v3), mul(calldataload(12292), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 256))) let v1 := shr(192, calldataload(add(o, 264))) let v2 := shr(192, calldataload(add(o, 272))) let v3 := shr(192, calldataload(add(o, 280))) let v4 := shr(192, calldataload(add(o, 288)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(12324), v0), add(mul(calldataload(12420), v1), add(mul(calldataload(12516), v2), add(mul(calldataload(12612), v3), mul(calldataload(12708), v4))))))
+                  y1 := add(y1, add(mul(calldataload(12356), v0), add(mul(calldataload(12452), v1), add(mul(calldataload(12548), v2), add(mul(calldataload(12644), v3), mul(calldataload(12740), v4))))))
+                  y2 := add(y2, add(mul(calldataload(12388), v0), add(mul(calldataload(12484), v1), add(mul(calldataload(12580), v2), add(mul(calldataload(12676), v3), mul(calldataload(12772), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 296))) let v1 := shr(192, calldataload(add(o, 304))) let v2 := shr(192, calldataload(add(o, 312))) let v3 := shr(192, calldataload(add(o, 320))) let v4 := shr(192, calldataload(add(o, 328)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(12804), v0), add(mul(calldataload(12900), v1), add(mul(calldataload(12996), v2), add(mul(calldataload(13092), v3), mul(calldataload(13188), v4))))))
+                  y1 := add(y1, add(mul(calldataload(12836), v0), add(mul(calldataload(12932), v1), add(mul(calldataload(13028), v2), add(mul(calldataload(13124), v3), mul(calldataload(13220), v4))))))
+                  y2 := add(y2, add(mul(calldataload(12868), v0), add(mul(calldataload(12964), v1), add(mul(calldataload(13060), v2), add(mul(calldataload(13156), v3), mul(calldataload(13252), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 336))) let v1 := shr(192, calldataload(add(o, 344))) let v2 := shr(192, calldataload(add(o, 352))) let v3 := shr(192, calldataload(add(o, 360))) let v4 := shr(192, calldataload(add(o, 368)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(13284), v0), add(mul(calldataload(13380), v1), add(mul(calldataload(13476), v2), add(mul(calldataload(13572), v3), mul(calldataload(13668), v4))))))
+                  y1 := add(y1, add(mul(calldataload(13316), v0), add(mul(calldataload(13412), v1), add(mul(calldataload(13508), v2), add(mul(calldataload(13604), v3), mul(calldataload(13700), v4))))))
+                  y2 := add(y2, add(mul(calldataload(13348), v0), add(mul(calldataload(13444), v1), add(mul(calldataload(13540), v2), add(mul(calldataload(13636), v3), mul(calldataload(13732), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 376))) let v1 := shr(192, calldataload(add(o, 384))) let v2 := shr(192, calldataload(add(o, 392))) let v3 := shr(192, calldataload(add(o, 400))) let v4 := shr(192, calldataload(add(o, 408)))
+                  bad := or(bad, or(or(or(gt(v0, 18446744069414584320), gt(v1, 18446744069414584320)), or(gt(v2, 18446744069414584320), gt(v3, 18446744069414584320))), gt(v4, 18446744069414584320)))
+                  y0 := add(y0, add(mul(calldataload(13764), v0), add(mul(calldataload(13860), v1), add(mul(calldataload(13956), v2), add(mul(calldataload(14052), v3), mul(calldataload(14148), v4))))))
+                  y1 := add(y1, add(mul(calldataload(13796), v0), add(mul(calldataload(13892), v1), add(mul(calldataload(13988), v2), add(mul(calldataload(14084), v3), mul(calldataload(14180), v4))))))
+                  y2 := add(y2, add(mul(calldataload(13828), v0), add(mul(calldataload(13924), v1), add(mul(calldataload(14020), v2), add(mul(calldataload(14116), v3), mul(calldataload(14212), v4)))))) }
+                { let v0 := shr(192, calldataload(add(o, 416)))
+                  bad := or(bad, gt(v0, 18446744069414584320))
+                  y0 := add(y0, mul(calldataload(14244), v0))
+                  y1 := add(y1, mul(calldataload(14276), v0))
+                  y2 := add(y2, mul(calldataload(14308), v0)) }
+                x0 := mod(x0, 0xFFFFFFFF00000001) x1 := mod(x1, 0xFFFFFFFF00000001) x2 := mod(x2, 0xFFFFFFFF00000001) y0 := mod(y0, 0xFFFFFFFF00000001) y1 := mod(y1, 0xFFFFFFFF00000001) y2 := mod(y2, 0xFFFFFFFF00000001)
                 { let h0 := shr(192, calldataload(add(oc, 16))) let h1 := shr(192, calldataload(add(oc, 24))) let h2 := shr(192, calldataload(add(oc, 32)))
                   bad := or(bad, iszero(and(and(lt(h0, 0xFFFFFFFF00000001), lt(h1, 0xFFFFFFFF00000001)), lt(h2, 0xFFFFFFFF00000001))))
                   x0 := add(x0, add(mul(calldataload(8580), h0), shl(1, add(mul(calldataload(8612), h2), mul(calldataload(8644), h1))))) x1 := add(x1, add(add(mul(calldataload(8580), h1), mul(calldataload(8612), h0)), shl(1, mul(calldataload(8644), h2)))) x2 := add(x2, add(add(mul(calldataload(8580), h2), mul(calldataload(8612), h1)), mul(calldataload(8644), h0))) }

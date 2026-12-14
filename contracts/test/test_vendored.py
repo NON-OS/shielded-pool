@@ -4,7 +4,7 @@
 """The vendored verifier is the one NON-OS/STARKs pins, byte for byte: the
 18 T2 Yul sources of contracts/verifier/yul/src and the entry, each set
 hashed as `sha256sum * | sha256sum` gives it, equal the digests of the same
-files in NON-OS/STARKs (evm/src/T2*.sol, evm/vyper/t2_entry.vy) at ab04a9d
+files in NON-OS/STARKs (evm/src/T2*.sol, evm/vyper/t2_entry.vy) at 875988c
 (ci/starks_pin.py compares them with a checkout); and the entry, which holds
 the runtime code hash of each part and of the verifier, accepts the compiled
 Yul of t2_yul.json, so a build that differs in one byte from the pinned one
@@ -19,9 +19,9 @@ import verifiers
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VERIFIER = os.path.join(HERE, "..", "verifier")
-# Digests of the same files in NON-OS/STARKs at ab04a9d.
-YUL = "cbc02cbf2eaed8d59dca63dabb7c6380c542622157dffe278a3e64823589c742"
-ENTRY = "01edd4afa33a963af6c034a3ec333f3490d91f7fe31d9a3cdf2b3418a7e284f5"
+# Digests of the same files in NON-OS/STARKs at 875988c.
+YUL = "55537df48173ebe548cf1afd0055f58c1f64272dede5a02e9abca7d364809cc1"
+ENTRY = "1516a5a7a7ad350f2df7e7140a3be2e9e5c0ed7d65565c4a3077b2b2085985ba"
 
 
 def digest(d, ext):

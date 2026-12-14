@@ -26,6 +26,7 @@ SIG_RECORD: constant(uint256) = 96
 SIG_CALL: constant(uint256) = SIG_RECORD + 32 + 1536
 CLAIM_CALL: constant(uint256) = 68
 MASK_128: constant(uint256) = 2**128 - 1
+MASK_160: constant(uint256) = 2**160 - 1
 MASK_192: constant(uint256) = 2**192 - 1
 # Fixed gas for the calls into the EntryPoint, so GAS is read only directly
 # before a call (ERC-7562 OP-012). A deposit or stake that runs short reverts.
@@ -67,6 +68,19 @@ def max_cost(account_gas_limits: bytes32, pre_verification_gas: uint256, gas_fee
     limits: uint256 = convert(account_gas_limits, uint256)
     gas: uint256 = (limits >> 128) + (limits & MASK_128) + pre_verification_gas
     return gas * (convert(gas_fees, uint256) & MASK_128)
+
+
+@internal
+@pure
+def payee(entry_point: address, account_gas_limits: bytes32, pre_verification_gas: uint256,
+          gas_fees: bytes32) -> address:
+    """The payee word of a withdrawal by operation: the low 20 bytes of
+    keccak256(abi.encode(entry point, accountGasLimits, preVerificationGas,
+    gasFees)). The proof binds it, so it binds the gas fields: no one who
+    carries the operation can raise its cost against the relay or cut the
+    gas of its call."""
+    h: bytes32 = keccak256(abi_encode(entry_point, account_gas_limits, pre_verification_gas, gas_fees))
+    return convert(convert(h, uint256) & MASK_160, address)
 
 
 @internal

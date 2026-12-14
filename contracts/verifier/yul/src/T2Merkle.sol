@@ -193,6 +193,9 @@ contract T2Merkle {
                     let v := shr(5, key)
                     if iszero(eq(v, prev)) {
                         calldatacopy(0xe60, add(base, at), 424)
+                        // The salt, two words below p, as the native decoder refuses any other.
+                        if or(gt(shr(192, mload(0xe60)), 0xFFFFFFFF00000000),
+                              gt(and(shr(128, mload(0xe60)), 0xFFFFFFFFFFFFFFFF), 0xFFFFFFFF00000000)) { revert(0, 0) }
                         mstore8(add(0xe60, 424), 0)
                         mstore(qw, keccak256(0xe60, 425))
                         mstore8(add(0xe60, 424), 1)
@@ -445,6 +448,9 @@ contract T2Merkle {
                     let v := shr(5, key)
                     if iszero(eq(v, prev)) {
                         calldatacopy(0xe60, add(base, at), 232)
+                        // The salt, two words below p, as the native decoder refuses any other.
+                        if or(gt(shr(192, mload(0xe60)), 0xFFFFFFFF00000000),
+                              gt(and(shr(128, mload(0xe60)), 0xFFFFFFFFFFFFFFFF), 0xFFFFFFFF00000000)) { revert(0, 0) }
                         mstore8(add(0xe60, 232), 0)
                         mstore(qw, keccak256(0xe60, 233))
                         mstore8(add(0xe60, 232), 1)
@@ -858,6 +864,9 @@ contract T2Merkle {
                     let v := shr(5, key)
                     if iszero(eq(v, prev)) {
                         calldatacopy(0xe60, add(base, at), 208)
+                        // The salt, two words below p, as the native decoder refuses any other.
+                        if or(gt(shr(192, mload(0xe60)), 0xFFFFFFFF00000000),
+                              gt(and(shr(128, mload(0xe60)), 0xFFFFFFFFFFFFFFFF), 0xFFFFFFFF00000000)) { revert(0, 0) }
                         mstore8(add(0xe60, 208), 0)
                         mstore(qw, keccak256(0xe60, 209))
                         mstore8(add(0xe60, 208), 1)

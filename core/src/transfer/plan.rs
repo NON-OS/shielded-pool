@@ -87,16 +87,13 @@ fn as_u64(x: u128) -> Result<u64, Error> {
     u64::try_from(x).map_err(|_| Error::Range)
 }
 
-/// The queue indices the next transfer inserts by default: the pending notes
-/// of this wallet, lowest index first, then the pending notes of others with
-/// the lowest indices as
-/// cover, up to four in all, in ascending order. With no pending note of its
-/// own a transfer still inserts up to four, so inserting marks no transfer as
-/// one that carries a payment to the wallet.
+/// The queue indices the next transfer inserts by default: the oldest
+/// waiting notes, up to four, whoever owns them. Every wallet names the same
+/// indices from the same queue, so the choice says nothing of which notes are
+/// its own: picking its own first would mark them, and a payment of dust to
+/// an address would then point at the next transfer of its owner.
 pub fn cover(view: &View) -> Vec<u64> {
-    let mine: Vec<u64> = view.queued().iter().map(|(i, _)| *i).collect();
-    let others = view.waiting().into_iter().filter(|i| !mine.contains(i));
-    let mut idx: Vec<u64> = mine.iter().copied().chain(others).take(QUEUE).collect();
+    let mut idx: Vec<u64> = view.waiting().into_iter().take(QUEUE).collect();
     idx.sort_unstable();
     idx
 }

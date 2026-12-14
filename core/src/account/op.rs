@@ -17,7 +17,7 @@
 use stark8::keccak::keccak256;
 
 use super::abi::{claim_call, signature};
-use super::{Gas, ENTRY_POINT};
+use super::Gas;
 use crate::field::Word;
 use crate::pool::UNIT;
 use crate::record::Record;
@@ -39,24 +39,15 @@ pub struct UserOperation {
     pub signature: Vec<u8>,
 }
 
-/// Two 128-bit halves as one word, `high << 128 | low`.
-fn packed(high: u128, low: u128) -> Word {
-    let mut out = [0u8; 32];
-    let (h, l) = out.split_at_mut(16);
-    h.copy_from_slice(&high.to_be_bytes());
-    l.copy_from_slice(&low.to_be_bytes());
-    out
-}
-
 impl UserOperation {
     /// The packed `accountGasLimits` word.
     pub fn account_gas_limits(&self) -> Word {
-        packed(u128::from(self.gas.verification), u128::from(self.gas.call))
+        self.gas.limits()
     }
 
     /// The packed `gasFees` word.
     pub fn gas_fees(&self) -> Word {
-        packed(self.gas.max_priority_fee, self.gas.max_fee)
+        self.gas.fees()
     }
 }
 
@@ -71,11 +62,12 @@ pub fn nonce(nf0: &Word, nf1: &Word) -> Word {
 }
 
 /// The operation that submits the proved withdrawal to `pool`. Refused unless
-/// the record pays out with no deposit and no tip, the payee of the proof is the
-/// EntryPoint, and the relay covers the maximum cost of the operation.
+/// the record pays out with no deposit and no tip, the payee of the proof is
+/// [`Gas::payee`] of `gas`, and the relay covers the maximum cost of the
+/// operation.
 pub fn withdrawal(pool: &[u8; 20], proved: &Proved, gas: Gas) -> Result<UserOperation, Error> {
     let rec = Record::decode(&proved.record)?;
-    if rec.amount_in != 0 || rec.amount_out == 0 || rec.tip != 0 || proved.payee != ENTRY_POINT {
+    if rec.amount_in != 0 || rec.amount_out == 0 || rec.tip != 0 || proved.payee != gas.payee() {
         return Err(Error::Shape);
     }
     let paid = u128::from(rec.relay).checked_mul(UNIT).ok_or(Error::Relay)?;

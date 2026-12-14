@@ -25,14 +25,14 @@ The pool verifier is the T2 Yul verifier behind the thin entry (`contracts/verif
 
 | Path | Execution | Whole transaction | Command |
 |---|---|---|---|
-| verify the pinned 70,116-byte T2 proof, Yul, through the entry | 2,151,796 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
-| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 2,037,209 | | same |
-| transfer, real proof, two notes inserted, steady state | 2,210,760 | 3,379,204 | `pytest -s contracts/test/test_gas_real.py -k steady` |
-| transfer, real proof, two notes inserted, first writes, 74,500 bytes of calldata | 2,252,860 | 3,421,304 | same |
-| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 2,269,394 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
-| gasless withdrawal, `handleOps`, 75,524 bytes of calldata | 2,532,036 | 3,680,544 | `pytest -s contracts/test/test_account_real.py` |
-| `validateUserOp` of that withdrawal, traced, Yul | 2,352,980 of the 5,000,000 bundler cap (47%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
-| `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 491,549 | | same |
+| verify the pinned 70,536-byte T2 proof, Yul, through the entry | 2,306,718 | | `pytest -s contracts/test/test_verifier.py -k pinned` |
+| the verifier call the pool forwards, Yul, of its fixed 4,000,000 gas | 2,192,053 | | same |
+| transfer, real proof, two notes inserted, steady state | 2,354,235 | 3,515,115 | `pytest -s contracts/test/test_gas_real.py -k steady` |
+| transfer, real proof, two notes inserted, first writes, 74,052 bytes of calldata | 2,396,335 | 3,557,215 | same |
+| transfer, real proof, a recipient alone inserting its one note and spending it (`self_insert`) | 2,423,076 | | `pytest -s contracts/test/test_verifier.py -k recipient_alone` |
+| gasless withdrawal, `handleOps`, 75,364 bytes of calldata | 2,680,485 | 3,826,613 | `pytest -s contracts/test/test_account_real.py` |
+| `validateUserOp` of that withdrawal, traced, Yul | 2,501,506 of the 5,000,000 bundler cap (50%) | | `pytest -s contracts/test/test_erc7562_trace.py` |
+| `validateUserOp` of that withdrawal with one proof bit flipped, traced, Yul: returns SIG_VALIDATION_FAILED, the EntryPoint refuses with AA24 | 512,313 | | same |
 | `pay` in ETH, first payment of a fresh pool | 79,282 | | `pytest -s contracts/test/test_pay.py -k fresh_slot` |
 | `pay` in ETH, steady state: a fresh queue slot, as every payment writes | 62,182 | | same |
 | the Poseidon2 `commit` inside `pay` | 15,784 | | `pytest -s contracts/test/test_notes.py -k poseidon2` |

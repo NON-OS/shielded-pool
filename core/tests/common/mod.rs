@@ -71,3 +71,8 @@ pub const ALICE: &str = "abandon abandon abandon abandon abandon abandon abandon
                          abandon abandon about";
 pub const BOB: &str = "legal winner thank year wave sausage worth useful legal winner thank yellow";
 pub const CAROL: &str = "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong";
+
+/// The gas the withdrawal fixture was proved for: its payee binds these fields.
+pub fn gas() -> shielded_pool_core::account::Gas {
+    shielded_pool_core::account::Gas::withdrawal(8_000_000_000, 8_000_000_000)
+}

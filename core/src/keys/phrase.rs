@@ -66,9 +66,12 @@ impl Phrase {
         self.words.get(..self.len).unwrap_or_default()
     }
 
-    /// The phrase as text, single spaces between words.
+    /// The phrase as text, single spaces between words. The buffer is sized
+    /// once for the most words at their longest (eight letters and a space
+    /// each), so it never grows and leaves no copy of the words in freed memory.
     pub fn text(&self) -> Zeroizing<String> {
-        let mut out = Zeroizing::new(String::new());
+        const ROOM: usize = 9 * MAX_WORDS;
+        let mut out = Zeroizing::new(String::with_capacity(ROOM));
         for (i, &w) in self.indices().iter().enumerate() {
             if i > 0 {
                 out.push(' ');

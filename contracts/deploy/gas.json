@@ -1,8 +1,8 @@
 {
  "measured": "anvil 1.10.1, --hardfork osaka, on 127.0.0.1; contracts/deploy/deploy.py --write-gas",
  "gas": {
-  "T2Merkle": 4371008,
-  "T2Deep": 4034636,
+  "T2Merkle": 4397054,
+  "T2Deep": 4535461,
   "T2Fri": 1869787,
   "T2Periodic": 5282663,
   "T2Lane0": 3152182,
@@ -17,10 +17,10 @@
   "T2Rest": 3637367,
   "T2Last1": 909695,
   "T2Last2": 928722,
-  "T2VerifierYul": 1805630,
+  "T2VerifierYul": 1805558,
   "entry": 416308,
   "Poseidon2": 2225686,
-  "ShieldedPool": 3607805,
+  "ShieldedPool": 3737307,
   "stake": 58056
  }
 }

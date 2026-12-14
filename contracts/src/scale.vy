@@ -10,7 +10,8 @@
         the pool takes it, and stored: 10**(decimals - 9) from 12 decimals
         up, so an 18-decimal token keeps 10**9; 1,000 base units below 12.
         A USDC unit is 0.001 USDC and a WBTC unit 0.00001 WBTC.
-        A token with no readable `decimals()` takes 10**9. The figure never
+        A token with no code, or whose `decimals()` fails or answers in
+        another shape, is refused: no figure is guessed. The figure never
         changes after it is stored, whatever the token later reports, so a
         note is always worth what it was paid in.
 """
@@ -44,16 +45,17 @@ def fix(asset: address) -> uint256:
     u: uint256 = self.unit_of[asset]
     if u != 0:
         return u
+    assert asset.is_contract, "asset code"
     ok: bool = False
-    out: Bytes[32] = b""
-    ok, out = raw_call(asset, method_id("decimals()"), max_outsize=32, gas=DECIMALS_GAS,
+    # Read up to 64 bytes, so an answer longer than one word is seen and refused.
+    out: Bytes[64] = b""
+    ok, out = raw_call(asset, method_id("decimals()"), max_outsize=64, gas=DECIMALS_GAS,
                        is_static_call=True, revert_on_failure=False)
-    u = ETH_UNIT
-    if ok and len(out) == 32:
-        d: uint256 = convert(out, uint256)
-        assert d <= MAX_DECIMALS, "decimals"
-        u = MIN_UNIT
-        if d >= 12:
-            u = pow_mod256(10, d - 9)
+    assert ok and len(out) == 32, "decimals"
+    d: uint256 = convert(slice(out, 0, 32), uint256)
+    assert d <= MAX_DECIMALS, "decimals"
+    u = MIN_UNIT
+    if d >= 12:
+        u = pow_mod256(10, d - 9)
     self.unit_of[asset] = u
     return u

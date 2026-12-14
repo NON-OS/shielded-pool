@@ -41,8 +41,9 @@ pub const QUEUE: usize = 4;
 /// The parameter set the verifier of the pool checks: format 8 at T2, rate
 /// 2^-9, 27 queries, 24-bit grinds on the queries, the commitments and DEEP,
 /// final degree 2^8, binary Merkle trees, 2q + 7 random trace rows; 141.4
-/// summed bits at the Johnson radius. Proofs are committed with Keccak35, 35-byte
-/// digests and transcript state, in the compact wire format.
+/// summed bits at the Johnson radius. DEEP draws a coefficient for each column at
+/// z and another at gz. Proofs are committed with Keccak35, 35-byte digests and
+/// transcript state, in the compact wire format.
 pub const T2: Params = Params {
     log_blowup: 9,
     queries: 27,
@@ -52,4 +53,5 @@ pub const T2: Params = Params {
     final_log: 8,
     log_arity: 1,
     zk_margin: 7,
+    pair_gammas: true,
 };

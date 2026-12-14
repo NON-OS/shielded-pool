@@ -34,8 +34,8 @@ Every address is `keccak(rlp(deployer, nonce))`, so the deployer and its first n
   pool as its sender. Any account can send it later. `--no-stake` leaves it out of the run and
   out of `--verify`. The mainnet deployment of [docs/mainnet.md](../../docs/mainnet.md) has none.
 - **The fee cap**, `--max-fee-gwei`: the most a unit of gas may cost. The deployment is
-  63,060,395 gas without the stake and 63,118,451 with it (below), so a cap of 1 gwei bounds
-  the gas at 0.0631 ETH and a cap of 0.2 gwei at 0.0126 ETH. What is paid is the base fee of each block and the priority fee, never more
+  63,716,696 gas without the stake and 63,774,752 with it (below), so a cap of 1 gwei bounds
+  the gas at 0.0638 ETH and a cap of 0.2 gwei at 0.0128 ETH. What is paid is the base fee of each block and the priority fee, never more
   than the cap. The priority fee is the one the node suggests unless `--priority-gwei` names
   it; the script prints the base fee, the priority fee and the cost at that price before the
   phrase is asked for. A cap under the base fee leaves a transaction pending; see "If it
@@ -140,21 +140,22 @@ state); the figures are in `gas.json`. Mainnet runs the Osaka rules
 
 | Transaction | Gas | Transaction | Gas |
 |---|---|---|---|
-| `T2Merkle` | 4,371,008 | `T2Inverses1` | 4,488,287 |
-| `T2Deep` | 4,034,636 | `T2Inverses2` | 3,761,960 |
+| `T2Merkle` | 4,397,054 | `T2Inverses1` | 4,488,287 |
+| `T2Deep` | 4,535,461 | `T2Inverses2` | 3,761,960 |
 | `T2Fri` | 1,869,787 | `T2Rest` | 3,637,367 |
 | `T2Periodic` | 5,282,663 | `T2Last1` | 909,695 |
 | `T2Lane0` | 3,152,182 | `T2Last2` | 928,722 |
-| `T2Lane1` | 3,163,630 | `T2VerifierYul` | 1,805,630 |
+| `T2Lane1` | 3,163,630 | `T2VerifierYul` | 1,805,558 |
 | `T2Transitions` | 2,662,035 | `entry` | 416,308 |
 | `T2Rules1` | 4,334,266 | `Poseidon2` | 2,225,686 |
-| `T2Rules2` | 4,354,997 | `ShieldedPool` | 3,607,805 |
+| `T2Rules2` | 4,354,997 | `ShieldedPool` | 3,737,307 |
 | `T2Rules3` | 3,578,199 | `stake()` | 58,056 |
-| `T2Rules4` | 4,475,532 | **total, 21 transactions** | **63,118,451** |
+| `T2Rules4` | 4,475,532 | **total, 21 transactions** | **63,774,752** |
 
-On mainnet (blocks 26,623,074 to 26,623,094) every deployment used exactly this gas but
-`T2VerifierYul` and `entry`, 12 less each from the zero bytes of the mainnet addresses: 63,060,371
-in all, without the stake.
+The first mainnet deployment (blocks 26,623,074 to 26,623,094) ran the code before the DEEP
+coefficients were drawn apart for gz and the gas fields bound to a withdrawal; its gas was that of
+its own `gas.json`, 12 less for `T2VerifierYul` and `entry` from the zero bytes of the mainnet
+addresses.
 
 The largest transaction is 5,282,663 gas, under the cap of 16,777,216 a transaction
 (EIP-7825). The gas of a deployment depends on the deployer only through the zero bytes of the

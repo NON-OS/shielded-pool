@@ -56,10 +56,10 @@ A transfer settles only if the verifier accepts its proof for the 80 words the p
 
 - **Soundness of the proof.** 141.4 summed bits at the T2 parameters (rate `2^-9`, 27
   queries, 24-bit grinds, 280-bit digests and transcript), proved in Lean with no axioms
-  (`Shield.T2.t2_summed_bits` at NON-OS/STARKs `ab04a9d`, between `2^-141.5` and `2^-141.4`):
+  (`Shield.T2.t2_summed_bits` at NON-OS/STARKs `875988c`, between `2^-141.5` and `2^-141.4`):
   proven bits only, no conjecture, conditional on the Johnson-radius proximity gaps of BCIKS20
-  for Reed-Solomon codes, on Keccak as a random oracle for Fiat-Shamir, and on the DEEP
-  argument with δ (assumption D, the first item to audit)
+  for Reed-Solomon codes and on Keccak as a random oracle for Fiat-Shamir; DEEP draws its
+  coefficients apart for z and gz, so it needs no further assumption
   ([formal/soundness/t2.md](../formal/soundness/t2.md)).
 - **Poseidon2 over Goldilocks**, width 8, is collision resistant at the 2^128 level the tree and
   the commitments use.
@@ -102,8 +102,8 @@ What an observer of the chain learns, and nothing more:
 - **A spend** shows a nullifier, unlinkable to the note it spends among all notes of its
   membership root. A transfer that spends a note against its own root R' (root index `n + 1`)
   is the exception: it reveals that its spender owns one of the notes it inserts, among at most
-  four. The wallet never does it by default: it inserts its own pending note with up to three
-  other pending notes as cover and spends it in a later transfer, against a root that every note
+  four. The wallet never does it by default: it inserts the four oldest pending notes, whoever
+  owns them, and spends its own in a later transfer, against a root that every note
   inserted before that transfer shares (`core/src/transfer`). The same-transfer spend is the
   explicit `Speed::Fast`, whose documentation states the link.
 

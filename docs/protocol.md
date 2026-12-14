@@ -10,7 +10,7 @@ A note is a value `v` of one asset owned under an owner tag `t`.
 | `nk`, `pk` | `nk = H_NK(sk)`, `pk = H_PK(nk)` | `air8::shield::hash` |
 | owner tag | `t = compress(pk, [r0, r1, r2, 6])`, `r` three fresh words (192 bits) chosen by the payer | `air8::shield::hash`, `core/src/note` |
 | asset | three limbs of 56, 56 and 48 bits of the token address, low first; ETH is `[0, 0, 0]` | `contracts/src/pay.vy` |
-| value | units of the asset, `0 < v < 2^61`: 10^9 wei for ETH; for a token, 10^(decimals - 9) base units from 12 decimals up and 1,000 below, read once and fixed on first use | `contracts/src/record.vy`, `contracts/src/scale.vy` |
+| value | units of the asset, `0 < v < 2^61`: 10^9 wei for ETH; for a token, 10^(decimals - 9) base units from 12 decimals up and 1,000 below, read once and fixed by the first deposit; a token whose `decimals()` fails or answers more than one word is refused | `contracts/src/record.vy`, `contracts/src/scale.vy` |
 | commitment | `cm = compress(t, [v, a0, a1, a2 + 2^48])`, one permutation | `air8::shield::hash`, `contracts/src/pay.vy` |
 | nullifier | `nf = H_NF(nk, cm, position)`; that of a dummy input is `H_NF_DUMMY(seed)` | `air8::shield::hash` |
 
@@ -41,7 +41,7 @@ included, inserts one: after the last no transfer settles, and a note still unsp
 never leave the pool. Each transfer proves against the current count, so about one settles a
 block: filling the tree takes 3.19 years at one a block (12 seconds), 22.97 years at 1,000 a
 day, 229.67 years at 100 a day. Someone could fill it on purpose with transfers of dummy notes
-at the cost of their gas: 2^23 transfers, each close to a real transfer, 3,379,204 gas in
+at the cost of their gas: 2^23 transfers, each close to a real transfer, 3,515,115 gas in
 steady state ([gas.md](gas.md)), and at most one a block over years.
 
 The last eighth, `tree.RESERVE` = 2^20 subtrees, is kept for exits. Once the count reaches
@@ -160,8 +160,10 @@ flowchart LR
 The two sums balance apart for a token; when the asset is ETH they are one asset and their total
 balances (`vendor/air8/src/shield/values.rs`). Amount in and amount out are never both non-zero
 (`one_way` in `contracts/src/record.vy`). By `settle`, relay and tip go to the payee bound in
-words 6..10. Through the EntryPoint that payee is the EntryPoint, the tip is zero, and the relay
-pays the prefund with the rest credited to the counterparty ([contracts.md](contracts.md#erc-4337)).
+words 6..10. Through the EntryPoint that payee is the low 20 bytes of
+`keccak256(abi.encode(EntryPoint, accountGasLimits, preVerificationGas, gasFees))`, so the proof
+binds the gas fields of the operation and a bundler cannot wrap it again with others; the tip is
+zero, and the relay pays the prefund with the rest credited to the counterparty ([contracts.md](contracts.md#erc-4337)).
 
 ## The statement
 

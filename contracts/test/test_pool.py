@@ -194,3 +194,14 @@ def test_refused_payout_is_credited_then_claimed(env):
     assert boa.env.get_balance(rejecter.address) == K.base(4)
     with boa.reverts("nothing owed"):
         pool.claim(rejecter.address, K.EMPTY)
+
+
+def test_a_payout_to_the_pool_itself_is_refused():
+    """Nothing could claim a credit owed to the pool, so the payout is refused
+    before any nullifier is spent."""
+    pool, _ = K.deploy()
+    boa.env.set_balance(pool.address, K.base(10))
+    raw = K.record(pool, amount_out=3, to=bytes.fromhex(pool.address[2:]))
+    with boa.reverts("payout to pool"):
+        K.settle(pool, raw)
+    assert pool.owed(pool.address, K.EMPTY) == 0

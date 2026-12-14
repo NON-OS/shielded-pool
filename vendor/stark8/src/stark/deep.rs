@@ -1,15 +1,17 @@
 // NONOS Operating System (AGPL-3.0-or-later)
 
-//! The DEEP polynomial FRI tests, with coefficients γ_c shared by both
-//! points, γ''_j for the chunks and one more challenge δ:
+//! The DEEP polynomial FRI tests, with γ_c for each column at z, γ''_j for
+//! the chunks, one more challenge δ and γ'_c for each column at gz:
 //!
 //!   D(x) = (Σ_c γ_c (t_c(x) - t_c(z)) + Σ_j γ''_j (H_j(x) - H_j(z))) / (x - z)
-//!        + δ Σ_c γ_c (t_c(x) - t_c(gz)) / (x - gz),
+//!        + δ Σ_c γ'_c (t_c(x) - t_c(gz)) / (x - gz).
 //!
-//! a line in δ through two γ-batches; its soundness, two lines' error
-//! after the DEEP grind instead of one, is docs/03-soundness.md, section 3.4.
+//! With γ' drawn on its own (T2, `Params::pair_gammas`) the coefficients
+//! (γ, γ'', δγ') are a uniform point of K^(2w+k) unless δ = 0, so the batch is
+//! one affine space (BCIKS20, Theorem 1.6); other sets take γ' = γ, a line in
+//! δ through two γ-batches (docs/03-soundness.md, section 3.4).
 //!
-//! of degree below n exactly when every claimed value at z and gz is right,
+//! D is of degree below n exactly when every claimed value at z and gz is right,
 //! plus the committed mask G (`zk`), which is of degree below n itself and
 //! makes every FRI opening an opening of a uniform polynomial.
 //! The prover evaluates it on L coset by coset; the verifier at each query.
@@ -21,6 +23,10 @@ use super::rows::Lde;
 use alloc::vec;
 use alloc::vec::Vec;
 
+mod roles;
+pub use roles::count;
+use roles::{roles, sum};
+
 /// What the DEEP sum reads besides the point: the claims and the coefficients.
 pub struct Claims<'a> {
     pub z: Fp3,
@@ -29,12 +35,6 @@ pub struct Claims<'a> {
     pub trace_gz: &'a [Fp3],
     pub comp_z: &'a [Fp3],
     pub gammas: &'a [Fp3],
-}
-
-/// How many coefficients DEEP draws: γ for each column, γ'' for each
-/// chunk, then δ.
-pub fn count(width: usize, chunks: usize) -> usize {
-    width + chunks + 1
 }
 
 /// Inverses of nonzero F_p³ elements with one inversion.
@@ -57,15 +57,12 @@ pub fn batch_inv3(xs: &[Fp3]) -> Vec<Fp3> {
 /// D at one point, from that point's trace row and its composition row (3
 /// coordinates a chunk, then G's 3), given 1/(x - z) and 1/(x - gz).
 pub fn at(c: &Claims, trace: &[Fp], comp: &[Fp], inv_z: Fp3, inv_gz: Fp3) -> Fp3 {
-    let w = trace.len();
-    let (g1, rest) = c.gammas.split_at(w);
-    let (g3, delta) = rest.split_at(rest.len().saturating_sub(1));
-    let delta = delta.first().copied().unwrap_or(Fp3::ZERO);
+    let (g1, g3, delta, g2) = roles(c.gammas, trace.len(), c.comp_z.len());
     let (mut a, mut b) = (Fp3::ZERO, Fp3::ZERO);
     for (i, &t) in trace.iter().enumerate() {
         let t = Fp3::from_base(t);
         a = a + g1[i] * (t - c.trace_z[i]);
-        b = b + g1[i] * (t - c.trace_gz[i]);
+        b = b + g2[i] * (t - c.trace_gz[i]);
     }
     let coords = comp.as_chunks::<3>().0;
     let (chunks, mask) = coords.split_at(coords.len().saturating_sub(1));
@@ -79,14 +76,15 @@ pub fn at(c: &Claims, trace: &[Fp], comp: &[Fp], inv_z: Fp3, inv_gz: Fp3) -> Fp3
 }
 
 /// D over L in natural order, extending the columns one coset at a time.
-/// `at` with its constants folded, for every point of L. Each trace column's
-/// two quotients share `γ_i t_i`: with `S = Σ γ_i t_i`, the numerators are
-/// `S - Σ γ_i t_i(z)` and `S - Σ γ_i t_i(gz)`, so a point costs one base-field
-/// scaling a column; likewise `Σ γ_j (H_j - H_j(z)) = Σ γ_j H_j - Σ γ_j H_j(z)`.
+/// `at` with its constants folded, for every point of L. With `S = Σ γ_i t_i`
+/// and `S' = Σ γ'_i t_i` the numerators are `S - Σ γ_i t_i(z)` and
+/// `S' - Σ γ'_i t_i(gz)`, so a point costs one base-field scaling a column a
+/// point (one in all when γ' = γ); likewise `Σ γ_j (H_j - H_j(z))`.
 /// The value is `at`'s exactly: the same field elements, regrouped.
 struct Prepared<'a> {
-    /// The trace gammas by coordinate, for `Fp::dot`.
+    /// The gammas at z and at gz by coordinate, for `Fp::dot`.
     g1c: [Vec<Fp>; 3],
+    g2c: Option<[Vec<Fp>; 3]>,
     g3: &'a [Fp3],
     delta: Fp3,
     a0: Fp3,
@@ -95,24 +93,22 @@ struct Prepared<'a> {
 
 impl<'a> Prepared<'a> {
     fn new(c: &'a Claims, w: usize) -> Prepared<'a> {
-        let (g1, rest) = c.gammas.split_at(w);
-        let (g3, delta) = rest.split_at(rest.len().saturating_sub(1));
+        let (g1, g3, delta, g2) = roles(c.gammas, w, c.comp_z.len());
         let dot = |g: &[Fp3], v: &[Fp3]| g.iter().zip(v).fold(Fp3::ZERO, |s, (&x, &y)| s + x * y);
+        let coords = |g: &[Fp3]| -> [Vec<Fp>; 3] { core::array::from_fn(|c| g.iter().map(|g| g.c[c]).collect()) };
         Prepared {
-            g1c: core::array::from_fn(|c| g1.iter().map(|g| g.c[c]).collect()),
+            g1c: coords(g1),
+            g2c: (!core::ptr::eq(g1, g2)).then(|| coords(g2)),
             g3,
-            delta: delta.first().copied().unwrap_or(Fp3::ZERO),
+            delta,
             a0: dot(g1, c.trace_z) + dot(g3, c.comp_z),
-            b0: dot(g1, c.trace_gz),
+            b0: dot(g2, c.trace_gz),
         }
     }
 
     fn at(&self, trace: &[Fp], comp: &[Fp], inv_z: Fp3, inv_gz: Fp3) -> Fp3 {
-        let s = Fp3::new(
-            Fp::dot(&self.g1c[0], trace),
-            Fp::dot(&self.g1c[1], trace),
-            Fp::dot(&self.g1c[2], trace),
-        );
+        let s = sum(&self.g1c, trace);
+        let s2 = self.g2c.as_ref().map_or(s, |g| sum(g, trace));
         let coords = comp.as_chunks::<3>().0;
         let (chunks, mask) = coords.split_at(coords.len().saturating_sub(1));
         let mut h = Fp3::ZERO;
@@ -122,7 +118,7 @@ impl<'a> Prepared<'a> {
         let g = mask
             .first()
             .map_or(Fp3::ZERO, |[x, y, w]| Fp3::new(*x, *y, *w));
-        (s + h - self.a0) * inv_z + self.delta * (s - self.b0) * inv_gz + g
+        (s + h - self.a0) * inv_z + self.delta * (s2 - self.b0) * inv_gz + g
     }
 }
 

@@ -18,7 +18,7 @@
 
 mod common;
 
-use common::{arr, bytes, hex, keys, nums, unhex, vector, ALICE};
+use common::{arr, bytes, gas, hex, keys, nums, unhex, vector, ALICE};
 use shielded_pool_core::account::abi::{pay_call, selector, settle_call, signature, verify_call};
 use shielded_pool_core::account::{nonce, withdrawal, Bundler, Gas, ENTRY_POINT};
 use shielded_pool_core::note::ETH;
@@ -60,8 +60,8 @@ fn word(x: u128) -> String {
 #[test]
 fn the_real_withdrawals_operation_is_what_the_pool_validates() {
     assert_eq!(hex(&ENTRY_POINT), "0000000071727de22e5e9d8baf0edac6f37da032");
-    let proved = fixture("withdraw_t2", ENTRY_POINT);
-    let gas = Gas::withdrawal(8_000_000_000, 8_000_000_000);
+    let gas = gas();
+    let proved = fixture("withdraw_t2", gas.payee());
     assert_eq!(gas.max_cost(), Some(7_800_000 * 8_000_000_000));
     assert!(gas.relay().unwrap() <= 63_000_000);
     let op = withdrawal(&arr(POOL), &proved, gas).unwrap();
@@ -116,20 +116,20 @@ fn the_real_withdrawals_operation_is_what_the_pool_validates() {
 
 #[test]
 fn an_operation_the_pool_would_refuse_is_never_built() {
-    let proved = fixture("withdraw_t2", ENTRY_POINT);
+    let proved = fixture("withdraw_t2", gas().payee());
     let dear = Gas::withdrawal(9_000_000_000, 1);
-    assert_eq!(withdrawal(&arr(POOL), &proved, dear).err(), Some(Error::Relay));
+    assert_eq!(withdrawal(&arr(POOL), &proved, dear).err(), Some(Error::Shape));
+    let bound = Proved { payee: dear.payee(), ..proved.clone() };
+    assert_eq!(withdrawal(&arr(POOL), &bound, dear).err(), Some(Error::Relay));
     // A tip has no place in an operation: the bundler is paid through the priority fee (NKA-2026-172).
     let mut tipped = Record::decode(&proved.record).unwrap();
     tipped.tip = 1;
     let tipped = Proved { record: tipped.encode().unwrap(), ..proved.clone() };
     assert_eq!(withdrawal(&arr(POOL), &tipped, Gas::withdrawal(1, 1)).err(), Some(Error::Shape));
     let other_payee = Proved { payee: [0x71; 20], ..proved };
-    assert_eq!(
-        withdrawal(&arr(POOL), &other_payee, Gas::withdrawal(1, 1)).err(),
-        Some(Error::Shape)
-    );
-    let transfer = fixture("settle_t2", ENTRY_POINT);
+    let other = withdrawal(&arr(POOL), &other_payee, Gas::withdrawal(1, 1));
+    assert_eq!(other.err(), Some(Error::Shape));
+    let transfer = fixture("settle_t2", gas().payee());
     assert_eq!(withdrawal(&arr(POOL), &transfer, Gas::withdrawal(1, 1)).err(), Some(Error::Shape));
 }
 
@@ -160,8 +160,8 @@ fn bundler_requests_go_only_to_the_users_url() {
         assert!(Bundler::new(url).is_ok(), "{url}");
     }
     let bundler = Bundler::new(" https://bundler.example/rpc ").unwrap();
-    let proved = fixture("withdraw_t2", ENTRY_POINT);
-    let op = withdrawal(&arr(POOL), &proved, Gas::withdrawal(8_000_000_000, 1_000)).unwrap();
+    let proved = fixture("withdraw_t2", gas().payee());
+    let op = withdrawal(&arr(POOL), &proved, gas()).unwrap();
     for (req, method) in [
         (bundler.send(&op, 7), "eth_sendUserOperation"),
         (bundler.estimate(&op, 8), "eth_estimateUserOperationGas"),
@@ -180,7 +180,7 @@ fn bundler_requests_go_only_to_the_users_url() {
         assert_eq!(o["callGasLimit"], "0x186a0");
         assert_eq!(o["preVerificationGas"], "0x325aa0");
         assert_eq!(o["maxFeePerGas"], "0x1dcd65000");
-        assert_eq!(o["maxPriorityFeePerGas"], "0x3e8");
+        assert_eq!(o["maxPriorityFeePerGas"], "0x1dcd65000");
         assert_eq!(o["callData"].as_str().unwrap(), format!("0x{}", hex(&op.call_data)));
         assert_eq!(o["signature"].as_str().unwrap().len(), 2 + 2 * op.signature.len());
     }
@@ -222,7 +222,7 @@ fn the_pay_and_settle_calls_are_abi_encoded() {
 #[test]
 fn the_verifier_calldata_is_verify_proof_words() {
     for dir in ["settle_t2", "withdraw_t2"] {
-        let p = fixture(dir, ENTRY_POINT);
+        let p = fixture(dir, gas().payee());
         let (call, n) = (p.call(), p.proof.len());
         assert_eq!(hex(&call[..4]), "e23272e3");
         assert_eq!(call[..4], selector("verify(bytes,uint256[80])"));

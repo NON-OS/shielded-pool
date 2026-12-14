@@ -25,7 +25,7 @@ from test_gas import tx_gas
 
 TRANSFER_CAP = 1_000_000
 # A regression bound just above the measured whole real Yul settle, not a target.
-PIN_TRANSFER_GAS = 3_450_000
+PIN_TRANSFER_GAS = 3_580_000
 
 
 def tree(c):

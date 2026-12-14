@@ -38,15 +38,11 @@ impl TransferAir {
     }
 
     /// The AIR for the 80 public words; None if any is not below p, the fee,
-    /// tip or a public amount is not below 2^61 (`VALUE_LIMIT`), or an asset
-    /// limb is not below its width (so the address's limbs are unique).
+    /// tip or a public amount is not below 2^61 (`VALUE_LIMIT`), an asset
+    /// limb is not below its width (so the limbs of the address are unique), or
+    /// the two nullifiers are equal: one note spent as both inputs.
     pub fn new(words: &[u64]) -> Option<TransferAir> {
-        let amounts = [
-            public::FEE,
-            public::TIP,
-            public::AMOUNT_IN,
-            public::AMOUNT_OUT,
-        ];
+        let amounts = [public::FEE, public::TIP, public::AMOUNT_IN, public::AMOUNT_OUT];
         let limbs = (0..3).all(|i| {
             words
                 .get(public::ASSET + i)
@@ -55,7 +51,8 @@ impl TransferAir {
         let ok = words.len() == public::WORDS
             && words.iter().all(|&w| w < stark8::fp::P)
             && amounts.iter().all(|&i| words[i] < VALUE_LIMIT)
-            && limbs;
+            && limbs
+            && words.get(public::NF[0]..public::NF[1]) != words.get(public::NF[1]..public::CM[0]);
         if !ok {
             return None;
         }

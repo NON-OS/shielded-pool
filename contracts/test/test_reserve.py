@@ -72,7 +72,7 @@ def test_in_the_reserve_only_a_withdrawal_out_settles(shallow):
         K.settle(shallow, K.record(shallow, amount_in=3, to=me()), value=K.base(3))
     with boa.reverts("reserve"):
         K.settle(shallow, K.record(shallow))
-    with boa.reverts("reserve"):
+    with boa.reverts("payout to pool"):
         K.settle(shallow, K.record(shallow, amount_out=3, to=bytes.fromhex(shallow.address[2:])))
     to = os.urandom(20)
     K.settle(shallow, K.record(shallow, amount_out=3, to=to))

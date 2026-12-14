@@ -15,7 +15,7 @@
 use std::time::Instant;
 
 use serde_json::{json, Value};
-use shielded_pool_core::account::{handle_ops_call, withdrawal, Gas, UserOperation, ENTRY_POINT};
+use shielded_pool_core::account::{handle_ops_call, withdrawal, Gas, UserOperation};
 use shielded_pool_core::keys::Address;
 use shielded_pool_core::transfer::{
     build, plan, plan_inserting, prove, Action, Intent, Proved, Speed,
@@ -65,7 +65,7 @@ pub fn run(state: &State, req: &Value) -> Result<Value, String> {
     let (w, pool) = (state.wallet(req)?, state.pool()?);
     let gas = gas(req)?;
     let (relay, payee) = match gas {
-        Some(g) => (g.relay().ok_or("the relay overflows")?, ENTRY_POINT),
+        Some(g) => (g.relay().ok_or("the relay overflows")?, g.payee()),
         None => (num(req, "relay")?, fixed(req, "payee")?),
     };
     let speed = if text(req, "speed")? == "fast" { Speed::Fast } else { Speed::Private };

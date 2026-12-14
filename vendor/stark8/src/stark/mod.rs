@@ -49,30 +49,12 @@ pub struct Params {
     pub log_arity: u32,
     /// Random trace rows beyond 2q: 2 in format 8, 7 in T1 (`zk::rows`).
     pub zk_margin: u32,
+    /// DEEP draws a coefficient of its own for each column at gz, so the
+    /// batch is one uniform point of an affine space (`deep`): T2.
+    pub pair_gammas: bool,
 }
 
 impl Params {
-    /// The bytes that name this set in the transcript: seven big-endian
-    /// words, then the random-row margin when it is not 2. Format 8 keeps
-    /// its 28 bytes; T1 names its margin, so a proof made at another margin
-    /// diverges from the first draw.
-    pub fn identity(&self) -> Vec<u8> {
-        let v = [
-            self.log_blowup,
-            self.queries as u32,
-            self.query_grind,
-            self.commit_grind,
-            self.deep_grind,
-            self.final_log,
-            self.log_arity,
-        ];
-        let mut b: Vec<u8> = v.iter().flat_map(|x| x.to_be_bytes()).collect();
-        if self.zk_margin != 2 {
-            b.extend_from_slice(&self.zk_margin.to_be_bytes());
-        }
-        b
-    }
-
     pub fn fri(&self, d: &Domains) -> crate::fri::Params {
         crate::fri::Params {
             log_n: d.log_l(),

@@ -3,9 +3,10 @@
 //! The settlement, the withdrawal and the deposit of `scenario.rs`: two
 //! notes spent, their outputs inserted as subtree 2.
 
-use super::json::{bytes20, settle_json};
+use super::json::{bytes20, hex, settle_json};
 use super::{notes, Fixture, Which};
 use air8::shield::witness::{Input, Output, Witness};
+use shielded_pool_core::account::Gas;
 use shielded_pool_core::field::{from_word, Limbs};
 use shielded_pool_core::keys::Keys;
 use shielded_pool_core::note::hash::{commit, nullifier};
@@ -18,9 +19,6 @@ use shielded_pool_core::words::{words, Context};
 use stark8::Fp;
 use zeroize::Zeroizing;
 
-/// The ERC-4337 EntryPoint v0.7, the payee of a withdrawal.
-const ENTRY_POINT: &str = "0000000071727de22e5e9d8baf0edac6f37da032";
-
 /// The settlement, the withdrawal or the deposit fixture.
 pub fn spend_two(which: Which) -> Fixture {
     let withdraw = which == Which::Withdraw;
@@ -29,7 +27,9 @@ pub fn spend_two(which: Which) -> Fixture {
         Which::Deposit => ("5e1d00000000000000000000000000000000c0d6", 385, [0xde; 20], 100),
         _ => ("5e1d00000000000000000000000000000000c0d4", 285, [0; 20], 0),
     };
-    let payee_hex = if withdraw { ENTRY_POINT.to_string() } else { "70".repeat(20) };
+    // A withdrawal names the payee its gas fields give (Gas::payee).
+    let gas = Gas::withdrawal(8_000_000_000, 8_000_000_000);
+    let payee_hex = if withdraw { hex(&gas.payee()) } else { "70".repeat(20) };
     let pays: Vec<(Limbs, u64)> =
         if withdraw { vec![] } else { vec![([101, 102, 103, 104], 7), ([201, 202, 203, 204], 9)] };
     let keys = Keys::from_parts(Zeroizing::new([1, 2, 3, 4]), &Zeroizing::new([7u8; 32])).unwrap();

@@ -8,6 +8,7 @@
 use super::domain::Domains;
 use super::Params;
 use crate::air::Air;
+use alloc::vec::Vec;
 
 /// Rate 2^-3, 54 queries, every grind 20 bits, a final layer of degree below 8.
 pub const FORMAT8: Params = Params {
@@ -19,6 +20,7 @@ pub const FORMAT8: Params = Params {
     final_log: 3,
     log_arity: 1,
     zk_margin: 2,
+    pair_gammas: false,
 };
 
 /// The T1 transfer set: rate 2^-7, 23 queries, every grind 20 bits, a final
@@ -32,11 +34,13 @@ pub const T1: Params = Params {
     final_log: 6,
     log_arity: 1,
     zk_margin: 7,
+    pair_gammas: false,
 };
 
 /// The T2 transfer set, under Keccak35 (35-byte digests and transcript):
 /// rate 2^-9, 27 queries, every grind 24 bits, a final layer of degree below
-/// 256, 2q + 7 random trace rows; 141.4 summed bits (`lean/Shield/T2.lean`).
+/// 256, 2q + 7 random trace rows, a DEEP coefficient for every column at
+/// each point; 141.4 summed bits (`lean/Shield/T2.lean`).
 pub const T2: Params = Params {
     log_blowup: 9,
     queries: 27,
@@ -46,7 +50,33 @@ pub const T2: Params = Params {
     final_log: 8,
     log_arity: 1,
     zk_margin: 7,
+    pair_gammas: true,
 };
+
+impl Params {
+    /// The bytes that name this set in the transcript: seven big-endian
+    /// words, the random-row margin unless 2 (format 8), then the word 1 when
+    /// DEEP pairs its coefficients (T2): another set diverges at once.
+    pub fn identity(&self) -> Vec<u8> {
+        let v = [
+            self.log_blowup,
+            self.queries as u32,
+            self.query_grind,
+            self.commit_grind,
+            self.deep_grind,
+            self.final_log,
+            self.log_arity,
+        ];
+        let mut b: Vec<u8> = v.iter().flat_map(|x| x.to_be_bytes()).collect();
+        if self.zk_margin != 2 || self.pair_gammas {
+            b.extend_from_slice(&self.zk_margin.to_be_bytes());
+        }
+        if self.pair_gammas {
+            b.extend_from_slice(&1u32.to_be_bytes());
+        }
+        b
+    }
+}
 
 /// The largest trace: 2^19 rows.
 pub const MAX_LOG_ROWS: u32 = 19;

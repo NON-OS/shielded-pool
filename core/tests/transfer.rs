@@ -25,7 +25,7 @@ mod common;
 use std::sync::mpsc;
 
 use common::{keys, ALICE, BOB, CAROL};
-use shielded_pool_core::account::{withdrawal, Gas, ENTRY_POINT};
+use shielded_pool_core::account::{withdrawal, Gas};
 use shielded_pool_core::note::ETH;
 use shielded_pool_core::payment::{pay, Pay};
 use shielded_pool_core::pool::Pool;
@@ -126,14 +126,14 @@ fn by_default_a_note_is_inserted_with_cover_and_spent_by_a_later_transfer() {
     assert_eq!((c.balance(&ETH), c.unspent().count()), (1 + 2 + 4 + 5, 4));
 
     // Bob withdraws 10,000,000 units with no ETH outside the pool: the relay
-    // covers an operation at 1 gwei, and the EntryPoint is the payee.
+    // covers an operation at 1 gwei, and the payee binds the gas fields.
     let gas = Gas::withdrawal(1_000_000_000, 1_000_000);
     let relay = gas.relay().unwrap();
     assert_eq!(relay, 7_800_000);
     let out = intent(Action::Withdraw { to: [0xbe; 20], units: 10_000_000 }, relay, Speed::Private);
     let p = plan(&b, &out).unwrap();
     assert_eq!((p.values, p.idx.clone()), ([0, 50_000_000 - 10_000_000 - relay, 0], vec![]));
-    let proved = prove(build(&bob, &b, &p, POOL, ENTRY_POINT).unwrap(), &|_| {}).unwrap();
+    let proved = prove(build(&bob, &b, &p, POOL, gas.payee()).unwrap(), &|_| {}).unwrap();
     let op = withdrawal(&POOL.address, &proved, gas).unwrap();
     assert_eq!(op.sender, POOL.address);
     let rec = Record::decode(&proved.record).unwrap();
@@ -169,8 +169,8 @@ fn the_insert_names_pending_indices_only() {
     let events = history();
     let (a, c) =
         (View::recover(&alice, events.clone()).unwrap(), View::recover(&carol, events).unwrap());
-    // Carol has four pending notes of her own: they fill the insert.
-    assert_eq!((cover(&a), cover(&c)), (vec![0, 1, 2, 3], vec![0, 1, 3, 4]));
+    // The cover is the oldest four waiting, whoever owns them: it names no owner.
+    assert_eq!((cover(&a), cover(&c)), (vec![0, 1, 2, 3], vec![0, 1, 2, 3]));
     let bob = View::default();
     assert!(cover(&bob).is_empty());
     let send = intent(Action::Insert, 0, Speed::Private);

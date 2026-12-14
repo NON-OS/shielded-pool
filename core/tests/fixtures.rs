@@ -95,7 +95,7 @@ fn the_reserve_fixture_is_its_pinned_bytes() {
     assert_eq!(Which::parse("reserve"), Some(Which::Reserve));
     let hex = |b: &[u8]| Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect::<String>();
     let proof = bytes("reserve_t2/proof.bin");
-    assert_eq!(hex(&proof), "524d5f4870e1d1f0de85e9f195d62cad62ca8d3e8831c365d2b7f5ac37af2eba");
+    assert_eq!(hex(&proof), "32ac15144ed6312bb72cb1cc643ec87f2a2fdc8ed60452af9ca91271363bfdc6");
     let json = text("reserve_t2/settle.json");
     assert_eq!(
         hex(json.as_bytes()),

@@ -78,33 +78,33 @@ contract T2VerifierYul {
                 c1 := mod(add(add(mul(a0, b1), mul(a1, b0)), shl(1, mul(a2, b2))), q)
                 c2 := mod(add(add(mul(a0, b2), mul(a1, b1)), mul(a2, b0)), q)
             }
-            let big := 0x5400
-            let isz := add(9476, proof.length)
-            mstore(add(big, 9444), proof.length)
-            calldatacopy(add(big, 9476), proof.offset, proof.length)
+            let big := 0x6800
+            let isz := add(14372, proof.length)
+            mstore(add(big, 14340), proof.length)
+            calldatacopy(add(big, 14372), proof.offset, proof.length)
             // The transcript, the multiproofs, DEEP and FRI on the one buffer.
-            mstore(big, shl(224, 0x88eee061)) mstore(add(big, 4), 9440)
+            mstore(big, shl(224, 0x88eee061)) mstore(add(big, 4), 14336)
             calldatacopy(add(big, 36), words, 2560)
-            part(mload(at), big, isz, 0x2a0, 6912)
-            mstore(big, shl(224, 0x9f87150f)) mstore(add(big, 4), 9440)
-            mcopy(add(big, 36), 0x1a40, 864)
-            part(mload(add(at, 32)), big, isz, 0x1da0, 2688)
-            mstore(big, shl(224, 0x2639abc7)) mstore(add(big, 4), 9440)
-            mcopy(add(big, 36), 0x1da0, 2688) mcopy(add(big, 2724), 0x1a40, 864)
-            mcopy(add(big, 3588), 0x300, 96) mcopy(add(big, 3684), 0x360, 5760)
-            part(mload(add(at, 64)), big, isz, 0x2820, 2592)
-            mstore(big, shl(224, 0x3fabf985)) mstore(add(big, 4), 9440)
-            mcopy(add(big, 3588), 0x2820, 2592) mcopy(add(big, 6180), 0x19e0, 96)
-            part(mload(add(at, 96)), big, isz, 0x3240, 3456)
+            part(mload(at), big, isz, 0x2a0, 11808)
+            mstore(big, shl(224, 0x9f87150f)) mstore(add(big, 4), 14336)
+            mcopy(add(big, 36), 0x2d60, 864)
+            part(mload(add(at, 32)), big, isz, 0x30c0, 2688)
+            mstore(big, shl(224, 0x28246801)) mstore(add(big, 4), 14336)
+            mcopy(add(big, 36), 0x30c0, 2688) mcopy(add(big, 2724), 0x2d60, 864)
+            mcopy(add(big, 3588), 0x300, 96) mcopy(add(big, 3684), 0x360, 10656)
+            part(mload(add(at, 64)), big, isz, 0x3b40, 2592)
+            mstore(big, shl(224, 0x3fabf985)) mstore(add(big, 4), 14336)
+            mcopy(add(big, 3588), 0x3b40, 2592) mcopy(add(big, 6180), 0x2d00, 96)
+            part(mload(add(at, 96)), big, isz, 0x4560, 3456)
             // The last layer, in two halves at the point y of each query.
-            mstore(big, shl(224, 0x2828382d)) mstore(add(big, 4), 9440)
-            for { let k := 0 } lt(k, 27) { k := add(k, 1) } { mstore(add(big, add(36, shl(5, k))), mload(add(0x3240, shl(7, k)))) }
-            part(mload(add(at, 480)), big, isz, 0x3fc0, 2592)
-            part(mload(add(at, 512)), big, isz, 0x49e0, 2592)
+            mstore(big, shl(224, 0x2828382d)) mstore(add(big, 4), 14336)
+            for { let k := 0 } lt(k, 27) { k := add(k, 1) } { mstore(add(big, add(36, shl(5, k))), mload(add(0x4560, shl(7, k)))) }
+            part(mload(add(at, 480)), big, isz, 0x52e0, 2592)
+            part(mload(add(at, 512)), big, isz, 0x5d00, 2592)
             {
                 let ok := 1
                 for { let k := 0 } lt(k, 27) { k := add(k, 1) } {
-                    let f := add(0x3240, shl(7, k)) let a := add(0x3fc0, mul(96, k)) let b := add(0x49e0, mul(96, k))
+                    let f := add(0x4560, shl(7, k)) let a := add(0x52e0, mul(96, k)) let b := add(0x5d00, mul(96, k))
                     ok := and(ok, eq(addmod(mload(add(a, 0)), mload(add(b, 0)), 0xFFFFFFFF00000001), mload(add(f, 32)))) ok := and(ok, eq(addmod(mload(add(a, 32)), mload(add(b, 32)), 0xFFFFFFFF00000001), mload(add(f, 64)))) ok := and(ok, eq(addmod(mload(add(a, 64)), mload(add(b, 64)), 0xFFFFFFFF00000001), mload(add(f, 96))))
                 }
                 if iszero(ok) { revert(0, 0) }

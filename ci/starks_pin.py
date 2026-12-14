@@ -32,7 +32,7 @@ import os
 import subprocess
 import sys
 
-COMMIT = "ab04a9d08d048e7723a7a79db6a1e5115e0849f2"
+COMMIT = "875988ce2773b1d77d0414ff522c551ce10044f1"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 VERIFIER = os.path.join(ROOT, "contracts", "verifier")
 TEST = os.path.join(ROOT, "contracts", "test")

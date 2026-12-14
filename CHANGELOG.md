@@ -3,6 +3,31 @@
 The pool, its verifier and the wallet core. Git holds the detail; each line names the commit its
 figures come from.
 
+## 2026-12-14
+
+- **A withdrawal by operation binds its gas.** The payee a gasless withdrawal is proved for is
+  the low 20 bytes of `keccak256(abi.encode(EntryPoint, accountGasLimits, preVerificationGas,
+  gasFees))` (`account.vy`, `core::account::Gas::payee`), so a bundler that wraps the proof in
+  an operation with other gas fields fails at `words` (AA23). Before, the same proof could be
+  sent with gas fields that took the whole relay or starved the payout.
+- **A token unit is fixed only by a deposit.** `decimals()` must answer exactly one word, or
+  the asset is refused (`decimals`); there is no fallback figure. A transfer that moves no
+  value fixes nothing, and a payout reads the figure already fixed.
+- **No payout to the pool itself** (`payout to pool`): such ETH would be frozen.
+- **The insert cover is the four oldest waiting notes**, whoever owns them, so an insert no
+  longer shows which pending notes belong to the sender.
+- **STARKs `875988c`.** DEEP draws a second coefficient for each column at gz, so the T2 bound
+  needs no assumption beyond BCIKS20 Theorem 1.6; the wide Merkle part refuses a salt at or
+  above p; the AIR refuses two equal nullifiers. The six settlements are proved again.
+- `Phrase::text` writes into one buffer sized once, so no copy of the words is left in freed
+  memory. `serde_json` 1.0.157 clears three advisories; `cargo deny` runs in CI.
+- Measured on a local EVM and held to anvil (`test_gas_real.py`, `test_account_real.py`,
+  `anvil_gas.py`): a real transfer 3,557,215 gas with its first writes and 3,515,115 in
+  steady state; a gasless withdrawal 3,826,613 for the whole `handleOps`, its
+  `validateUserOp` 2,501,506 of the 5,000,000 bundler cap. The deployment is 21 transactions
+  and 63,774,752 gas, rehearsed on anvil on 127.0.0.1. The pool at
+  `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` runs the code before these changes.
+
 ## 2026-12-13
 
 - **The pool proves and verifies at T2: 141.4 proven bits.** The wallet core proves at

@@ -84,9 +84,8 @@ flowchart LR
 A paid note waits in the queue of the pool until a transfer names its queue index. By default
 (`Speed::Private`) the planner of `core/src/transfer`:
 
-- names the pending notes of the wallet, lowest queue index first, and fills the insert with
-  the pending notes of others with the lowest indices as cover, up to four indices in all, in
-  ascending order, so the place of a leaf says nothing of whose note it is (`cover`);
+- names the four oldest pending notes, whoever they belong to, in ascending order: every wallet
+  makes the same choice, so an insert says nothing of whose notes it moves (`cover`);
 - never spends a note in the transfer that inserts it: its inputs are notes already in the tree,
   proved against the root of the index of the transfer, a root that every note inserted before
   it shares. A wallet whose only notes are pending first inserts them with `Action::Insert`,
@@ -107,9 +106,9 @@ never waits on it.
 
 | Measure | Value |
 |---|---|
-| proving one T2 transfer and verifying it, median and p99 over 20 proofs | 2.78 s, 4.46 s |
+| proving one T2 transfer and verifying it, median and p99 over 20 proofs | 1.78 s, 2.23 s |
 | peak resident memory | 848 MiB |
-| proof size | 70,116 bytes for the pinned proof (`contracts/test/vectors/t2_pin`); 69,521 to 70,676 bytes for the six settlement fixtures of `contracts/test/vectors` |
+| proof size | 70,536 bytes for the pinned proof (`contracts/test/vectors/t2_pin`); 68,331 to 70,956 bytes for the six settlement fixtures of `contracts/test/vectors` |
 
 `cargo run --release --example prove_bench -- 20` on a 4-vCPU Xeon at 2.1 GHz with AVX-512, 4
 threads, at tree depth 26, as in the [README](../README.md#cost). The proof size varies by a few
@@ -131,4 +130,5 @@ holder calling the EntryPoint, submits it; no party is trusted or required.
 `core/src/account` builds the PackedUserOperation v0.7 for a withdrawal, its relay sized to cover
 the maximum cost of the operation at the fee cap of the user, and the JSON-RPC bodies for
 `eth_estimateUserOperationGas` and `eth_sendUserOperation`. The bundler is the one the user names;
-the core holds no default.
+the core holds no default. The proof names `Gas::payee` as its payee, a hash of the EntryPoint
+and the gas fields, so the operation is built with the gas it was proved for and no other.

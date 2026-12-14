@@ -7,6 +7,7 @@
         to exercise a deposit shielded in one transaction. Never deployed.
 """
 
+decimals: public(constant(uint8)) = 18
 balanceOf: public(HashMap[address, uint256])
 allowance: public(HashMap[address, HashMap[address, uint256]])
 nonces: public(HashMap[address, uint256])

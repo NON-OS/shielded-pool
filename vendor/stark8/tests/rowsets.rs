@@ -16,7 +16,7 @@ const P: Params = Params {
     deep_grind: 2,
     final_log: 2,
     log_arity: 1,
-    zk_margin: 2,
+    ..stark8::stark::FORMAT8
 };
 const LOG: u32 = 6;
 

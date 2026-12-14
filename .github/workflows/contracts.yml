@@ -41,7 +41,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r contracts/src/compiler.lock
-          "$RUNNER_TEMP/venv/bin/pip" install -r contracts/test/requirements.txt
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r contracts/test/requirements.lock
           "$RUNNER_TEMP/venv/bin/vyper" --version
       # The verifier is the one NON-OS/STARKs generates at the pinned commit:
       # every generator at T1 and T2, the sources, the pinned T2 proof, and
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: NON-OS/STARKs
-          ref: ab04a9d08d048e7723a7a79db6a1e5115e0849f2
+          ref: 875988ce2773b1d77d0414ff522c551ce10044f1
           path: starks
           persist-credentials: false
       - name: The verifier against NON-OS/STARKs at its pinned commit

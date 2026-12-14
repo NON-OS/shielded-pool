@@ -19,7 +19,7 @@ from eth_abi import encode
 
 import kit as K
 import ref_record as sr
-from test_account import BUNDLER, handle, operation, refusal, user_op, withdrawal
+from test_account import BUNDLER, handle, op_payee, operation, refusal, user_op, withdrawal
 from test_account import pool as pool  # noqa: F401  (the funded pool fixture)
 
 HEAD = 4 + 32 + 32 * sr.PUB + 32
@@ -145,7 +145,7 @@ def test_the_verifier_gets_the_call_byte_for_byte_and_no_more(stub):
                                         ("offset", b"signature")])
 def test_validation_reads_the_same_call_from_the_signature(pool, bad, reason):  # noqa: F811
     raw = withdrawal(pool, units=5)
-    w = K.words(pool, raw, K.ENTRY_POINT)
+    w = K.words(pool, raw, op_payee())
     call = K.call(sr.stand_in_proof(w), w)
     if bad == "shape":
         call = call + b"\0"

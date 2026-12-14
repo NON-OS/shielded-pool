@@ -2,14 +2,14 @@
 149 core/src/payment/xwing.rs
 178 core/src/scan/mod.rs
 171 core/src/transfer/build.rs
-175 core/src/transfer/plan.rs
+172 core/src/transfer/plan.rs
 210 core/src/tree.rs
 244 core/tests/account.rs
 228 core/tests/transfer.rs
 162 core/tests/vectors.rs
 127 vendor/air8/src/bin/emit_attest8.rs
 133 vendor/air8/src/bin/emit_evm8/constants.rs
-157 vendor/air8/src/shield/air.rs
+154 vendor/air8/src/shield/air.rs
 204 vendor/air8/src/shield/expr.rs
 136 vendor/air8/src/shield/fill.rs
 139 vendor/air8/src/shield/layout.rs
@@ -37,8 +37,8 @@
 135 vendor/stark8/src/poseidon2/constants.rs
 243 vendor/stark8/src/simd.rs
 183 vendor/stark8/src/stark/compose.rs
-164 vendor/stark8/src/stark/deep.rs
-163 vendor/stark8/src/stark/mod.rs
+160 vendor/stark8/src/stark/deep.rs
+145 vendor/stark8/src/stark/mod.rs
 153 vendor/stark8/src/stark/verify.rs
 136 vendor/stark8/src/stark/zk.rs
 203 vendor/stark8/src/transcript.rs

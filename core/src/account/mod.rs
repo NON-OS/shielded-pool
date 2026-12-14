@@ -8,8 +8,10 @@
 //! asset)`, pays it out. The relay must cover the maximum cost of the operation;
 //! the pool sends the EntryPoint only what it lacks and credits the rest to the
 //! counterparty, and the tip is zero (the bundler is paid through the priority
-//! fee). The proof is bound to the EntryPoint as its payee. Any bundler of the public mempool can
-//! carry it; the user names the bundler, and the core holds no endpoint.
+//! fee). The payee word of the proof is a hash of the EntryPoint and the gas
+//! fields ([`Gas::payee`]), so the proof binds the gas of the operation. Any
+//! bundler of the public mempool can carry it; the user names the bundler, and
+//! the core holds no endpoint.
 //! A withdrawal can also be settled directly with [`abi::settle_call`].
 
 pub mod abi;
@@ -21,6 +23,9 @@ pub use entry::handle_ops_call;
 pub use op::{nonce, withdrawal, UserOperation};
 pub use rpc::{Bundler, Request};
 
+use stark8::keccak::keccak256;
+
+use crate::field::Word;
 use crate::pool::UNIT;
 
 /// The canonical ERC-4337 EntryPoint v0.7, the pool's pinned EntryPoint.
@@ -70,6 +75,35 @@ impl Gas {
         gas.checked_mul(self.max_fee)
     }
 
+    /// The `accountGasLimits` word, `verification << 128 | call`.
+    pub fn limits(&self) -> Word {
+        packed(u128::from(self.verification), u128::from(self.call))
+    }
+
+    /// The `gasFees` word, `max priority fee << 128 | max fee`.
+    pub fn fees(&self) -> Word {
+        packed(self.max_priority_fee, self.max_fee)
+    }
+
+    /// The payee a withdrawal by operation is proved with: the low 20 bytes
+    /// of `keccak256(abi.encode(EntryPoint, accountGasLimits,
+    /// preVerificationGas, gasFees))`, as the pool computes it. The proof
+    /// binds it, so whoever carries the operation cannot change its gas.
+    pub fn payee(&self) -> [u8; 20] {
+        let mut pre = [0u8; 128];
+        let (ep, rest) = pre.split_at_mut(32);
+        ep.iter_mut().skip(12).zip(ENTRY_POINT).for_each(|(d, s)| *d = s);
+        let (lim, rest) = rest.split_at_mut(32);
+        lim.copy_from_slice(&self.limits());
+        let (pvg, fees) = rest.split_at_mut(32);
+        pvg.iter_mut().skip(24).zip(self.pre_verification.to_be_bytes()).for_each(|(d, s)| *d = s);
+        fees.copy_from_slice(&self.fees());
+        let h = keccak256(&pre);
+        let mut out = [0u8; 20];
+        out.iter_mut().zip(h.iter().skip(12)).for_each(|(d, s)| *d = *s);
+        out
+    }
+
     /// The smallest relay, in units, that covers the maximum cost.
     pub fn relay(&self) -> Option<u64> {
         let cost = self.max_cost()?;
@@ -77,4 +111,13 @@ impl Gas {
         let units = if cost.checked_rem(UNIT)? == 0 { units } else { units.checked_add(1)? };
         u64::try_from(units).ok()
     }
+}
+
+/// Two 128-bit halves as one word, `high << 128 | low`.
+fn packed(high: u128, low: u128) -> Word {
+    let mut out = [0u8; 32];
+    let (h, l) = out.split_at_mut(16);
+    h.copy_from_slice(&high.to_be_bytes());
+    l.copy_from_slice(&low.to_be_bytes());
+    out
 }

@@ -51,6 +51,16 @@ def withdrawal(p, units=10, relay=None, to=None, **kw):
     return K.record(p, amount_out=units, relay=relay, to=to or os.urandom(20), **kw)
 
 
+def op_payee(vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE):
+    """The payee word a withdrawal by operation is proved with: the low 20
+    bytes of keccak256(abi.encode(EntryPoint, accountGasLimits,
+    preVerificationGas, gasFees)), so the proof binds the gas fields."""
+    h = keccak(encode(["address", "bytes32", "uint256", "bytes32"],
+                      [K.ENTRY_POINT, ((vgl << 128) | cgl).to_bytes(32, "big"), pvg,
+                       ((fee << 128) | fee).to_bytes(32, "big")]))
+    return "0x" + h[12:].hex()
+
+
 def operation(pool, raw, vcall, idx, nonce=None, call=None, vgl=VGL, cgl=CGL, pvg=PVG, fee=FEE):
     """The PackedUserOperation that settles `raw`; its signature is
     abi(record, vcall, idx), `vcall` the verifier calldata (K.call)."""
@@ -64,7 +74,7 @@ def operation(pool, raw, vcall, idx, nonce=None, call=None, vgl=VGL, cgl=CGL, pv
 
 
 def user_op(p, raw, nonce=None, call=None, proof=None, vgl=VGL, idx=(), sig_idx=None):
-    proof = K.proof(p, raw, K.ENTRY_POINT, idx) if proof is None else proof
+    proof = K.proof(p, raw, op_payee(vgl=vgl), idx) if proof is None else proof
     return operation(p.address, raw, proof, idx if sig_idx is None else sig_idx, nonce=nonce, call=call, vgl=vgl)
 
 
@@ -145,7 +155,7 @@ def test_the_deposit_never_holds_more_than_one_prefund(pool):
         to = os.urandom(20)
         raw = withdrawal(pool, units=rng.randrange(1, 4), relay=relay, to=to)
         before = deposit(pool)
-        assert not handle([operation(pool.address, raw, K.proof(pool, raw, K.ENTRY_POINT), [], fee=fee)]).is_error, i
+        assert not handle([operation(pool.address, raw, K.proof(pool, raw, op_payee(fee=fee)), [], fee=fee)]).is_error, i
         K.new_tx()
         assert deposit(pool) <= top, (i, deposit(pool), top)
         assert boa.env.get_balance("0x" + to.hex()) == K.base(sr.decode(raw)["amount_out"]) + refund(relay, prefund, before)
@@ -241,3 +251,19 @@ def test_anyone_stakes_and_nothing_unstakes(pool):
     assert staked and stake == 10**18 and delay == 2_592_000
     names = {e["name"] for e in pool.abi if e.get("type") == "function"}
     assert not names & {"unlockStake", "withdrawStake", "withdrawTo", "execute"}
+
+
+@pytest.mark.parametrize("field", ["vgl", "cgl", "pvg", "fee"])
+def test_an_operation_rewrapped_with_other_gas_fields_is_refused(pool, field):  # noqa: F811
+    """Whoever carries the operation cannot change its gas: the proof binds
+    the four fields through its payee, so a copy that raises the cost against
+    the relay, or starves the claim, carries a proof of another statement."""
+    raw = withdrawal(pool, units=5, relay=-(-max_cost() * 2 // sr.UNIT))
+    proof = K.proof(pool, raw, op_payee(), ())
+    gas = {"vgl": VGL, "cgl": CGL, "pvg": PVG, "fee": FEE}
+    gas[field] = gas[field] * 2 if field != "cgl" else 2_000
+    got = refusal([operation(pool.address, raw, proof, [], **gas)])
+    assert b"AA23" in got and b"words" in got, got
+    assert not pool.spent(sr.decode(raw)["nf0"])
+    assert not handle([operation(pool.address, raw, proof, [])]).is_error
+    assert pool.spent(sr.decode(raw)["nf0"])

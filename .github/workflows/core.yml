@@ -30,12 +30,47 @@ jobs:
         run: python3 ci/line_ratchet.py
       - name: Every vendored file at its pinned upstream digest
         run: python3 ci/vendor_digests.py
+      # Advisories and yanked releases, the registry and git sources, and the
+      # banned crates of deny.toml, over Cargo.lock.
+      - name: Supply chain (cargo deny)
+        run: |
+          cargo install cargo-deny --version 0.22.3 --locked
+          cargo deny --locked check advisories sources bans
       - name: Lint
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked --release
       - name: Vendored key derivation, its BIP-32 and BIP-39 vectors
         run: cargo test --locked --release --manifest-path vendor/nonos_hd/Cargo.toml
+  upstream:
+    name: The vendored NON-OS/STARKs files equal its export at the pinned commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # The commit of vendor/README.md and ci/vendor_digests.txt (875988c).
+      STARKS_COMMIT: 875988ce2773b1d77d0414ff522c551ce10044f1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: NON-OS/STARKs
+          ref: 875988ce2773b1d77d0414ff522c551ce10044f1
+          path: upstream-starks
+          persist-credentials: false
+      # git archive of the paths vendor/README.md names, then vendor_digests.py
+      # --against file by file. nonos_hd and nonos_seal come from
+      # NON-OS/kernel-full, which this job cannot fetch without a token.
+      - name: Compare
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/starks-export"
+          mkdir -p "$out"
+          git -C upstream-starks archive "$STARKS_COMMIT" stark8 air8 spec/attest8/poseidon.txt | tar -x -C "$out"
+          for sub in stark8 air8 spec; do
+            python3 ci/vendor_digests.py --against "$out" "$sub"
+          done
   timing:
     name: No branch on a key or a word in the compiled key derivation
     runs-on: ubuntu-24.04
@@ -82,4 +117,4 @@ jobs:
         with:
           python-version: "3.13"
       - name: Wasm check
-        run: pip install wasmtime==51.0.0 && python3 ci/ct_wasm.py ct_probe/target/wasm32-unknown-unknown/release/ct_probe.wasm --seeds 4
+        run: pip install --require-hashes -r ci/wasmtime.lock && python3 ci/ct_wasm.py ct_probe/target/wasm32-unknown-unknown/release/ct_probe.wasm --seeds 4

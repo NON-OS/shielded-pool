@@ -15,7 +15,7 @@ from eth_utils import keccak
 import kit as K
 import ref_record as sr
 from conftest import HERE
-from test_account import BENEFICIARY, OP, deposit, handle, operation, refund
+from test_account import BENEFICIARY, OP, deposit, handle, op_payee, operation, refund
 from test_gas import tx_gas
 from test_verifier import load_fixture, place, record, verifier
 
@@ -38,7 +38,7 @@ def test_a_real_withdrawal_settles_through_the_entry_point():
             boa.env.set_balance(pool.address, 10**18)
             raw, w = record(fx), fx["words"]
             to = "0x" + sr.decode(raw)["counterparty"].hex()
-            assert fx["payee"] == K.ENTRY_POINT[2:].lower() and fx["pays"] == [] and boa.env.get_balance(to) == 0
+            assert "0x" + fx["payee"] == op_payee(REAL_VGL, REAL_CGL, REAL_PVG, REAL_FEE) and fx["pays"] == [] and boa.env.get_balance(to) == 0
             assert w[44] * sr.UNIT >= (REAL_VGL + REAL_CGL + REAL_PVG) * REAL_FEE
             op = operation(pool.address, raw, K.call(proof, w), [], vgl=REAL_VGL, cgl=REAL_CGL, pvg=REAL_PVG, fee=REAL_FEE)
             before = deposit(pool)

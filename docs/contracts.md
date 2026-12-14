@@ -190,7 +190,7 @@ code of the EntryPoint itself.
 
 ## The verifier
 
-The pool verifier is the T2 Yul transfer verifier of NON-OS/STARKs `ab04a9d`
+The pool verifier is the T2 Yul transfer verifier of NON-OS/STARKs `875988c`
 (`ci/starks_pin.py` holds every file to a checkout of that commit) behind the thin entry
 `contracts/verifier/entry.vy`. The 16 Yul parts and the verifier are the creation code that solc
 0.8.28 builds from `contracts/verifier/yul/src` (`contracts/verifier/yul/build.py`); the verifier

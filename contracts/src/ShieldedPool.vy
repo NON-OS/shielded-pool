@@ -80,10 +80,24 @@ def __init__(entry: address, entry_codehash: bytes32, poseidon: address, poseido
 @internal
 @view
 def _reserve(n: uint256, a_in: uint256, a_out: uint256, who: address):
-    """In the reserve (tree.RESERVE, the last subtrees), only a withdrawal to
-    an outside account settles: no deposit, a payout, and not to the pool."""
+    """A payout never goes to the pool, where nothing could claim it. In the
+    reserve (tree.RESERVE, the last subtrees), only a withdrawal settles: no
+    deposit, and a payout."""
+    assert a_out == 0 or who != self, "payout to pool"
     if n + tree.RESERVE >= tree.INDEX_LIMIT:
-        assert a_in == 0 and a_out > 0 and who != self, "reserve"
+        assert a_in == 0 and a_out > 0, "reserve"
+
+
+@internal
+def _unit(asset: address, a_in: uint256, a_out: uint256) -> uint256:
+    """The figure of the asset: fixed only by a deposit, read for a payout,
+    and none for a transfer that moves no value in or out, so a transfer
+    with no deposit never fixes the figure of an asset."""
+    if a_in > 0:
+        return scale.fix(asset)
+    if a_out > 0:
+        return scale.known(asset)
+    return 0
 
 
 @external
@@ -106,7 +120,7 @@ def settle(record: Bytes[sr.RECORD], call: Bytes[CALL_MAX], payee: address, idx:
     @param permit An optional EIP-2612 permit for a token deposit.
     """
     o: op_mod.Opened = op_mod.open(record, msg.sender)
-    o = op_mod.priced(o, scale.fix(o.asset))
+    o = op_mod.priced(o, self._unit(o.asset, o.a_in, o.a_out))
     self._reserve(o.n, o.a_in, o.a_out, o.who)
     assert msg.value == (o.a_in if o.asset == empty(address) else 0), "value"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
@@ -148,7 +162,8 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     @param op The operation; `op.signature` is abi_encode(record, call, idx),
            with `call` the verifier calldata and `idx` the queue indices, as
            in `settle`.
-    @param op_hash Unused: every field the pool acts on is bound in the proof.
+    @param op_hash Unused: every field the pool acts on is bound in the proof,
+           the gas fields through the payee word (account.vy `payee`).
     @param missing The prefund the EntryPoint asks for.
     @return 0 when valid, with no time range; SIG_VALIDATION_FAILED (1) when
             the proof is refused; any other failure reverts.
@@ -174,7 +189,10 @@ def validateUserOp(op: aa.PackedUserOperation, op_hash: bytes32, missing: uint25
     assert o.relay * sr.UNIT >= aa.max_cost(op.accountGasLimits, op.preVerificationGas, op.gasFees), "relay below cost"
     c: bytes32 = keccak256(slice(record, sr.CIPHER, sr.NOTES))
     # Read, not taken: a proof that fails must leave no write behind.
-    pub: uint256[st.PUB] = st.words(ENTRY_POINT, o.r_old, o.r_mem, o.w, c, queue.read(idx))
+    # The payee word binds the gas fields: an operation re-wrapped with other
+    # limits or fee caps is a statement the proof does not prove.
+    payee: address = aa.payee(ENTRY_POINT, op.accountGasLimits, op.preVerificationGas, op.gasFees)
+    pub: uint256[st.PUB] = st.words(payee, o.r_old, o.r_mem, o.w, c, queue.read(idx))
     assert n >= check.HEAD, "shape"
     check.shape(slice(op.signature, aa.SIG_CALL + 32, check.HEAD), n, extract32(op.signature, aa.SIG_CALL + n), pub)
     # The proof is the signature: one that fails returns SIG_VALIDATION_FAILED
