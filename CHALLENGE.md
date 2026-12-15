@@ -35,7 +35,7 @@ project before the end block, and the end block is not moved.
 The pool marks a note spent by its nullifier, and anyone can read that mark:
 
 ```bash
-cast call 0xaFd32F7b0E40844257853473602F8Cb6570E21E2 "spent(bytes32)(bool)" <nullifier>
+cast call 0xaFd32F7b0E40844257853473602F8Cb6570E21E2 "spent(bytes32)(bool)" <nullifier> --rpc-url https://ethereum-rpc.publicnode.com
 ```
 
 prints `false` while the note is unspent. The wallets of the challenge do not spend before the
@@ -49,7 +49,7 @@ Every other note in the pool is backed by its own deposit, so honest withdrawals
 the pool below the sum of the challenge notes still unspent. If, at any block before the end,
 
 ```bash
-cast call 0x0a26c80be4e060e688d7c23addb92cbb5d2c9eca "balanceOf(address)(uint256)" 0xaFd32F7b0E40844257853473602F8Cb6570E21E2
+cast call 0x0a26c80be4e060e688d7c23addb92cbb5d2c9eca "balanceOf(address)(uint256)" 0xaFd32F7b0E40844257853473602F8Cb6570E21E2 --rpc-url https://ethereum-rpc.publicnode.com
 ```
 
 prints less than that sum, the pool gave out NOX it did not owe. The first to show how wins
@@ -152,7 +152,7 @@ Opening block: 26,631,597. End block: 26,847,597 (about 30 days).
 ## Check the challenge yourself
 
 ```bash
-python3 contracts/deploy/deploy.py --rpc <mainnet node> --state contracts/deploy/mainnet.json --verify --no-stake
+python3 contracts/deploy/deploy.py --rpc https://ethereum-rpc.publicnode.com --state contracts/deploy/mainnet.json --verify --no-stake
 ```
 
 rebuilds every contract from this repository and checks that the chain holds exactly that code.
