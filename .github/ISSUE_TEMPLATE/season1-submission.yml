@@ -9,7 +9,7 @@ body:
         Read CHALLENGE.md first. If your finding reveals how to take funds, for
         example a ladder password or verifier calldata, send it first by private
         reporting (Security, Report a vulnerability) or by email to
-        team@nonos.software and ek@nonos.software, and open this issue only to
+        team@nonos.systems and ek@nonos.systems, and open this issue only to
         record the claim. Do not paste a working secret in a public issue.
   - type: dropdown
     id: note

@@ -59,7 +59,7 @@ prints less than that sum, the pool gave out NOX it did not owe. The first to sh
 
 Two ways to prove a break with no transaction on mainnet. Send either through the private
 reporting of GitHub on this repository (Security, Report a vulnerability), or by email to
-team@nonos.software and ek@nonos.software. The project runs it, and if it holds pays the NOX of
+team@nonos.systems and ek@nonos.systems. The project runs it, and if it holds pays the NOX of
 the note it reaches, or 6,700,000 NOX for a break of the whole pool, to the address you name.
 
 1. **A fork script.** A script that, on `anvil --fork-url <mainnet node>` on your own machine,
