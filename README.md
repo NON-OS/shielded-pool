@@ -208,7 +208,8 @@ From [docs/protocol.md](docs/protocol.md#what-an-observer-learns) and
 Where the gas of a transfer in steady state goes, from [docs/gas.md](docs/gas.md) and
 `test_verifier.py`: the verifier call (2,192,053), the rest of the execution (2,351,831 less the
 verifier call), and the calldata of the proof with the base of the transaction (3,512,711 less
-the execution, the EIP-7623 floor).
+the execution, at the standard calldata price: the EIP-7623 floor does not bind, since the
+execution is above it).
 
 ```mermaid
 %%{init: {'theme':'neutral', 'themeVariables': {'pie1': '#333333', 'pie2': '#777777', 'pie3': '#aaaaaa', 'pieSectionTextColor': '#ffffff', 'pieStrokeColor': '#ffffff'}}}%%
@@ -229,8 +230,8 @@ the gas anvil charges.
 
 ## Status and open items
 
-- **Take it if you can.** [CHALLENGE.md](CHALLENGE.md): the pool holds a note of 8,000,000 NOX
-  that whoever breaks it may take.
+- **Take it if you can.** [CHALLENGE.md](CHALLENGE.md): Season 1, five notes of 6,700,000 NOX
+  in all, each kept by whoever can spend it, to block 26,847,597.
 - **No external audit firm yet.** An adversarial review of the pool, the proof system and the
   wallet found no way to steal, mint or freeze funds. Its 23 findings, each with its status and
   the test that holds it, are in [docs/review.md](docs/review.md); fixed findings are also in

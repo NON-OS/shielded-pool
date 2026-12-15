@@ -4,7 +4,7 @@
 |---|---|
 | Pool | [`0xaFd32F7b0E40844257853473602F8Cb6570E21E2`](https://etherscan.io/address/0xaFd32F7b0E40844257853473602F8Cb6570E21E2) |
 | Source | this repository at `714ac3c` |
-| Verifier | NON-OS/STARKs at `875988c`, the T2 set, 141.4 proven bits |
+| Verifier | NON-OS/STARKs at `875988c`, the T2 set, 141.4 proven bits over the rounds, 139.5 with the hash |
 | EntryPoint | v0.7, `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
 | Deployer | `0xb5B3caF2A2d9fDBDAb76437fC4AC342D4552c9ee`, nonces 44 to 63 |
 | Blocks | 26,627,829 to 26,627,896 |
